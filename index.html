@@ -17,250 +17,236 @@
     <script src="js/replaceRules.js"></script>
     <script src="js/excelProcessor.js"></script>
     <style>
+        :root {
+            --bg: #F2F5F9;
+            --card: #FFFFFF;
+            --line: #E8ECF2;
+            --line-soft: #F1F4F8;
+            --text: #1F2430;
+            --text-2: #5B6678;
+            --text-3: #8B95A5;
+            --primary: #3F6BF0;
+            --primary-dark: #2F55CC;
+            --radius-lg: 18px;
+            --radius-md: 12px;
+            --font: -apple-system, BlinkMacSystemFont, 'PingFang SC', 'Microsoft YaHei', 'Helvetica Neue', Arial, sans-serif;
+        }
+        * { box-sizing: border-box; }
         body {
-            font-family: 'Microsoft YaHei', sans-serif;
+            font-family: var(--font);
             margin: 0;
-            padding: 20px;
-            background-color: #f5f5f5;
+            padding: 24px;
+            color: var(--text);
+            background-color: var(--bg);
+            background-image: radial-gradient(1100px 380px at 50% -140px, #E4EDFB 0%, rgba(242,245,249,0) 72%);
+            background-repeat: no-repeat;
+            -webkit-font-smoothing: antialiased;
         }
         .container {
-            max-width: 1200px;
+            max-width: 1180px;
             margin: 0 auto;
-            background-color: white;
-            padding: 20px;
-            border-radius: 8px;
-            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
-        }
-        
-        /* 移动端全画幅容器 */
-        @media (max-width: 768px) {
-            body {
-                padding: 0;
-            }
-            .container {
-                max-width: 100%;
-                padding: 10px;
-                border-radius: 0;
-            }
+            background: var(--card);
+            padding: 28px 28px 26px;
+            border-radius: var(--radius-lg);
+            border: 1px solid #EDF1F7;
+            box-shadow: 0 1px 2px rgba(16, 24, 40, 0.04), 0 16px 40px -12px rgba(16, 24, 40, 0.12);
         }
         h1 {
-            color: #333;
+            font-size: 22px;
+            font-weight: 700;
+            letter-spacing: 1px;
             text-align: center;
-            margin-bottom: 20px;
+            color: var(--text);
+            margin: 4px 0 6px;
+        }
+        .subtitle {
+            text-align: center;
+            font-size: 13px;
+            color: var(--text-3);
+            letter-spacing: 0.5px;
+            margin: 0 0 22px;
         }
         .upload-area {
-            border: 2px dashed #ccc;
-            padding: 20px;
+            border: 1.5px dashed #D7DFEB;
+            padding: 22px;
             text-align: center;
-            margin: 20px 0;
-            border-radius: 4px;
-            background-color: #fafafa;
+            margin: 0 0 18px;
+            border-radius: var(--radius-md);
+            background: #FAFBFD;
+            transition: border-color .2s, background .2s;
+        }
+        .upload-area:hover {
+            border-color: #B9C7DC;
+            background: #F7FAFF;
+        }
+        .upload-area p {
+            margin: 8px 0 0;
+            font-size: 13px;
+            color: var(--text-3);
         }
         .btn {
-            background-color: #4CAF50;
-            color: white;
-            padding: 10px 20px;
+            background: var(--primary);
+            color: #fff;
+            padding: 9px 20px;
             border: none;
-            border-radius: 4px;
+            border-radius: 10px;
+            font-family: var(--font);
+            font-size: 14px;
             cursor: pointer;
-            margin: 5px;
+            box-shadow: 0 1px 2px rgba(63,107,240,.22);
+            transition: background .2s, transform .1s;
         }
-        .btn:hover {
-            background-color: #45a049;
+        .btn:hover { background: var(--primary-dark); }
+        .btn:active { transform: translateY(1px); }
+        .btn:disabled {
+            opacity: .45;
+            cursor: not-allowed;
+            box-shadow: none;
+        }
+        .btn.ghost {
+            background: #fff;
+            color: var(--text-2);
+            border: 1px solid var(--line);
+            box-shadow: none;
+        }
+        .btn.ghost:hover {
+            background: #F7F9FC;
+            color: var(--text);
+            border-color: #D8E0EC;
         }
         .input-group {
-            margin: 15px 0;
+            margin: 0 0 8px;
             display: flex;
             gap: 10px;
             justify-content: center;
+            flex-wrap: wrap;
+            align-items: center;
         }
         input, select {
-            padding: 8px;
-            border: 1px solid #ddd;
-            border-radius: 4px;
+            padding: 9px 12px;
+            border: 1px solid var(--line);
+            border-radius: 10px;
+            font-family: var(--font);
+            font-size: 14px;
+            color: var(--text);
+            background: #fff;
+            outline: none;
+            transition: border-color .2s, box-shadow .2s;
+        }
+        input:focus, select:focus {
+            border-color: #B9CBF6;
+            box-shadow: 0 0 0 3px rgba(63,107,240,.12);
         }
 
         /* 排班表样式 */
         .schedule-table {
-            margin: 20px 0;
-            overflow-x: auto;
+            margin: 22px 0 18px;
+            border: 1px solid var(--line);
+            border-radius: var(--radius-md);
+            background: #fff;
+            overflow: hidden;
         }
         .schedule-table table {
             width: 100%;
             border-collapse: collapse;
+            table-layout: fixed;
             background: white;
         }
         .schedule-table th {
-            background-color: #f7f7f7;
-            padding: 12px;
+            background-color: #F7F9FC;
+            color: var(--text-2);
+            font-size: 13px;
+            font-weight: 600;
+            letter-spacing: 1px;
+            padding: 11px 6px;
             text-align: center;
-            border: 1px solid #e0e0e0;
+            border-bottom: 1px solid var(--line);
+            border-right: 1px solid var(--line-soft);
         }
+        .schedule-table th:last-child { border-right: none; }
+        .schedule-table th.weekend { color: #93A0B4; }
         .schedule-table td {
-            border: 1px solid #e0e0e0;
-            padding: 8px;
+            border-right: 1px solid var(--line-soft);
+            border-bottom: 1px solid var(--line-soft);
+            padding: 9px 9px 10px;
             vertical-align: top;
-            height: 100px;
-            width: 14.28%;
+            height: 108px;
+            width: 14.2857%;
+            font-size: 12.5px;
+            line-height: 1.45;
         }
-        
-        /* 移动端全画幅日历表 */
-        @media (max-width: 768px) {
-            .schedule-table {
-                margin: 10px 0;
-                width: 100vw;
-                margin-left: calc(-50vw + 50%);
-                margin-right: calc(-50vw + 50%);
-            }
-            .schedule-table table {
-                width: 100vw;
-                table-layout: fixed;
-            }
-            .schedule-table th {
-                padding: 6px 2px;
-                font-size: 12px;
-            }
-            .schedule-table td {
-                padding: 4px 2px;
-                height: auto;
-                min-height: 60px;
-                font-size: 11px;
-            }
-            .date {
-                font-size: 14px;
-                margin-bottom: 2px;
-            }
-            .lunar {
-                font-size: 10px;
-                margin-bottom: 2px;
-            }
-            .schedule {
-                font-size: 10px;
-            }
-            .schedule-line {
-                margin-top: 2px;
-                line-height: 1.2;
-            }
-            .schedule-time {
-                font-size: 9px;
-                margin-left: 3px;
-            }
-            .holiday-name {
-                font-size: 10px;
-                margin-left: 2px;
-            }
-        }
-        
-        /* 横屏优化 */
-        @media (max-width: 768px) and (orientation: landscape) {
-            body {
-                padding: 5px;
-            }
-            .container {
-                padding: 5px;
-            }
-            h1 {
-                font-size: 16px;
-                margin-bottom: 5px;
-            }
-            .schedule-table {
-                margin: 5px 0;
-            }
-            .schedule-table td {
-                min-height: 45px;
-                font-size: 9px;
-                padding: 3px 1px;
-            }
-            .schedule-table th {
-                padding: 4px 1px;
-                font-size: 11px;
-            }
-            .date {
-                font-size: 11px;
-            }
-            .lunar {
-                font-size: 8px;
-            }
-            .schedule {
-                font-size: 8px;
-            }
-            .schedule-time {
-                font-size: 7px;
-            }
-            .holiday-name {
-                font-size: 8px;
-            }
-            .upload-area {
-                padding: 8px;
-                margin: 5px 0;
-            }
-            .input-group {
-                margin: 5px 0;
-                gap: 5px;
-            }
-            input, select {
-                padding: 5px;
-                font-size: 12px;
-            }
-            .btn {
-                padding: 6px 12px;
-                font-size: 12px;
-            }
-        }
+        .schedule-table tr:last-child td { border-bottom: none; }
+        .schedule-table td:last-child { border-right: none; }
+        .schedule-table td:empty { background: #FCFDFF; }
+
         .date {
-            font-weight: bold;
-            margin-bottom: 4px;
+            display: flex;
+            align-items: center;
+            gap: 4px;
+            font-size: 15px;
+            font-weight: 700;
+            color: var(--text);
+            margin-bottom: 3px;
+            line-height: 1.2;
         }
         .lunar {
-            font-size: 0.9em;
-            color: #666;
+            font-size: 11px;
+            color: var(--text-3);
             margin-bottom: 4px;
+            letter-spacing: .3px;
         }
         .schedule {
-            font-size: 0.95em;
+            font-size: 12px;
+            color: #3A4354;
         }
         .schedule-line {
-            margin-top: 4px;
+            margin-top: 3px;
+            display: flex;
+            align-items: baseline;
+            gap: 4px;
+            flex-wrap: wrap;
         }
-        .schedule-line:first-child {
-            margin-top: 0;
-        }
+        .schedule-line:first-child { margin-top: 0; }
         .schedule-time {
-            color: #808080;
-            margin-left: 6px;
+            color: var(--text-3);
+            font-size: 10.5px;
         }
         .holiday-name {
-            color: #ff6347;
-            font-size: 0.9em;
-            margin-left: 4px;
+            font-size: 10px;
+            font-weight: 600;
+            padding: 1px 5px;
+            border-radius: 5px;
+            background: rgba(0, 0, 0, .045);
+            white-space: nowrap;
         }
-        
-        /* 特殊班次样式 */
-        .night-shift {
-            background-color: #dde6f2;
-        }
-        .rest-day {
-            background-color: #a6ebc3;
-        }
-        .holiday {
-            color: #ff6347;
-        }
+        .holiday { color: inherit; }
 
         .remarks {
-            margin-top: 20px;
-            padding: 12px;
-            border: 1px solid #e0e0e0;
-            border-radius: 4px;
-            background-color: #fafafa;
-            color: #555;
+            margin-top: 16px;
+            padding: 14px 16px;
+            border: 1px dashed #E1E8F2;
+            border-radius: var(--radius-md);
+            background-color: #F8FAFD;
+            color: var(--text-2);
+            font-size: 13px;
+            line-height: 1.6;
         }
         .remarks ul {
-            margin: 8px 0 0;
+            margin: 6px 0 0;
             padding-left: 18px;
         }
-        .remarks li {
-            margin: 4px 0;
+        .remarks li { margin: 3px 0; }
+
+        .actions {
+            display: flex;
+            gap: 10px;
+            justify-content: center;
+            flex-wrap: wrap;
+            margin-top: 20px;
+            padding-top: 18px;
+            border-top: 1px solid var(--line-soft);
         }
+        .actions .btn { min-width: 168px; }
 
         /* 加载提示 */
         .loading {
@@ -268,40 +254,181 @@
             top: 50%;
             left: 50%;
             transform: translate(-50%, -50%);
-            background: rgba(0,0,0,0.8);
+            background: rgba(24, 32, 48, 0.88);
             color: white;
-            padding: 20px 40px;
-            border-radius: 4px;
+            padding: 16px 36px;
+            border-radius: 12px;
+            font-size: 14px;
+            letter-spacing: 1px;
+            z-index: 9999;
+            backdrop-filter: blur(4px);
         }
 
-        /* 移动端输入组优化 */
+        /* 移动端全画幅日历表 */
         @media (max-width: 768px) {
+            body {
+                padding: 0;
+                background-image: none;
+                background-color: #F4F7FB;
+            }
+            .container {
+                max-width: 100%;
+                padding: 18px 12px 20px;
+                border-radius: 0;
+                border: none;
+                box-shadow: none;
+            }
+            h1 { font-size: 18px; margin-top: 6px; }
+            .subtitle { font-size: 12px; margin-bottom: 16px; }
+            .upload-area { padding: 16px; }
+            .upload-area p { font-size: 12px; margin: 6px 0 0; }
+            .schedule-table {
+                margin: 14px 0;
+                width: 100%;
+                border-radius: 10px;
+                background: #fff;
+            }
+            .schedule-table table {
+                width: 100%;
+                table-layout: fixed;
+            }
+            .schedule-table th {
+                padding: 8px 2px;
+                font-size: 12px;
+                letter-spacing: 0;
+            }
+            .schedule-table td {
+                padding: 5px 3px 6px;
+                height: auto;
+                min-height: 62px;
+                font-size: 11px;
+            }
+            .date { font-size: 13px; gap: 2px; flex-wrap: wrap; align-items: flex-start; }
+            .lunar { font-size: 9.5px; margin-bottom: 2px; }
+            .schedule { font-size: 10.5px; }
+            .schedule-line { margin-top: 2px; gap: 0; line-height: 1.25; flex-direction: column; align-items: flex-start; }
+            .schedule-time { font-size: 9px; }
+            .holiday-name { font-size: 8.5px; padding: 0 3px; }
             .input-group {
                 flex-direction: column;
-                align-items: center;
+                align-items: stretch;
                 gap: 8px;
             }
             input, select {
-                width: 200px;
-                font-size: 14px;
+                width: 100%;
+                font-size: 15px;
             }
             .btn {
-                padding: 8px 16px;
-                font-size: 14px;
+                width: 100%;
+                padding: 11px 16px;
+                font-size: 15px;
             }
-            .upload-area {
-                padding: 15px;
+            .actions { flex-direction: column; }
+            .actions .btn { min-width: 0; }
+            .remarks { font-size: 12.5px; }
+        }
+
+        /* 横屏优化 */
+        @media (max-width: 768px) and (orientation: landscape) {
+            .container { padding: 10px; }
+            h1 { font-size: 16px; margin-bottom: 4px; }
+            .subtitle { display: none; }
+            .upload-area { padding: 8px; margin-bottom: 8px; }
+            .input-group {
+                flex-direction: row;
+                flex-wrap: wrap;
+                justify-content: center;
+                gap: 6px;
+                margin-bottom: 6px;
             }
-            .upload-area p {
-                font-size: 12px;
-                margin: 5px 0;
-            }
+            input, select { width: auto; padding: 6px 8px; font-size: 12px; }
+            .btn { width: auto; padding: 6px 12px; font-size: 12px; }
+            .schedule-table { margin: 6px -10px; width: calc(100% + 20px); }
+            .schedule-table th { padding: 5px 2px; font-size: 11px; }
+            .schedule-table td { padding: 4px 2px; min-height: 46px; font-size: 9.5px; }
+            .date { font-size: 11px; }
+            .lunar { font-size: 8.5px; }
+            .schedule { font-size: 9px; }
+            .schedule-time { font-size: 8px; }
+            .holiday-name { font-size: 8px; }
+            .actions { flex-direction: row; margin-top: 10px; padding-top: 10px; }
+        }
+
+        /* ===== 导出专用版式（离屏渲染，仅用于生成图片，不影响页面） ===== */
+        .export-sheet {
+            width: 940px;
+            padding: 34px 34px 26px;
+            background: #ffffff;
+            font-family: var(--font);
+            color: var(--text);
+        }
+        .export-sheet .sheet-head {
+            text-align: center;
+            margin-bottom: 20px;
+        }
+        .export-sheet .sheet-title {
+            font-size: 28px;
+            font-weight: 700;
+            letter-spacing: 2px;
+            color: #1C2230;
+        }
+        .export-sheet .sheet-sub {
+            margin-top: 8px;
+            font-size: 15px;
+            color: #7A8598;
+            letter-spacing: 1px;
+        }
+        .export-sheet .schedule-table {
+            width: auto !important;
+            margin: 0 !important;
+            border: 1px solid #E6EBF2 !important;
+            border-radius: 10px !important;
+            overflow: hidden !important;
+            box-shadow: none !important;
+        }
+        .export-sheet .schedule-table table {
+            width: 100% !important;
+            table-layout: fixed !important;
+        }
+        .export-sheet .schedule-table th {
+            padding: 12px 6px !important;
+            font-size: 15px !important;
+            letter-spacing: 1px !important;
+        }
+        .export-sheet .schedule-table td {
+            padding: 10px 9px 11px !important;
+            height: 122px !important;
+            font-size: 13px !important;
+            min-height: 0 !important;
+        }
+        .export-sheet .date { font-size: 19px !important; gap: 5px !important; }
+        .export-sheet .lunar { font-size: 12px !important; }
+        .export-sheet .schedule { font-size: 12.5px !important; }
+        .export-sheet .schedule-time { font-size: 11px !important; }
+        .export-sheet .schedule-line {
+            flex-direction: row !important;
+            align-items: baseline !important;
+            gap: 4px !important;
+        }
+        .export-sheet .holiday-name { font-size: 11px !important; padding: 1px 6px !important; }
+        .export-sheet .remarks {
+            margin-top: 18px !important;
+            font-size: 13px !important;
+            background-color: #F8FAFD !important;
+        }
+        .export-sheet .sheet-foot {
+            margin-top: 16px;
+            text-align: center;
+            font-size: 12px;
+            color: #A6AEBB;
+            letter-spacing: 1px;
         }
     </style>
 </head>
 <body>
     <div id="app" class="container">
         <h1>排班表生成器</h1>
+        <p class="subtitle">上传 Excel，一键生成可分享的排班图</p>
         
         <!-- 文件上传区域 -->
         <div class="upload-area" 
@@ -334,6 +461,9 @@
             <select v-model="selectedYear">
                 <option v-for="y in yearOptions" :key="y" :value="y">{{y}}</option>
             </select>
+            <select v-model="schemeOverride">
+                <option v-for="opt in schemeOptions" :key="opt.value" :value="opt.value">{{ opt.label }}</option>
+            </select>
             <button 
                 class="btn"
                 @click="generateSchedule"
@@ -348,7 +478,7 @@
             <table>
                 <thead>
                     <tr>
-                        <th v-for="day in ['一','二','三','四','五','六','日']" :key="day">
+                        <th v-for="(day, dayIdx) in ['一','二','三','四','五','六','日']" :key="day" :class="{ weekend: dayIdx > 4 }">
                             周{{day}}
                         </th>
                     </tr>
@@ -360,13 +490,13 @@
                             :style="getCellStyle(day)"
                         >
                             <template v-if="day">
-                                <div class="date">
+                                <div class="date" :style="day.holiday ? { color: currentScheme.FONT_COLOR_HOLIDAY } : null">
                                     {{day.date}}
                                     <span v-if="day.holiday" class="holiday-name">
                                         {{day.holiday}}
                                     </span>
                                 </div>
-                                <div class="lunar">{{day.lunar}}</div>
+                                <div class="lunar" v-if="day.lunar">{{day.lunar}}</div>
                                 <div class="schedule">
                                     <div 
                                         v-for="(line, lineIndex) in formatScheduleLines(day.scheduleInfo.content)"
@@ -394,10 +524,13 @@
         <!-- 导出按钮 -->
         <div class="actions" v-if="Object.keys(schedule).length > 0">
             <button class="btn" @click="exportImage">
-                导出为图片(9:16)
+                导出竖版图 (9:16)
             </button>
-            <button class="btn" @click="exportImage169">
-                导出为图片(16:9)
+            <button class="btn ghost" @click="exportImageOriginal">
+                导出原比例图
+            </button>
+            <button class="btn ghost" @click="exportImage169">
+                导出横版图 (16:9)
             </button>
         </div>
 
@@ -414,26 +547,31 @@
             dayjs.extend(window.dayjs_plugin_customParseFormat);
         }
 
+        // 低饱和配色：浅底 + 深字，截图 / 导出图片后文字依然清晰，不刺眼
         const COLOR_SCHEMES = {
             "方案1": {
-                COLOR_REST: "#A6EBC3",
-                COLOR_NIGHT: "#DDE6F2",
-                FONT_COLOR_HOLIDAY: "#FF6347"
+                label: "清新绿 · 淡蓝",
+                COLOR_REST: "#E7F5EC",
+                COLOR_NIGHT: "#E8EEF9",
+                FONT_COLOR_HOLIDAY: "#D64545"
             },
             "方案2": {
-                COLOR_REST: "#27AF27",
-                COLOR_NIGHT: "#629DD8",
-                FONT_COLOR_HOLIDAY: "#FF4500"
+                label: "商务灰蓝",
+                COLOR_REST: "#EDF1F7",
+                COLOR_NIGHT: "#DFE8F4",
+                FONT_COLOR_HOLIDAY: "#C0392B"
             },
             "方案3": {
-                COLOR_REST: "#FFECB3",
-                COLOR_NIGHT: "#FFCDD2",
-                FONT_COLOR_HOLIDAY: "#D32F2F"
+                label: "暖阳米杏",
+                COLOR_REST: "#FFF4E3",
+                COLOR_NIGHT: "#FCE9EA",
+                FONT_COLOR_HOLIDAY: "#C93A3A"
             },
             "方案4": {
-                COLOR_REST: "#80CBC4",
-                COLOR_NIGHT: "#546E7A",
-                FONT_COLOR_HOLIDAY: "#FF7043"
+                label: "莫兰迪低饱和",
+                COLOR_REST: "#E4EBE6",
+                COLOR_NIGHT: "#DEE4EC",
+                FONT_COLOR_HOLIDAY: "#A83838"
             }
         };
 
@@ -462,6 +600,15 @@
                 const schedule = ref({});
                 const remarks = ref([]);
                 const loading = ref(false);
+                const schemeOverride = ref('auto');
+
+                const schemeOptions = computed(() => ([
+                    { value: 'auto', label: '配色：自动（按月切换）' },
+                    ...Object.entries(COLOR_SCHEMES).map(([key, item]) => ({
+                        value: key,
+                        label: `配色：${item.label}`
+                    }))
+                ]));
 
                 const yearOptions = computed(() => {
                     const currentYear = new Date().getFullYear();
@@ -471,8 +618,10 @@
                 const selectedFileNames = computed(() => selectedFiles.value.map(file => file.name).join('、'));
 
                 const currentScheme = computed(() => {
-                    const schemeName = MONTH_COLOR_MAP[selectedMonth.value] || "方案1";
-                    return COLOR_SCHEMES[schemeName];
+                    const schemeName = schemeOverride.value === 'auto'
+                        ? (MONTH_COLOR_MAP[selectedMonth.value] || "方案1")
+                        : schemeOverride.value;
+                    return COLOR_SCHEMES[schemeName] || COLOR_SCHEMES["方案1"];
                 });
 
                 const handleFileSelect = (event) => {
@@ -697,70 +846,184 @@
                     return {};
                 };
 
-                const createPaddedCanvas = (sourceCanvas, aspectW, aspectH, paddingColor) => {
-                    const originalWidth = sourceCanvas.width;
-                    const originalHeight = sourceCanvas.height;
-                    // 计算满足：targetW/targetH = aspectW/aspectH，且 targetW>=originalWidth 且 targetH>=originalHeight
-                    let targetWidth = Math.max(originalWidth, Math.ceil((originalHeight * aspectW) / aspectH));
-                    let targetHeight = Math.ceil((targetWidth * aspectH) / aspectW);
-                    if (targetHeight < originalHeight) {
-                        targetHeight = originalHeight;
-                        targetWidth = Math.ceil((targetHeight * aspectW) / aspectH);
-                    }
-                    const finalCanvas = document.createElement('canvas');
-                    finalCanvas.width = targetWidth;
-                    finalCanvas.height = targetHeight;
-                    const ctx = finalCanvas.getContext('2d');
-                    ctx.fillStyle = paddingColor || '#f5f5f5';
-                    ctx.fillRect(0, 0, targetWidth, targetHeight);
-                    const offsetX = Math.round((targetWidth - originalWidth) / 2);
-                    const offsetY = Math.round((targetHeight - originalHeight) / 2);
-                    ctx.drawImage(sourceCanvas, offsetX, offsetY);
-                    return finalCanvas;
+                /* ============ 导出图片（美化版） ============ */
+
+                const nextFrame = () => new Promise(resolve => {
+                    requestAnimationFrame(() => requestAnimationFrame(resolve));
+                });
+
+                const roundRectPath = (ctx, x, y, w, h, r) => {
+                    const radius = Math.min(r, w / 2, h / 2);
+                    ctx.beginPath();
+                    ctx.moveTo(x + radius, y);
+                    ctx.arcTo(x + w, y, x + w, y + h, radius);
+                    ctx.arcTo(x + w, y + h, x, y + h, radius);
+                    ctx.arcTo(x, y + h, x, y, radius);
+                    ctx.arcTo(x, y, x + w, y, radius);
+                    ctx.closePath();
                 };
 
-                const exportImage = async () => {
-                    const element = document.querySelector('.schedule-table');
-                    if (!element) {
-                        return;
+                // 构建离屏版式节点：标题 + 姓名 + 表格 + 备注 + 页脚（不影响页面本身）
+                const buildExportSheet = () => {
+                    const tableEl = document.querySelector('.schedule-table');
+                    if (!tableEl) {
+                        return null;
+                    }
+                    const sheet = document.createElement('div');
+                    sheet.className = 'export-sheet';
+
+                    const head = document.createElement('div');
+                    head.className = 'sheet-head';
+                    const title = document.createElement('div');
+                    title.className = 'sheet-title';
+                    title.textContent = `${selectedYear.value}年${selectedMonth.value}月排班表`;
+                    head.appendChild(title);
+                    const displayName = (name.value || '').trim();
+                    if (displayName) {
+                        const sub = document.createElement('div');
+                        sub.className = 'sheet-sub';
+                        sub.textContent = displayName;
+                        head.appendChild(sub);
+                    }
+                    sheet.appendChild(head);
+
+                    const tableClone = tableEl.cloneNode(true);
+                    tableClone.removeAttribute('id');
+                    sheet.appendChild(tableClone);
+
+                    if (remarks.value.length) {
+                        const box = document.createElement('div');
+                        box.className = 'remarks';
+                        const label = document.createElement('strong');
+                        label.textContent = '备注：';
+                        box.appendChild(label);
+                        const ul = document.createElement('ul');
+                        remarks.value.forEach(item => {
+                            const li = document.createElement('li');
+                            li.textContent = item;
+                            ul.appendChild(li);
+                        });
+                        box.appendChild(ul);
+                        sheet.appendChild(box);
+                    }
+
+                    sheet.style.position = 'fixed';
+                    sheet.style.top = '0';
+                    sheet.style.left = '0';
+                    sheet.style.zIndex = '-1';
+                    document.body.appendChild(sheet);
+                    return sheet;
+                };
+
+                // 把版式图合成为：浅色底 + 圆角白卡 + 柔和投影 + 底部小字
+                const composeImage = (sheetCanvas, aspectW, aspectH) => {
+                    const scale = sheetCanvas.width / 940;
+                    const margin = Math.round(34 * scale);
+                    const gap = Math.round(16 * scale);
+                    const footH = Math.round(24 * scale);
+                    const cardW = sheetCanvas.width;
+                    const cardH = sheetCanvas.height;
+                    const contentW = cardW + margin * 2;
+                    const contentH = cardH + margin * 2 + gap + footH;
+
+                    let targetW = contentW;
+                    let targetH = contentH;
+                    if (aspectW && aspectH) {
+                        targetW = Math.max(contentW, Math.ceil((contentH * aspectW) / aspectH));
+                        targetH = Math.ceil((targetW * aspectH) / aspectW);
+                        if (targetH < contentH) {
+                            targetH = contentH;
+                            targetW = Math.ceil((targetH * aspectW) / aspectH);
+                        }
+                    }
+
+                    const canvas = document.createElement('canvas');
+                    canvas.width = Math.round(targetW);
+                    canvas.height = Math.round(targetH);
+                    const ctx = canvas.getContext('2d');
+
+                    const bg = ctx.createLinearGradient(0, 0, 0, canvas.height);
+                    bg.addColorStop(0, '#F1F4F9');
+                    bg.addColorStop(1, '#F8FAFC');
+                    ctx.fillStyle = bg;
+                    ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+                    const x = Math.round((canvas.width - cardW) / 2);
+                    const y = Math.round((canvas.height - (cardH + gap + footH)) / 2);
+                    const radius = Math.round(16 * scale);
+
+                    ctx.save();
+                    ctx.shadowColor = 'rgba(17, 28, 54, 0.12)';
+                    ctx.shadowBlur = 26 * scale;
+                    ctx.shadowOffsetY = 8 * scale;
+                    ctx.fillStyle = '#ffffff';
+                    roundRectPath(ctx, x, y, cardW, cardH, radius);
+                    ctx.fill();
+                    ctx.restore();
+
+                    ctx.save();
+                    roundRectPath(ctx, x, y, cardW, cardH, radius);
+                    ctx.clip();
+                    ctx.drawImage(sheetCanvas, x, y);
+                    ctx.restore();
+
+                    ctx.fillStyle = '#9AA3B2';
+                    ctx.font = `${Math.round(13 * scale)}px -apple-system, "PingFang SC", "Microsoft YaHei", sans-serif`;
+                    ctx.textAlign = 'center';
+                    ctx.textBaseline = 'middle';
+                    const stamp = dayjs().format('YYYY-MM-DD HH:mm');
+                    ctx.fillText(`生成于 ${stamp} · 排班表生成器`, canvas.width / 2, y + cardH + gap + footH / 2 + 2);
+
+                    return canvas;
+                };
+
+                const renderScheduleImage = async (aspectW, aspectH) => {
+                    const sheet = buildExportSheet();
+                    if (!sheet) {
+                        return null;
                     }
                     try {
-                        const canvas = await html2canvas(element, { backgroundColor: '#ffffff' });
-                        const paddingColor =
-                            getComputedStyle(element)?.backgroundColor ||
-                            getComputedStyle(document.body)?.backgroundColor ||
-                            '#f5f5f5';
-                        const finalCanvas = createPaddedCanvas(canvas, 9, 16, paddingColor);
-
-                        const link = document.createElement('a');
-                        link.download = `${name.value}的${selectedMonth.value}月排班表_9比16竖版.png`;
-                        link.href = finalCanvas.toDataURL('image/png');
-                        link.click();
-                    } catch (error) {
-                        alert(`导出失败：${error.message || error}`);
+                        await nextFrame();
+                        const sheetCanvas = await html2canvas(sheet, {
+                            backgroundColor: '#ffffff',
+                            scale: 2,
+                            useCORS: true,
+                            logging: false
+                        });
+                        return composeImage(sheetCanvas, aspectW, aspectH);
+                    } finally {
+                        sheet.remove();
                     }
                 };
 
-                const exportImage169 = async () => {
-                    const element = document.querySelector('.schedule-table');
-                    if (!element) {
+                const downloadCanvas = (canvas, suffix) => {
+                    const fileName = `${(name.value || '排班').trim()}的${selectedMonth.value}月排班表_${suffix}.png`;
+                    const link = document.createElement('a');
+                    link.download = fileName;
+                    link.href = canvas.toDataURL('image/png');
+                    link.click();
+                };
+
+                const runExport = async (aspectW, aspectH, suffix) => {
+                    if (!Object.keys(schedule.value).length) {
                         return;
                     }
+                    loading.value = true;
                     try {
-                        const canvas = await html2canvas(element, { backgroundColor: '#ffffff' });
-                        const paddingColor =
-                            getComputedStyle(element)?.backgroundColor ||
-                            getComputedStyle(document.body)?.backgroundColor ||
-                            '#f5f5f5';
-                        const finalCanvas = createPaddedCanvas(canvas, 16, 9, paddingColor);
-                        const link = document.createElement('a');
-                        link.download = `${name.value}的${selectedMonth.value}月排班表_16比9横版.png`;
-                        link.href = finalCanvas.toDataURL('image/png');
-                        link.click();
+                        const canvas = await renderScheduleImage(aspectW, aspectH);
+                        if (canvas) {
+                            downloadCanvas(canvas, suffix);
+                        }
                     } catch (error) {
                         alert(`导出失败：${error.message || error}`);
+                    } finally {
+                        loading.value = false;
                     }
                 };
+
+                const exportImage = () => runExport(9, 16, '9比16竖版');
+                const exportImage169 = () => runExport(16, 9, '16比9横版');
+                const exportImageOriginal = () => runExport(null, null, '原始比例');
 
                 onMounted(() => {
                     ReplaceRules.loadRules();
@@ -785,6 +1048,9 @@
                     schedule,
                     remarks,
                     loading,
+                    schemeOverride,
+                    schemeOptions,
+                    currentScheme,
                     handleFileSelect,
                     handleDrop,
                     onDragOver,
@@ -792,6 +1058,7 @@
                     generateCalendarData,
                     exportImage,
                     exportImage169,
+                    exportImageOriginal,
                     getCellStyle,
                     formatScheduleLines
                 };
