@@ -237,6 +237,60 @@
         }
         .remarks li { margin: 3px 0; }
 
+        /* 日历(.ics)内容面板 */
+        .ics-panel {
+            margin-top: 16px;
+            padding: 14px 16px 16px;
+            border: 1px solid #E8ECF2;
+            border-radius: var(--radius-md);
+            background-color: #F8FAFD;
+        }
+        .ics-head {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 10px;
+            color: var(--text);
+            font-size: 13px;
+        }
+        .ics-tip {
+            margin: 8px 0 10px;
+            font-size: 12px;
+            line-height: 1.6;
+            color: var(--text-3);
+        }
+        .ics-tip code {
+            background: #EEF2F8;
+            color: #46536B;
+            padding: 1px 5px;
+            border-radius: 4px;
+            font-size: 11.5px;
+            word-break: break-all;
+        }
+        .ics-code {
+            margin: 0;
+            max-height: 260px;
+            overflow: auto;
+            padding: 12px 14px;
+            background: #FFFFFF;
+            border: 1px solid #E8ECF2;
+            border-radius: 10px;
+            color: #3A4354;
+            font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+            font-size: 12px;
+            line-height: 1.6;
+            white-space: pre;
+        }
+        .btn.tiny {
+            padding: 5px 12px;
+            font-size: 12px;
+            border-radius: 8px;
+            min-width: 0;
+            width: auto !important;
+            flex: none;
+            white-space: nowrap;
+        }
+
         .actions {
             display: flex;
             gap: 10px;
@@ -532,6 +586,23 @@
             <button class="btn ghost" @click="exportImage169">
                 导出横版图 (16:9)
             </button>
+            <button class="btn ghost" @click="downloadIcs" v-if="icsText">
+                下载 .ics 文件
+            </button>
+        </div>
+
+        <!-- 日历订阅内容（.ics 源码） -->
+        <div class="ics-panel" v-if="icsText">
+            <div class="ics-head">
+                <strong>日历（.ics）内容</strong>
+                <button class="btn tiny" @click="copyIcs">{{ icsCopied ? '已复制' : '复制全部' }}</button>
+            </div>
+            <p class="ics-tip">
+                把下面全部内容保存成 <code>schedule.ics</code>，连同网页一起提交到 GitHub 仓库，
+                就能在 iPhone「日历 → 添加订阅日历」里填入
+                <code>{{ icsUrlHint }}</code> 长期订阅；也可以直接复制到手机上导入一次性日程。
+            </p>
+            <pre class="ics-code">{{ icsText }}</pre>
         </div>
 
         <!-- 加载提示 -->
@@ -590,6 +661,60 @@
             12: "方案4"
         };
 
+        // ===== 生成 iCalendar(.ics) 文本，iPhone 日历可直接导入 / 订阅 =====
+        const icsEscape = (text) => String(text == null ? '' : text)
+            .replace(/\\/g, '\\\\')
+            .replace(/;/g, '\\;')
+            .replace(/,/g, '\\,')
+            .replace(/\r?\n/g, '\\n');
+
+        // 页面没加载 dayjs 的 utc 插件，这里手写 UTC 时间戳，避免 dayjs().utc() 报错
+        const icsNowStamp = () => {
+            const d = new Date();
+            const p = (n) => String(n).padStart(2, '0');
+            return `${d.getUTCFullYear()}${p(d.getUTCMonth() + 1)}${p(d.getUTCDate())}T${p(d.getUTCHours())}${p(d.getUTCMinutes())}${p(d.getUTCSeconds())}Z`;
+        };
+
+        const buildIcsContent = (scheduleData, userName) => {
+            const now = icsNowStamp();
+            const lines = [
+                'BEGIN:VCALENDAR',
+                'VERSION:2.0',
+                'PRODID:-//ScheduleMaker//Schedule Calendar//CN',
+                'CALSCALE:GREGORIAN',
+                'METHOD:PUBLISH',
+                `X-WR-CALNAME:${icsEscape((userName || '') + ' 排班表')}`,
+                'X-WR-TIMEZONE:Asia/Shanghai'
+            ];
+
+            Object.keys(scheduleData).sort().forEach((dateStr) => {
+                const info = scheduleData[dateStr] || {};
+                const content = (info.content || '').trim();
+                if (!content) {
+                    return;
+                }
+                const start = dayjs(dateStr, 'YYYY-MM-DD', true);
+                if (!start.isValid()) {
+                    return;
+                }
+                const dtStart = start.format('YYYYMMDD');
+                const dtEnd = start.add(1, 'day').format('YYYYMMDD');
+                lines.push('BEGIN:VEVENT');
+                // UID 固定生成：同一天同一人重复导入时是“更新”而不是“重复添加”
+                lines.push(`UID:schedule-${dtStart}-${encodeURIComponent(userName || 'me')}@schedule-maker`);
+                lines.push(`DTSTAMP:${now}`);
+                lines.push(`DTSTART;VALUE=DATE:${dtStart}`);
+                lines.push(`DTEND;VALUE=DATE:${dtEnd}`);
+                lines.push(`SUMMARY:${icsEscape(content)}`);
+                lines.push(`DESCRIPTION:${icsEscape(`${userName || ''} 排班：${content}`)}`);
+                lines.push('TRANSP:TRANSPARENT');
+                lines.push('END:VEVENT');
+            });
+
+            lines.push('END:VCALENDAR');
+            return lines.join('\r\n') + '\r\n';
+        };
+
         createApp({
             setup() {
                 const selectedFiles = ref([]);
@@ -609,6 +734,74 @@
                         label: `配色：${item.label}`
                     }))
                 ]));
+
+                // 日历 .ics 文本：生成排班后实时显示在页面底部
+                const icsCopied = ref(false);
+                let icsCopyTimer = null;
+
+                const icsText = computed(() => {
+                    if (!Object.keys(schedule.value).length) {
+                        return '';
+                    }
+                    return buildIcsContent(schedule.value, (name.value || '').trim());
+                });
+
+                const icsUrlHint = computed(() => {
+                    if (location.protocol === 'file:') {
+                        return 'https://<你的用户名>.github.io/<仓库名>/schedule.ics';
+                    }
+                    const path = location.pathname.replace(/\/[^/]*$/, '/');
+                    return `${location.protocol}//${location.host}${path}schedule.ics`;
+                });
+
+                const copyIcs = async () => {
+                    const text = icsText.value;
+                    if (!text) {
+                        return;
+                    }
+                    let ok = false;
+                    try {
+                        await navigator.clipboard.writeText(text);
+                        ok = true;
+                    } catch (e) {
+                        // 非 https 或旧浏览器降级：选中 textarea 再 execCommand
+                        const area = document.createElement('textarea');
+                        area.value = text;
+                        area.style.position = 'fixed';
+                        area.style.left = '-9999px';
+                        document.body.appendChild(area);
+                        area.select();
+                        try {
+                            ok = document.execCommand('copy');
+                        } catch (err) {
+                            ok = false;
+                        }
+                        area.remove();
+                    }
+                    icsCopied.value = ok;
+                    if (!ok) {
+                        alert('复制失败，请手动长按选中上面的内容复制');
+                        return;
+                    }
+                    clearTimeout(icsCopyTimer);
+                    icsCopyTimer = setTimeout(() => { icsCopied.value = false; }, 2000);
+                };
+
+                const downloadIcs = () => {
+                    const text = icsText.value;
+                    if (!text) {
+                        return;
+                    }
+                    const blob = new Blob([text], { type: 'text/calendar;charset=utf-8' });
+                    const url = URL.createObjectURL(blob);
+                    const link = document.createElement('a');
+                    link.href = url;
+                    link.download = `${(name.value || '排班').trim()}排班表.ics`;
+                    document.body.appendChild(link);
+                    link.click();
+                    link.remove();
+                    setTimeout(() => URL.revokeObjectURL(url), 3000);
+                };
 
                 const yearOptions = computed(() => {
                     const currentYear = new Date().getFullYear();
@@ -1051,6 +1244,11 @@
                     schemeOverride,
                     schemeOptions,
                     currentScheme,
+                    icsText,
+                    icsUrlHint,
+                    icsCopied,
+                    copyIcs,
+                    downloadIcs,
                     handleFileSelect,
                     handleDrop,
                     onDragOver,
