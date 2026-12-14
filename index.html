@@ -8,6 +8,8 @@
     <script src="https://unpkg.com/vue@3/dist/vue.global.js"></script>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+    <!-- Supabase 云端数据库 -->
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
     <!-- 日期处理 -->
     <script src="https://cdnjs.cloudflare.com/ajax/libs/dayjs/1.11.10/dayjs.min.js"></script>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/dayjs/1.11.10/plugin/customParseFormat.min.js"></script>
@@ -237,60 +239,6 @@
         }
         .remarks li { margin: 3px 0; }
 
-        /* 日历(.ics)内容面板 */
-        .ics-panel {
-            margin-top: 16px;
-            padding: 14px 16px 16px;
-            border: 1px solid #E8ECF2;
-            border-radius: var(--radius-md);
-            background-color: #F8FAFD;
-        }
-        .ics-head {
-            display: flex;
-            align-items: center;
-            justify-content: space-between;
-            gap: 10px;
-            color: var(--text);
-            font-size: 13px;
-        }
-        .ics-tip {
-            margin: 8px 0 10px;
-            font-size: 12px;
-            line-height: 1.6;
-            color: var(--text-3);
-        }
-        .ics-tip code {
-            background: #EEF2F8;
-            color: #46536B;
-            padding: 1px 5px;
-            border-radius: 4px;
-            font-size: 11.5px;
-            word-break: break-all;
-        }
-        .ics-code {
-            margin: 0;
-            max-height: 260px;
-            overflow: auto;
-            padding: 12px 14px;
-            background: #FFFFFF;
-            border: 1px solid #E8ECF2;
-            border-radius: 10px;
-            color: #3A4354;
-            font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
-            font-size: 12px;
-            line-height: 1.6;
-            white-space: pre;
-        }
-        .btn.tiny {
-            padding: 5px 12px;
-            font-size: 12px;
-            border-radius: 8px;
-            min-width: 0;
-            width: auto !important;
-            flex: none;
-            white-space: nowrap;
-        }
-
         .actions {
             display: flex;
             gap: 10px;
@@ -484,25 +432,6 @@
         <h1>排班表生成器</h1>
         <p class="subtitle">上传 Excel，一键生成可分享的排班图</p>
         
-        <!-- 文件上传区域 -->
-        <div class="upload-area" 
-             @drop.prevent="handleDrop"
-             @dragover.prevent="onDragOver">
-            <input 
-                type="file" 
-                multiple
-                @change="handleFileSelect" 
-                accept=".xlsx,.xls"
-                style="display: none" 
-                ref="fileInput"
-            >
-            <button class="btn" @click="$refs.fileInput.click()">
-                选择Excel文件
-            </button>
-            <p>或将文件拖到此处</p>
-            <p v-if="selectedFiles.length">已选择: {{ selectedFileNames }}</p>
-        </div>
-
         <!-- 基本设置 -->
         <div class="input-group">
             <input 
@@ -586,23 +515,37 @@
             <button class="btn ghost" @click="exportImage169">
                 导出横版图 (16:9)
             </button>
-            <button class="btn ghost" @click="downloadIcs" v-if="icsText">
-                下载 .ics 文件
-            </button>
         </div>
 
-        <!-- 日历订阅内容（.ics 源码） -->
-        <div class="ics-panel" v-if="icsText">
-            <div class="ics-head">
-                <strong>日历（.ics）内容</strong>
-                <button class="btn tiny" @click="copyIcs">{{ icsCopied ? '已复制' : '复制全部' }}</button>
+        <!-- 云端暂存：所有访问者均可读取、覆盖和删除当前最新排班 -->
+        <div class="remarks" style="margin-top:14px;">
+            <strong>云端排班暂存</strong>
+            <p style="margin:6px 0 10px;">所有访问者都可以读取、修改并删除当前云端最新排班表。保存新排班会覆盖云端旧数据。</p>
+            <div class="input-group" style="margin-bottom:8px;">
+                <button class="btn" @click="saveCloudSchedule" :disabled="cloudBusy || !Object.keys(schedule).length">保存/覆盖云端排班</button>
+                <button class="btn ghost" @click="deleteCloudSchedule" :disabled="cloudBusy">删除云端排班</button>
             </div>
-            <p class="ics-tip">
-                把下面全部内容保存成 <code>schedule.ics</code>，连同网页一起提交到 GitHub 仓库，
-                就能在 iPhone「日历 → 添加订阅日历」里填入
-                <code>{{ icsUrlHint }}</code> 长期订阅；也可以直接复制到手机上导入一次性日程。
-            </p>
-            <pre class="ics-code">{{ icsText }}</pre>
+            <p style="margin:0;">{{ cloudStatus }}</p>
+            <p v-if="cloudUpdatedAt" style="margin:4px 0 0;">云端最后更新时间：{{ cloudUpdatedAt }}</p>
+
+            <!-- 文件上传区域：与云端暂存放在同一模块 -->
+            <div class="upload-area"
+                 @drop.prevent="handleDrop"
+                 @dragover.prevent="onDragOver">
+                <input
+                    type="file"
+                    multiple
+                    @change="handleFileSelect"
+                    accept=".xlsx,.xls"
+                    style="display: none"
+                    ref="fileInput"
+                >
+                <button class="btn" @click="$refs.fileInput.click()">
+                    选择Excel文件
+                </button>
+                <p>或将文件拖到此处</p>
+                <p v-if="selectedFiles.length">已选择: {{ selectedFileNames }}</p>
+            </div>
         </div>
 
         <!-- 加载提示 -->
@@ -661,60 +604,6 @@
             12: "方案4"
         };
 
-        // ===== 生成 iCalendar(.ics) 文本，iPhone 日历可直接导入 / 订阅 =====
-        const icsEscape = (text) => String(text == null ? '' : text)
-            .replace(/\\/g, '\\\\')
-            .replace(/;/g, '\\;')
-            .replace(/,/g, '\\,')
-            .replace(/\r?\n/g, '\\n');
-
-        // 页面没加载 dayjs 的 utc 插件，这里手写 UTC 时间戳，避免 dayjs().utc() 报错
-        const icsNowStamp = () => {
-            const d = new Date();
-            const p = (n) => String(n).padStart(2, '0');
-            return `${d.getUTCFullYear()}${p(d.getUTCMonth() + 1)}${p(d.getUTCDate())}T${p(d.getUTCHours())}${p(d.getUTCMinutes())}${p(d.getUTCSeconds())}Z`;
-        };
-
-        const buildIcsContent = (scheduleData, userName) => {
-            const now = icsNowStamp();
-            const lines = [
-                'BEGIN:VCALENDAR',
-                'VERSION:2.0',
-                'PRODID:-//ScheduleMaker//Schedule Calendar//CN',
-                'CALSCALE:GREGORIAN',
-                'METHOD:PUBLISH',
-                `X-WR-CALNAME:${icsEscape((userName || '') + ' 排班表')}`,
-                'X-WR-TIMEZONE:Asia/Shanghai'
-            ];
-
-            Object.keys(scheduleData).sort().forEach((dateStr) => {
-                const info = scheduleData[dateStr] || {};
-                const content = (info.content || '').trim();
-                if (!content) {
-                    return;
-                }
-                const start = dayjs(dateStr, 'YYYY-MM-DD', true);
-                if (!start.isValid()) {
-                    return;
-                }
-                const dtStart = start.format('YYYYMMDD');
-                const dtEnd = start.add(1, 'day').format('YYYYMMDD');
-                lines.push('BEGIN:VEVENT');
-                // UID 固定生成：同一天同一人重复导入时是“更新”而不是“重复添加”
-                lines.push(`UID:schedule-${dtStart}-${encodeURIComponent(userName || 'me')}@schedule-maker`);
-                lines.push(`DTSTAMP:${now}`);
-                lines.push(`DTSTART;VALUE=DATE:${dtStart}`);
-                lines.push(`DTEND;VALUE=DATE:${dtEnd}`);
-                lines.push(`SUMMARY:${icsEscape(content)}`);
-                lines.push(`DESCRIPTION:${icsEscape(`${userName || ''} 排班：${content}`)}`);
-                lines.push('TRANSP:TRANSPARENT');
-                lines.push('END:VEVENT');
-            });
-
-            lines.push('END:VCALENDAR');
-            return lines.join('\r\n') + '\r\n';
-        };
-
         createApp({
             setup() {
                 const selectedFiles = ref([]);
@@ -726,6 +615,17 @@
                 const remarks = ref([]);
                 const loading = ref(false);
                 const schemeOverride = ref('auto');
+                const cloudBusy = ref(false);
+                const cloudStatus = ref('云端连接尚未操作');
+                const cloudUpdatedAt = ref('');
+
+                // 公开网页使用 Publishable Key；数据库 RLS 策略控制访问。
+                const SUPABASE_URL = 'https://lecudastslcmgsjcisrf.supabase.co';
+                const SUPABASE_PUBLISHABLE_KEY = 'sb_publishable_37GYsyoBLZIrShY6n6sIKA_zHM4hzMV';
+                const supabase = window.supabase?.createClient
+                    ? window.supabase.createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY)
+                    : null;
+                const CLOUD_ROW_ID = 1; // 全站共用一条“最新排班”记录
 
                 const schemeOptions = computed(() => ([
                     { value: 'auto', label: '配色：自动（按月切换）' },
@@ -734,74 +634,6 @@
                         label: `配色：${item.label}`
                     }))
                 ]));
-
-                // 日历 .ics 文本：生成排班后实时显示在页面底部
-                const icsCopied = ref(false);
-                let icsCopyTimer = null;
-
-                const icsText = computed(() => {
-                    if (!Object.keys(schedule.value).length) {
-                        return '';
-                    }
-                    return buildIcsContent(schedule.value, (name.value || '').trim());
-                });
-
-                const icsUrlHint = computed(() => {
-                    if (location.protocol === 'file:') {
-                        return 'https://<你的用户名>.github.io/<仓库名>/schedule.ics';
-                    }
-                    const path = location.pathname.replace(/\/[^/]*$/, '/');
-                    return `${location.protocol}//${location.host}${path}schedule.ics`;
-                });
-
-                const copyIcs = async () => {
-                    const text = icsText.value;
-                    if (!text) {
-                        return;
-                    }
-                    let ok = false;
-                    try {
-                        await navigator.clipboard.writeText(text);
-                        ok = true;
-                    } catch (e) {
-                        // 非 https 或旧浏览器降级：选中 textarea 再 execCommand
-                        const area = document.createElement('textarea');
-                        area.value = text;
-                        area.style.position = 'fixed';
-                        area.style.left = '-9999px';
-                        document.body.appendChild(area);
-                        area.select();
-                        try {
-                            ok = document.execCommand('copy');
-                        } catch (err) {
-                            ok = false;
-                        }
-                        area.remove();
-                    }
-                    icsCopied.value = ok;
-                    if (!ok) {
-                        alert('复制失败，请手动长按选中上面的内容复制');
-                        return;
-                    }
-                    clearTimeout(icsCopyTimer);
-                    icsCopyTimer = setTimeout(() => { icsCopied.value = false; }, 2000);
-                };
-
-                const downloadIcs = () => {
-                    const text = icsText.value;
-                    if (!text) {
-                        return;
-                    }
-                    const blob = new Blob([text], { type: 'text/calendar;charset=utf-8' });
-                    const url = URL.createObjectURL(blob);
-                    const link = document.createElement('a');
-                    link.href = url;
-                    link.download = `${(name.value || '排班').trim()}排班表.ics`;
-                    document.body.appendChild(link);
-                    link.click();
-                    link.remove();
-                    setTimeout(() => URL.revokeObjectURL(url), 3000);
-                };
 
                 const yearOptions = computed(() => {
                     const currentYear = new Date().getFullYear();
@@ -926,6 +758,95 @@
                         remarks.value = [];
                     } finally {
                         loading.value = false;
+                    }
+                };
+
+                const ensureCloudClient = () => {
+                    if (!supabase) throw new Error('Supabase SDK 未加载，请检查网络或 CDN。');
+                };
+
+                // Create / Update：固定 id=1，全站共用一份最新排班。
+                const saveCloudSchedule = async () => {
+                    if (!Object.keys(schedule.value).length) {
+                        alert('当前没有排班数据，请先生成排班表。');
+                        return;
+                    }
+                    if (!confirm('保存后将覆盖云端当前最新排班表，所有访问者都会看到新内容。继续吗？')) return;
+                    cloudBusy.value = true;
+                    cloudStatus.value = '正在保存到云端…';
+                    try {
+                        ensureCloudClient();
+                        const payload = {
+                            id: CLOUD_ROW_ID,
+                            schedule_name: `${selectedYear.value}年${selectedMonth.value}月排班表`,
+                            person_name: name.value.trim(),
+                            schedule_year: Number(selectedYear.value),
+                            schedule_month: Number(selectedMonth.value),
+                            schedule_data: schedule.value,
+                            remarks: remarks.value,
+                            scheme_override: schemeOverride.value,
+                            updated_at: new Date().toISOString()
+                        };
+                        const { error } = await supabase.from('latest_schedule').upsert(payload, { onConflict: 'id' });
+                        if (error) throw error;
+                        cloudUpdatedAt.value = new Date(payload.updated_at).toLocaleString('zh-CN');
+                        cloudStatus.value = '保存成功：云端最新排班已更新。';
+                    } catch (error) {
+                        console.error('云端保存失败：', error);
+                        cloudStatus.value = `保存失败：${error.message || error}`;
+                        alert(cloudStatus.value);
+                    } finally {
+                        cloudBusy.value = false;
+                    }
+                };
+
+                // Read
+                const loadCloudSchedule = async () => {
+                    cloudBusy.value = true;
+                    cloudStatus.value = '正在读取云端排班…';
+                    try {
+                        ensureCloudClient();
+                        const { data, error } = await supabase.from('latest_schedule').select('*').eq('id', CLOUD_ROW_ID).maybeSingle();
+                        if (error) throw error;
+                        if (!data) {
+                            cloudStatus.value = '云端目前没有已保存的排班表。';
+                            cloudUpdatedAt.value = '';
+                            return;
+                        }
+                        name.value = data.person_name || '';
+                        selectedYear.value = Number(data.schedule_year);
+                        selectedMonth.value = Number(data.schedule_month);
+                        schedule.value = data.schedule_data || {};
+                        remarks.value = Array.isArray(data.remarks) ? data.remarks : [];
+                        schemeOverride.value = data.scheme_override || 'auto';
+                        cloudUpdatedAt.value = data.updated_at ? new Date(data.updated_at).toLocaleString('zh-CN') : '';
+                        cloudStatus.value = '读取成功：已加载云端最新排班。';
+                    } catch (error) {
+                        console.error('云端读取失败：', error);
+                        cloudStatus.value = `读取失败：${error.message || error}`;
+                        alert(cloudStatus.value);
+                    } finally {
+                        cloudBusy.value = false;
+                    }
+                };
+
+                // Delete
+                const deleteCloudSchedule = async () => {
+                    if (!confirm('确定删除云端当前最新排班表吗？删除后所有访问者都无法再读取。')) return;
+                    cloudBusy.value = true;
+                    cloudStatus.value = '正在删除云端排班…';
+                    try {
+                        ensureCloudClient();
+                        const { error } = await supabase.from('latest_schedule').delete().eq('id', CLOUD_ROW_ID);
+                        if (error) throw error;
+                        cloudUpdatedAt.value = '';
+                        cloudStatus.value = '云端排班已删除。当前页面本地排班不会被清除。';
+                    } catch (error) {
+                        console.error('云端删除失败：', error);
+                        cloudStatus.value = `删除失败：${error.message || error}`;
+                        alert(cloudStatus.value);
+                    } finally {
+                        cloudBusy.value = false;
                     }
                 };
 
@@ -1218,12 +1139,14 @@
                 const exportImage169 = () => runExport(16, 9, '16比9横版');
                 const exportImageOriginal = () => runExport(null, null, '原始比例');
 
-                onMounted(() => {
+                onMounted(async () => {
                     ReplaceRules.loadRules();
                     const savedName = localStorage.getItem('scheduleName');
                     if (savedName) {
                         name.value = savedName;
                     }
+                    // 页面打开后自动读取云端最新排班，无需用户手动点击。
+                    await loadCloudSchedule();
                 });
 
                 watch(name, (newValue) => {
@@ -1244,11 +1167,12 @@
                     schemeOverride,
                     schemeOptions,
                     currentScheme,
-                    icsText,
-                    icsUrlHint,
-                    icsCopied,
-                    copyIcs,
-                    downloadIcs,
+                    cloudBusy,
+                    cloudStatus,
+                    cloudUpdatedAt,
+                    saveCloudSchedule,
+                    loadCloudSchedule,
+                    deleteCloudSchedule,
                     handleFileSelect,
                     handleDrop,
                     onDragOver,
