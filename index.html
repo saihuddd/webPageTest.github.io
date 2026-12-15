@@ -291,6 +291,43 @@
         .password-dialog-actions { display: flex; gap: 10px; margin-top: 12px; }
         .password-dialog-actions button { flex: 1; min-height: 42px; }
 
+        /* 排班规则管理弹窗 */
+        .rules-overlay {
+            position: fixed; inset: 0; z-index: 9999;
+            display: flex; align-items: center; justify-content: center;
+            padding: 16px; background: rgba(20, 28, 42, .48);
+            backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px);
+        }
+        .rules-dialog {
+            width: min(100%, 620px); max-height: min(88vh, 820px);
+            display: flex; flex-direction: column; overflow: hidden;
+            border: 1px solid var(--line); border-radius: 20px;
+            background: var(--card); color: var(--text);
+            box-shadow: 0 18px 55px rgba(0,0,0,.22);
+        }
+        .rules-dialog-header { padding: 20px 20px 10px; }
+        .rules-dialog-header h3 { margin: 0 0 6px; font-size: 18px; }
+        .rules-dialog-header p { margin: 0; color: var(--text-3); font-size: 12px; line-height: 1.55; }
+        .rules-editor {
+            width: calc(100% - 40px); min-height: 300px; max-height: 48vh;
+            margin: 10px 20px; padding: 12px;
+            border: 1px solid var(--line); border-radius: 12px;
+            background: var(--upload-bg); color: var(--text);
+            font: 13px/1.75 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+            resize: vertical; white-space: pre; overflow: auto;
+        }
+        .rules-dialog-footer { padding: 8px 20px 18px; }
+        .rules-dialog-actions { display: flex; gap: 10px; }
+        .rules-dialog-actions .btn { flex: 1; }
+        .rules-status { min-height: 20px; margin: 0 0 8px; color: var(--text-2); font-size: 12px; }
+        .rules-help { padding: 0 20px; color: var(--text-3); font-size: 12px; line-height: 1.55; }
+        @media (max-width: 600px) {
+            .rules-dialog { max-height: 90vh; }
+            .rules-editor { min-height: 42vh; max-height: 52vh; font-size: 12px; }
+            .rules-dialog-actions { flex-direction: column; }
+            .rules-dialog-actions .btn { width: 100%; }
+        }
+
         /* 加载提示 */
         .loading {
             position: fixed;
@@ -804,11 +841,19 @@
             </div>
         </div>
 
-        <!-- 云端保存/删除操作密码验证 -->
+        <!-- 排班规则管理入口 -->
+        <div class="rules-entry" style="margin-top:12px; text-align:center;">
+            <button class="btn ghost" @click="openRulesManager" :disabled="rulesBusy || cloudBusy">
+                排班规则管理
+            </button>
+            <p style="margin:5px 0 0; color:var(--text-3); font-size:12px;">修改班次代码与对应显示内容，保存后全站生效</p>
+        </div>
+
+        <!-- 云端保存/删除/规则管理密码验证 -->
         <div v-if="passwordDialogOpen" class="password-overlay" @click.self="cancelPasswordDialog">
             <form class="password-dialog" @submit.prevent="verifyCloudPassword">
                 <h3>验证操作密码</h3>
-                <p>{{ passwordAction === 'save' ? '请输入密码后保存/覆盖云端排班。' : '请输入密码后删除云端排班。' }}</p>
+                <p>{{ passwordAction === 'save' ? '请输入密码后保存/覆盖云端排班。' : passwordAction === 'delete' ? '请输入密码后删除云端排班。' : '请输入密码后查看和编辑全站排班规则。' }}</p>
                 <input
                     ref="cloudPasswordInput"
                     v-model="cloudPassword"
@@ -827,6 +872,25 @@
                     <button type="submit" class="btn" :disabled="cloudPassword.length !== 6 || cloudBusy">确认</button>
                 </div>
             </form>
+        </div>
+
+        <!-- 排班规则编辑窗口 -->
+        <div v-if="rulesEditorOpen" class="rules-overlay" @click.self="closeRulesEditor">
+            <section class="rules-dialog" role="dialog" aria-modal="true" aria-label="排班规则管理">
+                <div class="rules-dialog-header">
+                    <h3>排班规则管理</h3>
+                    <p>每行一条规则，格式为：原始班次 =&gt; 替换后的显示内容。修改保存后会同步到云端，所有访问者后续导入 Excel 时使用新规则。</p>
+                </div>
+                <div class="rules-help">示例：早 =&gt; 早 7:00~15:00　｜　休 =&gt; 休息</div>
+                <textarea class="rules-editor" v-model="rulesDraftText" spellcheck="false" aria-label="排班规则内容"></textarea>
+                <div class="rules-dialog-footer">
+                    <p class="rules-status">{{ rulesStatus }}</p>
+                    <div class="rules-dialog-actions">
+                        <button type="button" class="btn ghost" @click="closeRulesEditor" :disabled="rulesBusy">取消</button>
+                        <button type="button" class="btn" @click="saveCloudRules" :disabled="rulesBusy">{{ rulesBusy ? '正在保存…' : '校验并保存到云端' }}</button>
+                    </div>
+                </div>
+            </section>
         </div>
 
         <!-- 加载提示 -->
@@ -872,6 +936,10 @@
                 const cloudPassword = ref('');
                 const passwordError = ref('');
                 const passwordAction = ref('');
+                const rulesEditorOpen = ref(false);
+                const rulesDraftText = ref('');
+                const rulesStatus = ref('规则尚未修改。');
+                const rulesBusy = ref(false);
                 const CLOUD_OPERATION_PASSWORD = '168888';
 
                 // 公开网页使用 Publishable Key；数据库 RLS 策略控制访问。
@@ -1100,9 +1168,95 @@
                     cancelPasswordDialog();
                     if (action === 'save') await performSaveCloudSchedule();
                     if (action === 'delete') await performDeleteCloudSchedule();
+                    if (action === 'rules') openRulesEditor();
                 };
                 const saveCloudSchedule = () => openPasswordDialog('save');
                 const deleteCloudSchedule = () => openPasswordDialog('delete');
+                const openRulesManager = () => openPasswordDialog('rules');
+
+                const rulesToEditorText = (rules) => Object.entries(rules || {})
+                    .map(([key, value]) => `${key} => ${value}`)
+                    .join('\\n');
+
+                const openRulesEditor = () => {
+                    rulesDraftText.value = rulesToEditorText(ReplaceRules.rules);
+                    rulesStatus.value = `当前共 ${Object.keys(ReplaceRules.rules || {}).length} 条规则。`;
+                    rulesEditorOpen.value = true;
+                };
+
+                const closeRulesEditor = () => {
+                    if (rulesBusy.value) return;
+                    rulesEditorOpen.value = false;
+                };
+
+                const parseAndValidateRules = (rawText) => {
+                    const parsed = {};
+                    const rows = String(rawText || '').split(/\\r?\\n/);
+                    for (let i = 0; i < rows.length; i++) {
+                        const row = rows[i].trim();
+                        if (!row) continue;
+                        const separatorIndex = row.indexOf('=>');
+                        if (separatorIndex < 0) throw new Error(`第 ${i + 1} 行缺少“=>”分隔符。`);
+                        const key = row.slice(0, separatorIndex).trim();
+                        const value = row.slice(separatorIndex + 2).trim();
+                        if (!key || !value) throw new Error(`第 ${i + 1} 行的原始班次或替换内容不能为空。`);
+                        if (/\\s/.test(key)) throw new Error(`第 ${i + 1} 行的原始班次不能包含空格或换行。`);
+                        if (key.length > 20) throw new Error(`第 ${i + 1} 行的原始班次过长（最多20个字符）。`);
+                        if (value.length > 100) throw new Error(`第 ${i + 1} 行的替换内容过长（最多100个字符）。`);
+                        if (Object.prototype.hasOwnProperty.call(parsed, key)) throw new Error(`第 ${i + 1} 行的原始班次“${key}”重复。`);
+                        parsed[key] = value;
+                    }
+                    if (!Object.keys(parsed).length) throw new Error('至少需要填写一条有效规则。');
+                    if (Object.keys(parsed).length > 200) throw new Error('规则最多支持200条。');
+                    return parsed;
+                };
+
+                const loadCloudRules = async () => {
+                    try {
+                        ensureCloudClient();
+                        const { data, error } = await supabase.from('schedule_rules')
+                            .select('rules, updated_at').eq('id', 1).maybeSingle();
+                        if (error) throw error;
+                        if (data && data.rules && typeof data.rules === 'object' && !Array.isArray(data.rules)) {
+                            ReplaceRules.rules = data.rules;
+                            ReplaceRules.saveRules();
+                            console.info('已加载云端排班规则，更新时间：', data.updated_at);
+                        }
+                    } catch (error) {
+                        console.warn('云端排班规则读取失败，暂时使用内置/本地规则：', error);
+                    }
+                };
+
+                const saveCloudRules = async () => {
+                    let parsedRules;
+                    try {
+                        parsedRules = parseAndValidateRules(rulesDraftText.value);
+                        rulesStatus.value = `格式校验通过，共 ${Object.keys(parsedRules).length} 条规则，正在保存…`;
+                    } catch (error) {
+                        rulesStatus.value = `校验失败：${error.message}`;
+                        return;
+                    }
+                    if (!confirm(`确认将这 ${Object.keys(parsedRules).length} 条排班规则保存到云端？保存后所有访问者后续导入 Excel 时都会使用新规则。`)) return;
+                    rulesBusy.value = true;
+                    try {
+                        ensureCloudClient();
+                        const payload = { id: 1, rules: parsedRules, updated_at: new Date().toISOString() };
+                        const { error } = await supabase.from('schedule_rules').upsert(payload, { onConflict: 'id' });
+                        if (error) throw error;
+                        ReplaceRules.rules = parsedRules;
+                        ReplaceRules.saveRules();
+                        rulesDraftText.value = rulesToEditorText(parsedRules);
+                        rulesStatus.value = `保存成功：${Object.keys(parsedRules).length} 条规则已同步到云端。`;
+                        alert('排班规则已保存到云端。其他访问者刷新网页后会自动使用新规则。');
+                        rulesEditorOpen.value = false;
+                    } catch (error) {
+                        console.error('排班规则保存失败：', error);
+                        rulesStatus.value = `保存失败：${error.message || error}`;
+                        alert(`排班规则保存失败：${error.message || error}。请检查 Supabase 是否已创建 schedule_rules 表及其访问策略。`);
+                    } finally {
+                        rulesBusy.value = false;
+                    }
+                };
 
                 // Read
                 const loadCloudSchedule = async () => {
@@ -1455,6 +1609,7 @@
                     } catch (_) {}
                     applyTheme(currentTheme.value);
                     ReplaceRules.loadRules();
+                    await loadCloudRules();
                     const savedName = localStorage.getItem('scheduleName');
                     if (savedName) {
                         name.value = savedName;
@@ -1505,6 +1660,13 @@
                     passwordAction,
                     verifyCloudPassword,
                     cancelPasswordDialog,
+                    rulesEditorOpen,
+                    rulesDraftText,
+                    rulesStatus,
+                    rulesBusy,
+                    openRulesManager,
+                    closeRulesEditor,
+                    saveCloudRules,
                     saveCloudSchedule,
                     loadCloudSchedule,
                     deleteCloudSchedule,
