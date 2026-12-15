@@ -425,6 +425,190 @@
             color: #A6AEBB;
             letter-spacing: 1px;
         }
+
+
+        /* ===== Apple 风格轻量视觉优化：不改变原有模块顺序与日历结构 ===== */
+        :root {
+            --bg: #F5F5F7;
+            --line: #E5E7EB;
+            --line-soft: #EEF0F3;
+            --text: #1D1D1F;
+            --text-2: #51545A;
+            --text-3: #86868B;
+            --primary: #007AFF;
+            --primary-dark: #0066D6;
+            --radius-lg: 20px;
+            --radius-md: 14px;
+        }
+        body {
+            background-color: #F5F5F7;
+            background-image: radial-gradient(900px 300px at 50% -150px, #E9F0FF 0%, rgba(245,245,247,0) 75%);
+        }
+        .container {
+            border-color: rgba(255,255,255,.9);
+            box-shadow: 0 2px 8px rgba(25,35,55,.035), 0 12px 32px rgba(25,35,55,.055);
+        }
+        h1 { letter-spacing: .2px; }
+        input, select {
+            border-color: #E4E6EB;
+            border-radius: 12px;
+            min-height: 40px;
+        }
+        input:focus, select:focus {
+            border-color: #9CC5FF;
+            box-shadow: 0 0 0 3px rgba(0,122,255,.10);
+        }
+        .btn {
+            background: #007AFF;
+            border-radius: 12px;
+            box-shadow: 0 2px 5px rgba(0,122,255,.16);
+            font-weight: 600;
+        }
+        .btn:hover { background: #006FE6; }
+        .btn.ghost {
+            color: #007AFF;
+            border-color: #DCE7F8;
+            background: #fff;
+        }
+        .schedule-table {
+            border-color: #E5E7EB;
+            border-radius: 14px;
+            box-shadow: 0 1px 3px rgba(20,30,50,.025);
+        }
+        .schedule-table th {
+            background: #F7F8FA;
+            color: #6E7480;
+            border-color: #E9EBEF;
+            font-weight: 600;
+        }
+        .schedule-table td {
+            border-color: #EEF0F3;
+            background-color: #fff;
+        }
+        .schedule-table td:empty { background: #FCFCFD; }
+        .date { color: #1D1D1F; }
+        .schedule { color: #333943; }
+        .schedule-line { gap: 5px; }
+        .shift-tag {
+            display: inline-flex;
+            align-items: center;
+            width: fit-content;
+            max-width: 100%;
+            padding: 2px 7px;
+            border-radius: 999px;
+            font-size: 11px;
+            line-height: 1.45;
+            font-weight: 650;
+            white-space: nowrap;
+        }
+        .shift-morning { background: #E5F0FF; color: #2463B8; }
+        .shift-noon { background: #F0E9FF; color: #7650B5; }
+        .shift-evening { background: #FFF0E3; color: #B96527; }
+        .shift-night { background: #E8ECFF; color: #4C5EAE; }
+        .shift-rest { background: #E4F5EB; color: #287A50; }
+        .shift-standby { background: #EEF0F3; color: #626873; }
+        .shift-default { background: #F1F3F5; color: #505762; }
+        .schedule-time { color: #858B96; }
+        .holiday-name {
+            background: #FFF0F0;
+            color: #C43D3D;
+        }
+        .remarks {
+            border: 1px solid #EAEDF2;
+            background: #F8F9FB;
+            border-radius: 14px;
+        }
+        .cloud-panel {
+            background: #fff;
+            border: 1px solid #E8EBF0;
+            border-radius: 18px;
+            box-shadow: 0 2px 10px rgba(25,35,55,.035);
+        }
+        .cloud-panel .upload-area {
+            background: #FAFBFD;
+            border-color: #C9D8F2;
+            border-radius: 14px;
+        }
+        .actions { border-top-color: #EEF0F3; }
+
+        @media (max-width: 768px) {
+            body {
+                background: #F5F5F7;
+                padding: 0;
+            }
+            .container {
+                padding: 18px 12px 22px;
+                background: transparent;
+            }
+            h1 { font-size: 19px; margin-top: 7px; }
+            .subtitle { color: #86868B; margin-bottom: 17px; }
+            .input-group {
+                gap: 7px;
+                padding: 12px;
+                background: #fff;
+                border: 1px solid #ECEEF2;
+                border-radius: 17px;
+                box-shadow: 0 3px 12px rgba(25,35,55,.035);
+            }
+            input, select {
+                min-height: 42px;
+                border-radius: 12px;
+                background-color: #fff;
+            }
+            .input-group .btn { min-height: 44px; }
+            .schedule-table {
+                margin: 14px 0;
+                border-radius: 13px;
+                box-shadow: 0 2px 8px rgba(25,35,55,.025);
+            }
+            .schedule-table th {
+                padding: 8px 1px;
+                font-size: 11.5px;
+                background: #F7F8FA;
+            }
+            .schedule-table td {
+                padding: 6px 3px 7px;
+                min-height: 62px;
+                vertical-align: top;
+            }
+            .date { font-size: 13px; margin-bottom: 4px; }
+            .schedule { font-size: 10px; }
+            .schedule-line {
+                flex-direction: column;
+                align-items: flex-start;
+                gap: 2px;
+                margin-top: 3px;
+                line-height: 1.2;
+            }
+            .shift-tag {
+                font-size: 10px;
+                padding: 1px 6px;
+                line-height: 1.45;
+            }
+            .schedule-time { font-size: 9px; line-height: 1.25; }
+            .holiday-name { font-size: 8px; padding: 1px 3px; }
+            .remarks { border-radius: 14px; padding: 12px 13px; }
+            .actions { gap: 8px; padding-top: 14px; }
+            .actions .btn {
+                min-height: 42px;
+                border-radius: 12px;
+            }
+            .cloud-panel { padding: 13px; }
+            .cloud-panel .upload-area { padding: 17px 12px; }
+            .cloud-panel .input-group {
+                padding: 0;
+                border: 0;
+                box-shadow: none;
+                background: transparent;
+            }
+        }
+        @media (max-width: 380px) {
+            .schedule-table td { padding-left: 2px; padding-right: 2px; }
+            .date { font-size: 12px; }
+            .shift-tag { font-size: 9px; padding: 1px 5px; }
+            .schedule-time { font-size: 8px; }
+        }
+
     </style>
 </head>
 <body>
@@ -486,7 +670,7 @@
                                         :key="lineIndex"
                                         class="schedule-line"
                                     >
-                                        <span>{{ line.shift }}</span>
+                                        <span class="shift-tag" :class="getShiftClass(line.shift)">{{ line.shift }}</span>
                                         <span v-if="line.time" class="schedule-time">{{ line.time }}</span>
                                     </div>
                                 </div>
@@ -518,7 +702,7 @@
         </div>
 
         <!-- 云端暂存：所有访问者均可读取、覆盖和删除当前最新排班 -->
-        <div class="remarks" style="margin-top:14px;">
+        <div class="remarks cloud-panel" style="margin-top:14px;">
             <strong>云端排班暂存</strong>
             <p style="margin:6px 0 10px;">所有访问者都可以读取、修改并删除当前云端最新排班表。保存新排班会覆盖云端旧数据。</p>
             <div class="input-group" style="margin-bottom:8px;">
@@ -946,17 +1130,20 @@
                     });
                 };
 
+                // 班次标签使用独立的柔和底色，避免整格铺色影响手机端阅读。
+                const getShiftClass = (shift) => {
+                    const value = String(shift || '');
+                    if (/休息|工休/.test(value)) return 'shift-rest';
+                    if (/早/.test(value)) return 'shift-morning';
+                    if (/中/.test(value)) return 'shift-noon';
+                    if (/晚/.test(value)) return 'shift-evening';
+                    if (/夜/.test(value)) return 'shift-night';
+                    if (/备班|备/.test(value)) return 'shift-standby';
+                    return 'shift-default';
+                };
+
                 const getCellStyle = (day) => {
-                    if (!day || !day.scheduleInfo || !day.scheduleInfo.content) {
-                        return {};
-                    }
-                    const content = day.scheduleInfo.content;
-                    if (/休息|工休/.test(content)) {
-                        return { backgroundColor: currentScheme.value.COLOR_REST };
-                    }
-                    if (/夜|21\.30~7\.30/.test(content)) {
-                        return { backgroundColor: currentScheme.value.COLOR_NIGHT };
-                    }
+                    // 保留单元格原有结构与排班信息，颜色交由班次标签表达。
                     return {};
                 };
 
@@ -1182,6 +1369,7 @@
                     exportImage169,
                     exportImageOriginal,
                     getCellStyle,
+                    getShiftClass,
                     formatScheduleLines
                 };
             }
