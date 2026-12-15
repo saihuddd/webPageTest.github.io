@@ -29,6 +29,10 @@
             --text-3: #8B95A5;
             --primary: #3F6BF0;
             --primary-dark: #2F55CC;
+            --table-head: #F7F8FA;
+            --empty-cell: #FCFCFD;
+            --remarks-bg: #F8F9FB;
+            --upload-bg: #FAFBFD;
             --radius-lg: 18px;
             --radius-md: 12px;
             --font: -apple-system, BlinkMacSystemFont, 'PingFang SC', 'Microsoft YaHei', 'Helvetica Neue', Arial, sans-serif;
@@ -74,7 +78,7 @@
             text-align: center;
             margin: 0 0 18px;
             border-radius: var(--radius-md);
-            background: #FAFBFD;
+            background: var(--upload-bg);
             transition: border-color .2s, background .2s;
         }
         .upload-area:hover {
@@ -106,7 +110,7 @@
             box-shadow: none;
         }
         .btn.ghost {
-            background: #fff;
+            background: var(--card);
             color: var(--text-2);
             border: 1px solid var(--line);
             box-shadow: none;
@@ -131,7 +135,7 @@
             font-family: var(--font);
             font-size: 14px;
             color: var(--text);
-            background: #fff;
+            background: var(--card);
             outline: none;
             transition: border-color .2s, box-shadow .2s;
         }
@@ -145,17 +149,17 @@
             margin: 22px 0 18px;
             border: 1px solid var(--line);
             border-radius: var(--radius-md);
-            background: #fff;
+            background: var(--card);
             overflow: hidden;
         }
         .schedule-table table {
             width: 100%;
             border-collapse: collapse;
             table-layout: fixed;
-            background: white;
+            background: var(--card);
         }
         .schedule-table th {
-            background-color: #F7F9FC;
+            background-color: var(--table-head);
             color: var(--text-2);
             font-size: 13px;
             font-weight: 600;
@@ -250,6 +254,43 @@
         }
         .actions .btn { min-width: 168px; }
 
+        /* 云端操作密码弹窗 */
+        .password-overlay {
+            position: fixed;
+            inset: 0;
+            z-index: 10000;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 22px;
+            background: rgba(20, 28, 42, .42);
+            backdrop-filter: blur(8px);
+            -webkit-backdrop-filter: blur(8px);
+        }
+        .password-dialog {
+            width: min(100%, 360px);
+            padding: 24px 20px 18px;
+            border: 1px solid var(--line);
+            border-radius: 20px;
+            background: var(--card);
+            color: var(--text);
+            box-shadow: 0 18px 55px rgba(0,0,0,.2);
+            text-align: center;
+        }
+        .password-dialog h3 { margin: 0 0 8px; font-size: 18px; }
+        .password-dialog p { margin: 0 0 16px; color: var(--text-3); font-size: 13px; line-height: 1.5; }
+        .password-dialog input {
+            width: 100%;
+            min-height: 48px;
+            text-align: center;
+            font-size: 22px;
+            letter-spacing: 8px;
+            border-radius: 12px;
+        }
+        .password-error { min-height: 20px; margin-top: 8px; color: #D93036; font-size: 12px; }
+        .password-dialog-actions { display: flex; gap: 10px; margin-top: 12px; }
+        .password-dialog-actions button { flex: 1; min-height: 42px; }
+
         /* 加载提示 */
         .loading {
             position: fixed;
@@ -267,6 +308,33 @@
         }
 
         /* 移动端全画幅日历表 */
+        .theme-customizer {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            flex-wrap: wrap;
+            gap: 10px 16px;
+            margin: 10px auto 14px;
+            padding: 12px 14px;
+            max-width: 760px;
+            border: 1px solid var(--line);
+            border-radius: 14px;
+            background: var(--card);
+        }
+        .theme-color-control { display: flex; align-items: center; gap: 8px; }
+        .theme-color-control label { color: var(--text-2); font-size: 12px; white-space: nowrap; }
+        .theme-color-control input[type="color"] {
+            width: 34px; height: 30px; min-height: 30px; padding: 2px;
+            border: 1px solid var(--line); border-radius: 8px; background: var(--card);
+        }
+        .theme-reset { padding: 6px 12px; font-size: 12px; }
+        @media (max-width: 768px) {
+            .theme-customizer { justify-content: space-between; gap: 10px; padding: 11px; }
+            .theme-color-control { flex: 1 1 42%; justify-content: space-between; }
+            .theme-color-control label { font-size: 11px; }
+            .theme-reset { flex: 1 1 100%; min-height: 36px; }
+        }
+
         @media (max-width: 768px) {
             body {
                 padding: 0;
@@ -288,7 +356,7 @@
                 margin: 14px 0;
                 width: 100%;
                 border-radius: 10px;
-                background: #fff;
+                background: var(--card);
             }
             .schedule-table table {
                 width: 100%;
@@ -360,7 +428,7 @@
         .export-sheet {
             width: 940px;
             padding: 34px 34px 26px;
-            background: #ffffff;
+            background: var(--card);
             font-family: var(--font);
             color: var(--text);
         }
@@ -372,7 +440,7 @@
             font-size: 28px;
             font-weight: 700;
             letter-spacing: 2px;
-            color: #1C2230;
+            color: var(--text);
         }
         .export-sheet .sheet-sub {
             margin-top: 8px;
@@ -416,7 +484,7 @@
         .export-sheet .remarks {
             margin-top: 18px !important;
             font-size: 13px !important;
-            background-color: #F8FAFD !important;
+            background-color: var(--remarks-bg) !important;
         }
         .export-sheet .sheet-foot {
             margin-top: 16px;
@@ -441,53 +509,53 @@
             --radius-md: 14px;
         }
         body {
-            background-color: #F5F5F7;
-            background-image: radial-gradient(900px 300px at 50% -150px, #E9F0FF 0%, rgba(245,245,247,0) 75%);
+            background-color: var(--bg);
+            background-image: radial-gradient(900px 300px at 50% -150px, var(--glow, #E9F0FF) 0%, transparent 75%);
         }
         .container {
-            border-color: rgba(255,255,255,.9);
+            border-color: var(--line);
             box-shadow: 0 2px 8px rgba(25,35,55,.035), 0 12px 32px rgba(25,35,55,.055);
         }
         h1 { letter-spacing: .2px; }
         input, select {
-            border-color: #E4E6EB;
+            border-color: var(--line);
             border-radius: 12px;
             min-height: 40px;
         }
         input:focus, select:focus {
             border-color: #9CC5FF;
-            box-shadow: 0 0 0 3px rgba(0,122,255,.10);
+            box-shadow: 0 0 0 3px color-mix(in srgb, var(--primary) 14%, transparent);
         }
         .btn {
-            background: #007AFF;
+            background: var(--primary);
             border-radius: 12px;
-            box-shadow: 0 2px 5px rgba(0,122,255,.16);
+            box-shadow: 0 2px 5px color-mix(in srgb, var(--primary) 20%, transparent);
             font-weight: 600;
         }
-        .btn:hover { background: #006FE6; }
+        .btn:hover { background: var(--primary-dark); }
         .btn.ghost {
-            color: #007AFF;
-            border-color: #DCE7F8;
-            background: #fff;
+            color: var(--primary);
+            border-color: var(--line);
+            background: var(--card);
         }
         .schedule-table {
-            border-color: #E5E7EB;
+            border-color: var(--line);
             border-radius: 14px;
             box-shadow: 0 1px 3px rgba(20,30,50,.025);
         }
         .schedule-table th {
-            background: #F7F8FA;
-            color: #6E7480;
-            border-color: #E9EBEF;
+            background: var(--table-head);
+            color: var(--text-2);
+            border-color: var(--line-soft);
             font-weight: 600;
         }
         .schedule-table td {
-            border-color: #EEF0F3;
-            background-color: #fff;
+            border-color: var(--line-soft);
+            background-color: var(--card);
         }
-        .schedule-table td:empty { background: #FCFCFD; }
-        .date { color: #1D1D1F; }
-        .schedule { color: #333943; }
+        .schedule-table td:empty { background: var(--empty-cell); }
+        .date { color: var(--text); }
+        .schedule { color: var(--text-2); }
         .schedule-line { gap: 5px; }
         .shift-tag {
             display: inline-flex;
@@ -514,26 +582,26 @@
             color: #C43D3D;
         }
         .remarks {
-            border: 1px solid #EAEDF2;
-            background: #F8F9FB;
+            border: 1px solid var(--line);
+            background: var(--remarks-bg);
             border-radius: 14px;
         }
         .cloud-panel {
-            background: #fff;
-            border: 1px solid #E8EBF0;
+            background: var(--card);
+            border: 1px solid var(--line);
             border-radius: 18px;
             box-shadow: 0 2px 10px rgba(25,35,55,.035);
         }
         .cloud-panel .upload-area {
-            background: #FAFBFD;
-            border-color: #C9D8F2;
+            background: var(--upload-bg);
+            border-color: var(--line);
             border-radius: 14px;
         }
         .actions { border-top-color: #EEF0F3; }
 
         @media (max-width: 768px) {
             body {
-                background: #F5F5F7;
+                background: var(--bg);
                 padding: 0;
             }
             .container {
@@ -541,11 +609,11 @@
                 background: transparent;
             }
             h1 { font-size: 19px; margin-top: 7px; }
-            .subtitle { color: #86868B; margin-bottom: 17px; }
+            .subtitle { color: var(--text-3); margin-bottom: 17px; }
             .input-group {
                 gap: 7px;
                 padding: 12px;
-                background: #fff;
+                background: var(--card);
                 border: 1px solid #ECEEF2;
                 border-radius: 17px;
                 box-shadow: 0 3px 12px rgba(25,35,55,.035);
@@ -553,7 +621,7 @@
             input, select {
                 min-height: 42px;
                 border-radius: 12px;
-                background-color: #fff;
+                background-color: var(--card);
             }
             .input-group .btn { min-height: 44px; }
             .schedule-table {
@@ -564,7 +632,7 @@
             .schedule-table th {
                 padding: 8px 1px;
                 font-size: 11.5px;
-                background: #F7F8FA;
+                background: var(--table-head);
             }
             .schedule-table td {
                 padding: 6px 3px 7px;
@@ -622,11 +690,11 @@
                 v-model="name" 
                 placeholder="请输入姓名"
             >
-            <select v-model="selectedMonth">
-                <option v-for="m in 12" :key="m" :value="m">{{m}}月</option>
+            <select v-model="selectedYear" aria-label="选择年份">
+                <option v-for="y in yearOptions" :key="y" :value="y">{{y}}年</option>
             </select>
-            <select v-model="selectedYear">
-                <option v-for="y in yearOptions" :key="y" :value="y">{{y}}</option>
+            <select v-model="selectedMonth" aria-label="选择月份">
+                <option v-for="m in 12" :key="m" :value="m">{{m}}月</option>
             </select>
             <select v-model="schemeOverride">
                 <option v-for="opt in schemeOptions" :key="opt.value" :value="opt.value">{{ opt.label }}</option>
@@ -638,6 +706,23 @@
             >
                 生成排班表
             </button>
+        </div>
+
+        <!-- 自定义主题颜色：仅在选择自定义时展开 -->
+        <div v-if="schemeOverride === 'custom'" class="theme-customizer">
+            <div class="theme-color-control">
+                <label for="theme-bg">页面背景</label>
+                <input id="theme-bg" type="color" v-model="customColors.bg">
+            </div>
+            <div class="theme-color-control">
+                <label for="theme-card">卡片背景</label>
+                <input id="theme-card" type="color" v-model="customColors.card">
+            </div>
+            <div class="theme-color-control">
+                <label for="theme-primary">主按钮颜色</label>
+                <input id="theme-primary" type="color" v-model="customColors.primary">
+            </div>
+            <button type="button" class="btn ghost theme-reset" @click="resetCustomColors">恢复默认</button>
         </div>
 
         <!-- 排班表显示 -->
@@ -688,19 +773,6 @@
             </ul>
         </div>
 
-        <!-- 导出按钮 -->
-        <div class="actions" v-if="Object.keys(schedule).length > 0">
-            <button class="btn" @click="exportImage">
-                导出竖版图 (9:16)
-            </button>
-            <button class="btn ghost" @click="exportImageOriginal">
-                导出原比例图
-            </button>
-            <button class="btn ghost" @click="exportImage169">
-                导出横版图 (16:9)
-            </button>
-        </div>
-
         <!-- 云端暂存：所有访问者均可读取、覆盖和删除当前最新排班 -->
         <div class="remarks cloud-panel" style="margin-top:14px;">
             <strong>云端排班暂存</strong>
@@ -732,6 +804,31 @@
             </div>
         </div>
 
+        <!-- 云端保存/删除操作密码验证 -->
+        <div v-if="passwordDialogOpen" class="password-overlay" @click.self="cancelPasswordDialog">
+            <form class="password-dialog" @submit.prevent="verifyCloudPassword">
+                <h3>验证操作密码</h3>
+                <p>{{ passwordAction === 'save' ? '请输入密码后保存/覆盖云端排班。' : '请输入密码后删除云端排班。' }}</p>
+                <input
+                    ref="cloudPasswordInput"
+                    v-model="cloudPassword"
+                    type="password"
+                    inputmode="numeric"
+                    autocomplete="one-time-code"
+                    maxlength="6"
+                    pattern="[0-9]{6}"
+                    placeholder="请输入6位密码"
+                    aria-label="6位操作密码"
+                    @input="cloudPassword = cloudPassword.replace(/\D/g, '').slice(0, 6)"
+                >
+                <div class="password-error">{{ passwordError }}</div>
+                <div class="password-dialog-actions">
+                    <button type="button" class="btn ghost" @click="cancelPasswordDialog">取消</button>
+                    <button type="submit" class="btn" :disabled="cloudPassword.length !== 6 || cloudBusy">确认</button>
+                </div>
+            </form>
+        </div>
+
         <!-- 加载提示 -->
         <div v-if="loading" class="loading">
             处理中...
@@ -739,54 +836,21 @@
     </div>
 
     <script>
-        const { createApp, ref, computed, onMounted, watch } = Vue;
+        const { createApp, ref, computed, onMounted, watch, nextTick } = Vue;
 
         if (window.dayjs_plugin_customParseFormat) {
             dayjs.extend(window.dayjs_plugin_customParseFormat);
         }
 
-        // 低饱和配色：浅底 + 深字，截图 / 导出图片后文字依然清晰，不刺眼
-        const COLOR_SCHEMES = {
-            "方案1": {
-                label: "清新绿 · 淡蓝",
-                COLOR_REST: "#E7F5EC",
-                COLOR_NIGHT: "#E8EEF9",
-                FONT_COLOR_HOLIDAY: "#D64545"
-            },
-            "方案2": {
-                label: "商务灰蓝",
-                COLOR_REST: "#EDF1F7",
-                COLOR_NIGHT: "#DFE8F4",
-                FONT_COLOR_HOLIDAY: "#C0392B"
-            },
-            "方案3": {
-                label: "暖阳米杏",
-                COLOR_REST: "#FFF4E3",
-                COLOR_NIGHT: "#FCE9EA",
-                FONT_COLOR_HOLIDAY: "#C93A3A"
-            },
-            "方案4": {
-                label: "莫兰迪低饱和",
-                COLOR_REST: "#E4EBE6",
-                COLOR_NIGHT: "#DEE4EC",
-                FONT_COLOR_HOLIDAY: "#A83838"
-            }
+        // 页面主题只控制整体背景、卡片、边框与主色；班次标签保持独立配色，避免混淆。
+        const THEME_PRESETS = {
+            ios: { label: 'iOS 经典蓝白', bg: '#F5F5F7', card: '#FFFFFF', line: '#E5E7EB', lineSoft: '#EEF0F3', text: '#1D1D1F', text2: '#51545A', text3: '#86868B', primary: '#007AFF', primaryDark: '#0066D6', tableHead: '#F1F4F9', emptyCell: '#FAFBFD', remarksBg: '#F1F4F9', uploadBg: '#F8FAFD', glow: '#E9F0FF' },
+            mint: { label: '薄荷清新', bg: '#EFF7F3', card: '#FFFFFF', line: '#DDEBE3', lineSoft: '#EAF2ED', text: '#20352B', text2: '#526B5D', text3: '#82958A', primary: '#29966A', primaryDark: '#207B56', tableHead: '#EAF4EE', emptyCell: '#F7FBF8', remarksBg: '#EDF6F0', uploadBg: '#F7FBF8', glow: '#DDF1E5' },
+            cream: { label: '暖阳奶油', bg: '#F8F4ED', card: '#FFFEFB', line: '#EAE1D4', lineSoft: '#F1EADF', text: '#352D25', text2: '#746657', text3: '#A29586', primary: '#C58A4B', primaryDark: '#A97138', tableHead: '#F5EEE3', emptyCell: '#FCFAF6', remarksBg: '#F6F0E7', uploadBg: '#FCFAF6', glow: '#F4E8D6' },
+            morandi: { label: '莫兰迪灰蓝', bg: '#EEF1F5', card: '#FBFCFE', line: '#DCE2EA', lineSoft: '#E9EDF2', text: '#283342', text2: '#5D6B7D', text3: '#8C98A8', primary: '#647FAD', primaryDark: '#506B98', tableHead: '#E8EDF4', emptyCell: '#F7F9FC', remarksBg: '#E9EEF5', uploadBg: '#F7F9FC', glow: '#DFE7F2' },
+            dark: { label: '深色夜间', bg: '#17191E', card: '#22262E', line: '#363C47', lineSoft: '#303640', text: '#F2F4F7', text2: '#C1C8D2', text3: '#929BA8', primary: '#4C9AFF', primaryDark: '#287FE8', tableHead: '#2B303A', emptyCell: '#20242B', remarksBg: '#2A3039', uploadBg: '#20252D', glow: '#29364A' }
         };
-
-        const MONTH_COLOR_MAP = {
-            1: "方案1",
-            2: "方案3",
-            3: "方案4",
-            4: "方案1",
-            5: "方案3",
-            6: "方案4",
-            7: "方案1",
-            8: "方案3",
-            9: "方案4",
-            10: "方案1",
-            11: "方案3",
-            12: "方案4"
-        };
+        const DEFAULT_CUSTOM_COLORS = { bg: '#F5F5F7', card: '#FFFFFF', primary: '#007AFF' };
 
         createApp({
             setup() {
@@ -798,10 +862,17 @@
                 const schedule = ref({});
                 const remarks = ref([]);
                 const loading = ref(false);
-                const schemeOverride = ref('auto');
+                const schemeOverride = ref(localStorage.getItem('scheduleTheme') || 'ios');
+                const customColors = ref({ ...DEFAULT_CUSTOM_COLORS });
                 const cloudBusy = ref(false);
                 const cloudStatus = ref('云端连接尚未操作');
                 const cloudUpdatedAt = ref('');
+                const passwordDialogOpen = ref(false);
+                const cloudPasswordInput = ref(null);
+                const cloudPassword = ref('');
+                const passwordError = ref('');
+                const passwordAction = ref('');
+                const CLOUD_OPERATION_PASSWORD = '168888';
 
                 // 公开网页使用 Publishable Key；数据库 RLS 策略控制访问。
                 const SUPABASE_URL = 'https://lecudastslcmgsjcisrf.supabase.co';
@@ -811,13 +882,10 @@
                     : null;
                 const CLOUD_ROW_ID = 1; // 全站共用一条“最新排班”记录
 
-                const schemeOptions = computed(() => ([
-                    { value: 'auto', label: '配色：自动（按月切换）' },
-                    ...Object.entries(COLOR_SCHEMES).map(([key, item]) => ({
-                        value: key,
-                        label: `配色：${item.label}`
-                    }))
-                ]));
+                const schemeOptions = [
+                    ...Object.entries(THEME_PRESETS).map(([key, item]) => ({ value: key, label: `主题：${item.label}` })),
+                    { value: 'custom', label: '主题：自定义配色…' }
+                ];
 
                 const yearOptions = computed(() => {
                     const currentYear = new Date().getFullYear();
@@ -826,12 +894,34 @@
 
                 const selectedFileNames = computed(() => selectedFiles.value.map(file => file.name).join('、'));
 
-                const currentScheme = computed(() => {
-                    const schemeName = schemeOverride.value === 'auto'
-                        ? (MONTH_COLOR_MAP[selectedMonth.value] || "方案1")
-                        : schemeOverride.value;
-                    return COLOR_SCHEMES[schemeName] || COLOR_SCHEMES["方案1"];
+                const currentTheme = computed(() => {
+                    if (schemeOverride.value === 'custom') {
+                        return {
+                            ...THEME_PRESETS.ios,
+                            bg: customColors.value.bg,
+                            card: customColors.value.card,
+                            primary: customColors.value.primary,
+                            primaryDark: customColors.value.primary
+                        };
+                    }
+                    return THEME_PRESETS[schemeOverride.value] || THEME_PRESETS.ios;
                 });
+                const currentScheme = computed(() => ({ FONT_COLOR_HOLIDAY: schemeOverride.value === 'dark' ? '#FF7777' : '#C43D3D' }));
+                const applyTheme = (theme) => {
+                    const root = document.documentElement;
+                    const vars = {
+                        '--bg': theme.bg, '--card': theme.card, '--line': theme.line,
+                        '--line-soft': theme.lineSoft, '--text': theme.text, '--text-2': theme.text2,
+                        '--text-3': theme.text3, '--primary': theme.primary, '--primary-dark': theme.primaryDark,
+                        '--table-head': theme.tableHead, '--empty-cell': theme.emptyCell,
+                        '--remarks-bg': theme.remarksBg, '--upload-bg': theme.uploadBg, '--glow': theme.glow
+                    };
+                    Object.entries(vars).forEach(([key, value]) => root.style.setProperty(key, value));
+                    document.body.style.backgroundColor = theme.bg;
+                    document.body.style.color = theme.text;
+                };
+                const resetCustomColors = () => { customColors.value = { ...DEFAULT_CUSTOM_COLORS }; };
+
 
                 const handleFileSelect = (event) => {
                     const files = event?.target?.files ?? event?.dataTransfer?.files;
@@ -950,7 +1040,7 @@
                 };
 
                 // Create / Update：固定 id=1，全站共用一份最新排班。
-                const saveCloudSchedule = async () => {
+                const performSaveCloudSchedule = async () => {
                     if (!Object.keys(schedule.value).length) {
                         alert('当前没有排班数据，请先生成排班表。');
                         return;
@@ -984,6 +1074,36 @@
                     }
                 };
 
+                // 保存和删除都必须先通过六位密码验证。
+                const openPasswordDialog = (action) => {
+                    if (cloudBusy.value) return;
+                    passwordAction.value = action;
+                    cloudPassword.value = '';
+                    passwordError.value = '';
+                    passwordDialogOpen.value = true;
+                    nextTick(() => cloudPasswordInput.value?.focus());
+                };
+                const cancelPasswordDialog = () => {
+                    passwordDialogOpen.value = false;
+                    cloudPassword.value = '';
+                    passwordError.value = '';
+                    passwordAction.value = '';
+                };
+                const verifyCloudPassword = async () => {
+                    if (cloudPassword.value !== CLOUD_OPERATION_PASSWORD) {
+                        passwordError.value = '密码错误，请重新输入。';
+                        cloudPassword.value = '';
+                        cloudPasswordInput.value?.focus();
+                        return;
+                    }
+                    const action = passwordAction.value;
+                    cancelPasswordDialog();
+                    if (action === 'save') await performSaveCloudSchedule();
+                    if (action === 'delete') await performDeleteCloudSchedule();
+                };
+                const saveCloudSchedule = () => openPasswordDialog('save');
+                const deleteCloudSchedule = () => openPasswordDialog('delete');
+
                 // Read
                 const loadCloudSchedule = async () => {
                     cloudBusy.value = true;
@@ -1002,7 +1122,7 @@
                         selectedMonth.value = Number(data.schedule_month);
                         schedule.value = data.schedule_data || {};
                         remarks.value = Array.isArray(data.remarks) ? data.remarks : [];
-                        schemeOverride.value = data.scheme_override || 'auto';
+                        schemeOverride.value = THEME_PRESETS[data.scheme_override] || data.scheme_override === 'custom' ? data.scheme_override : 'ios';
                         cloudUpdatedAt.value = data.updated_at ? new Date(data.updated_at).toLocaleString('zh-CN') : '';
                         cloudStatus.value = '读取成功：已加载云端最新排班。';
                     } catch (error) {
@@ -1015,7 +1135,7 @@
                 };
 
                 // Delete
-                const deleteCloudSchedule = async () => {
+                const performDeleteCloudSchedule = async () => {
                     if (!confirm('确定删除云端当前最新排班表吗？删除后所有访问者都无法再读取。')) return;
                     cloudBusy.value = true;
                     cloudStatus.value = '正在删除云端排班…';
@@ -1172,6 +1292,8 @@
                     }
                     const sheet = document.createElement('div');
                     sheet.className = 'export-sheet';
+                    sheet.style.backgroundColor = currentTheme.value.card;
+                    sheet.style.color = currentTheme.value.text;
 
                     const head = document.createElement('div');
                     head.className = 'sheet-head';
@@ -1244,8 +1366,8 @@
                     const ctx = canvas.getContext('2d');
 
                     const bg = ctx.createLinearGradient(0, 0, 0, canvas.height);
-                    bg.addColorStop(0, '#F1F4F9');
-                    bg.addColorStop(1, '#F8FAFC');
+                    bg.addColorStop(0, currentTheme.value.bg);
+                    bg.addColorStop(1, currentTheme.value.bg);
                     ctx.fillStyle = bg;
                     ctx.fillRect(0, 0, canvas.width, canvas.height);
 
@@ -1257,7 +1379,7 @@
                     ctx.shadowColor = 'rgba(17, 28, 54, 0.12)';
                     ctx.shadowBlur = 26 * scale;
                     ctx.shadowOffsetY = 8 * scale;
-                    ctx.fillStyle = '#ffffff';
+                    ctx.fillStyle = currentTheme.value.card;
                     roundRectPath(ctx, x, y, cardW, cardH, radius);
                     ctx.fill();
                     ctx.restore();
@@ -1268,7 +1390,7 @@
                     ctx.drawImage(sheetCanvas, x, y);
                     ctx.restore();
 
-                    ctx.fillStyle = '#9AA3B2';
+                    ctx.fillStyle = currentTheme.value.text3;
                     ctx.font = `${Math.round(13 * scale)}px -apple-system, "PingFang SC", "Microsoft YaHei", sans-serif`;
                     ctx.textAlign = 'center';
                     ctx.textBaseline = 'middle';
@@ -1286,7 +1408,7 @@
                     try {
                         await nextFrame();
                         const sheetCanvas = await html2canvas(sheet, {
-                            backgroundColor: '#ffffff',
+                            backgroundColor: currentTheme.value.card,
                             scale: 2,
                             useCORS: true,
                             logging: false
@@ -1327,6 +1449,11 @@
                 const exportImageOriginal = () => runExport(null, null, '原始比例');
 
                 onMounted(async () => {
+                    try {
+                        const savedCustom = JSON.parse(localStorage.getItem('scheduleCustomColors') || 'null');
+                        if (savedCustom && typeof savedCustom === 'object') customColors.value = { ...DEFAULT_CUSTOM_COLORS, ...savedCustom };
+                    } catch (_) {}
+                    applyTheme(currentTheme.value);
                     ReplaceRules.loadRules();
                     const savedName = localStorage.getItem('scheduleName');
                     if (savedName) {
@@ -1338,6 +1465,17 @@
 
                 watch(name, (newValue) => {
                     localStorage.setItem('scheduleName', newValue);
+                });
+                watch(schemeOverride, (newValue) => {
+                    localStorage.setItem('scheduleTheme', newValue);
+                    applyTheme(currentTheme.value);
+                });
+                watch(customColors, (newValue) => {
+                    localStorage.setItem('scheduleCustomColors', JSON.stringify(newValue));
+                    if (schemeOverride.value === 'custom') applyTheme(currentTheme.value);
+                }, { deep: true });
+                watch(selectedMonth, () => {
+                    // 主题现在由用户明确选择，不再随月份自动改变。
                 });
 
                 return {
@@ -1354,9 +1492,19 @@
                     schemeOverride,
                     schemeOptions,
                     currentScheme,
+                    currentTheme,
+                    customColors,
+                    resetCustomColors,
                     cloudBusy,
                     cloudStatus,
                     cloudUpdatedAt,
+                    passwordDialogOpen,
+                    cloudPasswordInput,
+                    cloudPassword,
+                    passwordError,
+                    passwordAction,
+                    verifyCloudPassword,
+                    cancelPasswordDialog,
                     saveCloudSchedule,
                     loadCloudSchedule,
                     deleteCloudSchedule,
