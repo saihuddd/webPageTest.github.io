@@ -48,6 +48,9 @@
             background-image: radial-gradient(1100px 380px at 50% -140px, #E4EDFB 0%, rgba(242,245,249,0) 72%);
             background-repeat: no-repeat;
             -webkit-font-smoothing: antialiased;
+            /* 关掉 iOS 的字体自动放大：滚动条内是超宽 nowrap 元素，会被 Safari 判定为宽文本块而放大字号 */
+            -webkit-text-size-adjust: 100%;
+            text-size-adjust: 100%;
         }
         .container {
             max-width: 1180px;
@@ -963,10 +966,17 @@
             font-weight: 700;
             font-variant-numeric: tabular-nums;
         }
-        .wx-scroll { flex: 1 1 auto; min-width: 0; overflow: hidden; }
+        .wx-scroll {
+            flex: 1 1 auto;
+            min-width: 0;
+            overflow: hidden;
+            font-size: inherit;
+            -webkit-text-size-adjust: 100%;
+            text-size-adjust: 100%;
+        }
         /* 位移由 JS 逐帧写入（iOS Safari 上纯 CSS animation 不生效，改用 transform 手动推进） */
-        .wx-track { display: inline-flex; white-space: nowrap; will-change: transform; }
-        .wx-chunk { padding-right: 40px; }
+        .wx-track { display: inline-flex; white-space: nowrap; will-change: transform; font-size: inherit; }
+        .wx-chunk { padding-right: 40px; font-size: inherit; }
 
         .calendar-status {
             display: flex;
