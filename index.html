@@ -964,16 +964,9 @@
             font-variant-numeric: tabular-nums;
         }
         .wx-scroll { flex: 1 1 auto; min-width: 0; overflow: hidden; }
+        /* 位移由 JS 逐帧写入（iOS Safari 上纯 CSS animation 不生效，改用 transform 手动推进） */
         .wx-track { display: inline-flex; white-space: nowrap; will-change: transform; }
         .wx-chunk { padding-right: 40px; }
-        .wx-track.is-marquee { animation: wx-marquee var(--wx-duration, 16s) linear infinite; }
-        @keyframes wx-marquee {
-            from { transform: translateX(0); }
-            to { transform: translateX(-50%); }
-        }
-        @media (prefers-reduced-motion: reduce) {
-            .wx-track.is-marquee { animation: none; }
-        }
 
         .calendar-status {
             display: flex;
@@ -1138,7 +1131,7 @@
                 <span class="wx-icon" v-else>{{ weatherInfo.icon }}</span>
                 <span class="wx-temp">{{ weatherInfo.tempText }}</span>
                 <div class="wx-scroll" ref="wxScrollRef">
-                    <div class="wx-track" :class="{ 'is-marquee': wxMarquee }" :style="{ '--wx-duration': wxDuration }">
+                    <div class="wx-track" :class="{ 'is-marquee': wxMarquee }">
                         <span class="wx-chunk">{{ weatherInfo.summary }}</span>
                         <span v-if="wxMarquee" class="wx-chunk" aria-hidden="true">{{ weatherInfo.summary }}</span>
                     </div>
@@ -2734,19 +2727,63 @@
                 const wxDuration = ref('16s');
                 const wxScrollRef = ref(null);
 
-                // 右侧天气文案超过一行宽时，改成慢速横向滚动（两段相同内容首尾相接，无缝）
+                // 手机端（尤其 iOS Safari）对 CSS animation 支持不稳，这里用 requestAnimationFrame
+                // 逐帧写 transform 做慢速滚动：位移到「一个文案块宽」时归零，两段相同内容首尾相接，无缝。
+                const WX_SPEED = 22; // px/s
+                let wxRafId = 0;
+                let wxOffset = 0;
+                let wxLastTs = 0;
+
+                const stopWxScroll = () => {
+                    if (wxRafId) cancelAnimationFrame(wxRafId);
+                    wxRafId = 0;
+                    wxLastTs = 0;
+                };
+
+                const wxTick = (ts) => {
+                    const wrap = wxScrollRef.value;
+                    const track = wrap ? wrap.querySelector('.wx-track') : null;
+                    if (!track) { wxRafId = 0; return; }
+                    if (!wxLastTs) wxLastTs = ts;
+                    const dt = Math.min(80, ts - wxLastTs);
+                    wxLastTs = ts;
+                    const half = track.scrollWidth / 2; // 两段内容，一段的宽度
+                    if (half > 0) {
+                        wxOffset += (WX_SPEED * dt) / 1000;
+                        if (wxOffset >= half) wxOffset -= half;
+                        track.style.transform = `translate3d(${-wxOffset}px, 0, 0)`;
+                    }
+                    wxRafId = requestAnimationFrame(wxTick);
+                };
+
+                const startWxScroll = () => {
+                    stopWxScroll();
+                    wxOffset = 0;
+                    const wrap = wxScrollRef.value;
+                    const track = wrap ? wrap.querySelector('.wx-track') : null;
+                    if (track) track.style.transform = 'translate3d(0, 0, 0)';
+                    wxRafId = requestAnimationFrame(wxTick);
+                };
+
+                // 右侧天气文案超过一行宽时，改成慢速横向滚动
                 const syncWeatherMarquee = () => {
+                    stopWxScroll();
                     wxMarquee.value = false;
                     nextTick(() => {
                         const wrap = wxScrollRef.value;
                         if (!wrap) return;
                         const chunk = wrap.querySelector('.wx-chunk');
                         if (!chunk) return;
-                        const need = chunk.scrollWidth - 40 > wrap.clientWidth + 1;
+                        const boxW = wrap.clientWidth;
+                        const need = (chunk.scrollWidth - 40 > boxW + 1) || (wrap.scrollWidth > boxW + 1);
                         wxMarquee.value = need;
                         if (need) {
-                            const seconds = Math.max(12, Math.round((chunk.scrollWidth - 40) / 22));
+                            const seconds = Math.max(12, Math.round((chunk.scrollWidth - 40) / WX_SPEED));
                             wxDuration.value = `${seconds}s`;
+                            nextTick(startWxScroll);
+                        } else {
+                            const track = wrap.querySelector('.wx-track');
+                            if (track) track.style.transform = '';
                         }
                     });
                 };
