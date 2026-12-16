@@ -375,6 +375,60 @@
         .rules-dialog-actions { display: flex; gap: 10px; }
         .rules-dialog-actions .btn { flex: 1; }
         .rules-status { min-height: 20px; margin: 0 0 8px; color: var(--text-2); font-size: 12px; }
+
+        /* 换班助手 */
+        .swap-dialog { max-width: 560px; }
+        .swap-query { display: flex; align-items: center; gap: 10px; padding: 2px 20px 12px; }
+        .swap-date {
+            flex: 1 1 auto;
+            min-width: 0;
+            min-height: 42px;
+            padding: 8px 12px;
+            border: 1px solid var(--line);
+            border-radius: 10px;
+            background: var(--card);
+            color: var(--text);
+            font-family: var(--font);
+            font-size: 14px;
+        }
+        .swap-btn { flex: 0 0 auto; width: auto; padding: 9px 26px; }
+        .swap-toggle {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            padding: 0 20px 10px;
+            color: var(--text-3);
+            font-size: 12px;
+            line-height: 1.5;
+        }
+        .swap-toggle input { accent-color: var(--primary); }
+        .swap-body { padding: 0 20px 4px; max-height: 50vh; overflow-y: auto; }
+        .swap-status { margin: 0 0 10px; color: var(--text-3); font-size: 12.5px; line-height: 1.6; text-align: center; }
+        .swap-list { list-style: none; margin: 0 0 10px; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+        .swap-group { border: 1px solid var(--line); border-radius: 10px; padding: 8px 10px; background: var(--card); }
+        .swap-group-head { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+        .swap-code {
+            font-size: 12px;
+            font-weight: 700;
+            padding: 1px 10px;
+            border-radius: 999px;
+            background: color-mix(in srgb, var(--primary) 12%, transparent);
+            color: var(--primary);
+        }
+        .swap-code.code-xue { background: rgba(47, 179, 68, .13); color: #218838; }
+        .swap-code.code-bei { background: rgba(229, 165, 10, .16); color: #A16A00; }
+        html[data-theme="dark"] .swap-code.code-xue { background: rgba(47, 179, 68, .22); color: #7BE38F; }
+        html[data-theme="dark"] .swap-code.code-bei { background: rgba(229, 165, 10, .24); color: #F0C96A; }
+        .swap-group-note { color: var(--text-3); font-size: 11.5px; }
+        .swap-names { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 7px; }
+        .swap-name {
+            padding: 2px 10px;
+            border-radius: 8px;
+            background: var(--bg-2, #F1F4F9);
+            color: var(--text);
+            font-size: 13px;
+            line-height: 1.7;
+        }
         .rules-warn {
             margin: 0 20px 10px;
             padding: 8px 10px;
@@ -1145,11 +1199,57 @@
             <p style="margin:5px 0 0; color:var(--text-3); font-size:12px;">修改班次代码与对应显示内容，保存后全站生效</p>
         </div>
 
+        <!-- 换班助手入口 -->
+        <div class="rules-entry" style="margin-top:10px; text-align:center;">
+            <button class="btn ghost" @click="openSwapManager" :disabled="swapBusy">
+                换班助手
+            </button>
+            <p style="margin:5px 0 0; color:var(--text-3); font-size:12px;">查某一天谁在休息、谁上工或备班，方便找人换班</p>
+        </div>
+
+        <!-- 换班助手：选日期 → 查询 → 列出其他人当天的班次 -->
+        <div v-if="swapOpen" class="rules-overlay" @click.self="closeSwapHelper">
+            <section class="rules-dialog swap-dialog" role="dialog" aria-modal="true" aria-label="换班助手">
+                <div class="rules-dialog-header">
+                    <h3>换班助手</h3>
+                    <p>选一天，查出其他人当天的班：工、休、备1、备、帮（已排除你自己）。</p>
+                </div>
+                <div class="swap-query">
+                    <input class="swap-date" type="date" v-model="swapDate" aria-label="选择日期">
+                    <button type="button" class="btn swap-btn" @click="querySwap" :disabled="swapBusy">查询</button>
+                </div>
+                <label class="swap-toggle">
+                    <input type="checkbox" v-model="swapShowAll" @change="querySwap">
+                    <span>显示当天全部班次（含早/中/晚/夜、数字窗口）</span>
+                </label>
+                <div class="swap-body">
+                    <p v-if="swapStatus" class="swap-status">{{ swapStatus }}</p>
+                    <ul v-if="swapGroups.length" class="swap-list">
+                        <li v-for="group in swapGroups" :key="group.code" class="swap-group">
+                            <div class="swap-group-head">
+                                <span class="swap-code" :class="'code-' + group.key">{{ group.code }}</span>
+                                <span class="swap-group-note">{{ group.hint ? group.hint + ' · ' : '' }}{{ group.items.length }} 人</span>
+                            </div>
+                            <div class="swap-names">
+                                <span v-for="person in group.items" :key="person" class="swap-name">{{ person }}</span>
+                            </div>
+                        </li>
+                    </ul>
+                </div>
+                <div class="rules-dialog-footer">
+                    <p class="rules-status">{{ swapSource }}</p>
+                    <div class="rules-dialog-actions">
+                        <button type="button" class="btn ghost" @click="closeSwapHelper">关闭</button>
+                    </div>
+                </div>
+            </section>
+        </div>
+
         <!-- 云端保存/删除/规则管理密码验证 -->
         <div v-if="passwordDialogOpen" class="password-overlay" @click.self="cancelPasswordDialog">
             <form class="password-dialog" @submit.prevent="verifyCloudPassword">
                 <h3>验证操作密码</h3>
-                <p>{{ passwordAction === 'save' ? '请输入密码后保存/覆盖云端排班。' : passwordAction === 'delete' ? '请输入密码后删除云端排班。' : '请输入密码后查看和编辑全站排班规则。' }}</p>
+                <p>{{ passwordAction === 'save' ? '请输入密码后保存/覆盖云端排班。' : passwordAction === 'delete' ? '请输入密码后删除云端排班。' : passwordAction === 'swap' ? '请输入密码后进入换班助手。' : '请输入密码后查看和编辑全站排班规则。' }}</p>
                 <input
                     ref="cloudPasswordInput"
                     v-model="cloudPassword"
@@ -1268,6 +1368,18 @@
                 const makeRuleRow = (key = '', value = '') => ({ uid: (rulesRowSeq += 1), key, value });
                 const rulesStatus = ref('规则尚未修改。');
                 const rulesBusy = ref(false);
+                // 换班助手：全员班次来自导入过的 Excel（含所有人姓名列的同一份表），存在本机
+                const swapOpen = ref(false);
+                const swapDate = ref('');
+                const swapBusy = ref(false);
+                const swapStatus = ref('');
+                const swapGroups = ref([]);
+                const swapShowAll = ref(false);
+                const staffBoard = ref({ updatedAt: 0, people: [], days: {} });
+                const boardSource = ref('');
+                const SWAP_BOARD_KEY = 'staffBoard:v1';
+                const SWAP_BOARD_ROW_ID = 2; // 复用 schedule_rules 表第 2 行存全员班次，免新建表
+                const SWAP_HINTS = { '工': '上班', '休': '休息', '备': '备班', '备1': '备班1', '备2': '备班2', '帮': '帮班', '早': '早班', '中': '中班', '晚': '晚班', '夜': '夜班' };
                 // null=未探测 / true=云端可读写 / false=云端未授权（退化为本机保存）
                 const rulesCloudOk = ref(null);
                 // 日历数据：农历/节气本地计算，法定节假日与调休补班来自在线数据层
@@ -1429,6 +1541,18 @@
                                 month: selectedMonth.value
                             });
                             mergeSchedule(scheduleData);
+                            // 同一份表里其他人的班次也存下来，供换班助手查询
+                            try {
+                                const board = await ExcelProcessor.parseAllPeople(file, {
+                                    year: selectedYear.value,
+                                    month: selectedMonth.value
+                                });
+                                const touched = mergeStaffBoard(board);
+                                console.log(`换班助手：已收录 ${board.people.length} 人 / ${touched} 天班次`);
+                                pushStaffBoard();
+                            } catch (boardError) {
+                                console.warn('全员班次解析失败（不影响排班表生成）：', boardError);
+                            }
                             if (fileRemarks?.length) {
                                 remarks.value = remarks.value.concat(fileRemarks);
                             }
@@ -1523,10 +1647,199 @@
                     if (action === 'save') await performSaveCloudSchedule();
                     if (action === 'delete') await performDeleteCloudSchedule();
                     if (action === 'rules') openRulesEditor();
+                    if (action === 'swap') openSwapHelper();
                 };
                 const saveCloudSchedule = () => openPasswordDialog('save');
                 const deleteCloudSchedule = () => openPasswordDialog('delete');
                 const openRulesManager = () => openPasswordDialog('rules');
+
+                /* ---------- 换班助手 ---------- */
+                const loadStaffBoard = () => {
+                    try {
+                        const raw = localStorage.getItem(SWAP_BOARD_KEY);
+                        if (!raw) return;
+                        const parsed = JSON.parse(raw);
+                        if (parsed && parsed.days && typeof parsed.days === 'object') {
+                            staffBoard.value = {
+                                updatedAt: Number(parsed.updatedAt) || 0,
+                                people: Array.isArray(parsed.people) ? parsed.people : [],
+                                days: parsed.days
+                            };
+                        }
+                    } catch (error) {
+                        console.warn('全员班次读取失败：', error);
+                    }
+                };
+
+                const saveStaffBoard = () => {
+                    try {
+                        localStorage.setItem(SWAP_BOARD_KEY, JSON.stringify(staffBoard.value));
+                    } catch (error) {
+                        console.warn('全员班次保存失败：', error);
+                    }
+                };
+
+                // 多次导入（不同月份/文件）按日期并入，同一天同一人以后导入的为准
+                const mergeStaffBoard = (board) => {
+                    if (!board || !board.days) return 0;
+                    const people = staffBoard.value.people.slice();
+                    (board.people || []).forEach(person => {
+                        if (person && people.indexOf(person) < 0) people.push(person);
+                    });
+                    const days = { ...staffBoard.value.days };
+                    let touched = 0;
+                    Object.entries(board.days).forEach(([date, map]) => {
+                        days[date] = { ...(days[date] || {}), ...map };
+                        touched += 1;
+                    });
+                    staffBoard.value = { updatedAt: Date.now(), people, days };
+                    saveStaffBoard();
+                    return touched;
+                };
+
+                // 把全员班次同步到云端（复用 schedule_rules 表第 2 行），换设备也能查
+                const pushStaffBoard = async () => {
+                    if (!staffBoard.value.people.length) return false;
+                    try {
+                        ensureCloudClient();
+                        const { error } = await supabase.from('schedule_rules').upsert({
+                            id: SWAP_BOARD_ROW_ID,
+                            rules: staffBoard.value,
+                            updated_at: new Date().toISOString()
+                        }, { onConflict: 'id' });
+                        if (error) throw error;
+                        boardSource.value = 'cloud';
+                        return true;
+                    } catch (error) {
+                        console.warn('全员班次同步到云端失败，只保留在本机：', error);
+                        return false;
+                    }
+                };
+
+                const loadCloudStaffBoard = async () => {
+                    try {
+                        ensureCloudClient();
+                        const { data, error } = await supabase.from('schedule_rules')
+                            .select('rules').eq('id', SWAP_BOARD_ROW_ID).maybeSingle();
+                        if (error) throw error;
+                        const board = data && data.rules;
+                        const usable = board && Array.isArray(board.people) && board.days &&
+                            typeof board.days === 'object' && Object.keys(board.days).length > 0;
+                        if (usable) {
+                            mergeStaffBoard({ people: board.people, days: board.days });
+                            boardSource.value = 'cloud';
+                            return true;
+                        }
+                    } catch (error) {
+                        console.warn('云端全员班次读取失败：', error);
+                    }
+                    return false;
+                };
+
+                const swapSource = computed(() => {
+                    const people = staffBoard.value.people.length;
+                    const days = Object.keys(staffBoard.value.days).length;
+                    if (!people || !days) return '暂无全员班次数据：导入一次含所有人姓名的 Excel 后自动建立。';
+                    const stamp = staffBoard.value.updatedAt ? new Date(staffBoard.value.updatedAt).toLocaleString('zh-CN') : '';
+                    const where = boardSource.value === 'cloud' ? '云端共享数据' : '本机导入数据';
+                    return `${where}：${people} 人 · ${days} 天${stamp ? ' · 更新于 ' + stamp : ''}`;
+                });
+
+                const swapCodeOf = (raw) => {
+                    const code = String(raw ?? '').replace(/\s+/g, '');
+                    if (!code) return '';
+                    if (code === '工' || code === '休' || code === '帮') return code;
+                    if (/^备\d*$/.test(code)) return code;
+                    return '';
+                };
+
+                // 工 → 休 → 备 / 备1 / 备2 → 帮 → 早中晚夜 → 数字窗口
+                const swapRank = (code) => {
+                    if (code === '工') return 0;
+                    if (code === '休') return 1;
+                    if (code === '帮') return 3;
+                    if (/^备\d*$/.test(code)) return 2 + Number(code.slice(1) || 0) / 100;
+                    if (['早', '中', '晚', '夜'].indexOf(code) >= 0) return 4;
+                    return 5;
+                };
+
+                const swapHintOf = (code) => {
+                    if (SWAP_HINTS[code] !== undefined) return SWAP_HINTS[code];
+                    if (/^备\d+$/.test(code)) return '备班' + code.slice(1);
+                    if (/^\d$/.test(code)) return code + ' 号窗口';
+                    return '';
+                };
+
+                const querySwap = () => {
+                    swapBusy.value = true;
+                    try {
+                        const date = String(swapDate.value || '').trim();
+                        const self = String(name.value || '').replace(/\s+/g, '');
+                        const map = (staffBoard.value.days || {})[date] || {};
+                        if (!date) {
+                            swapGroups.value = [];
+                            swapStatus.value = '请先选择一个日期。';
+                            return;
+                        }
+                        if (!Object.keys(map).length) {
+                            swapGroups.value = [];
+                            swapStatus.value = staffBoard.value.people.length
+                                ? `${date} 这天没有查到班次记录，换个日期试试。`
+                                : '还没有全员班次数据：先在本页导入一次含所有人姓名列的 Excel。';
+                            return;
+                        }
+                        const entries = Object.entries(map)
+                            .map(([person, raw]) => {
+                                const clean = String(person).replace(/\s+/g, '');
+                                const code = swapShowAll.value
+                                    ? String(raw ?? '').replace(/\s+/g, '')
+                                    : swapCodeOf(raw);
+                                return { person: clean, code };
+                            })
+                            .filter(item => item.person && item.code)
+                            .filter(item => !self || item.person !== self);
+                        const codes = [];
+                        entries.forEach(item => { if (codes.indexOf(item.code) < 0) codes.push(item.code); });
+                        codes.sort((a, b) => swapRank(a) - swapRank(b) || a.localeCompare(b, 'zh-Hans-CN'));
+                        const groups = codes.map(code => ({
+                            key: code === '工' ? 'gong' : (code === '休' ? 'xue' : 'bei'),
+                            code,
+                            hint: swapHintOf(code),
+                            items: entries
+                                .filter(item => item.code === code)
+                                .map(item => item.person)
+                                .sort((a, b) => a.localeCompare(b, 'zh-Hans-CN'))
+                        }));
+                        swapGroups.value = groups;
+                        const excluded = self ? `（已排除你：${self}）` : '';
+                        if (swapShowAll.value) {
+                            swapStatus.value = `${date} 当天 ${entries.length} 人${excluded}`;
+                        } else {
+                            swapStatus.value = groups.length
+                                ? `${date} 共 ${entries.length} 人可换班${excluded}`
+                                : `${date} 没有工 / 休 / 备 / 帮的人${excluded}。`;
+                        }
+                    } finally {
+                        swapBusy.value = false;
+                    }
+                };
+
+                const openSwapHelper = async () => {
+                    swapDate.value = toDateKey(new Date());
+                    swapOpen.value = true;
+                    if (!Object.keys(staffBoard.value.days).length) {
+                        swapStatus.value = '正在读取班次数据…';
+                        swapGroups.value = [];
+                        await loadCloudStaffBoard();
+                    }
+                    querySwap();
+                };
+
+                const closeSwapHelper = () => {
+                    swapOpen.value = false;
+                };
+
+                const openSwapManager = () => openPasswordDialog('swap');
 
                 // 规则排序：工/休/备1/备/帮 置顶，中文班次按习惯顺序紧随，最后是数字/字母班次
                 const RULE_TOP_ORDER = ['工', '休', '备1', '备', '帮'];
@@ -2283,6 +2596,8 @@
                         if (savedCustom && typeof savedCustom === 'object') customColors.value = { ...DEFAULT_CUSTOM_COLORS, ...savedCustom };
                     } catch (_) {}
                     applyTheme(currentTheme.value);
+                    loadStaffBoard();
+                    loadCloudStaffBoard(); // 云端那份可能更全（换设备也靠它）
                     // 页面久置跨过零点、或从后台切回时，自动把「今天」挪到新的一天
                     const syncToday = () => {
                         const next = toDateKey(new Date());
@@ -2361,6 +2676,16 @@
                     rulesBusy,
                     rulesCloudOk,
                     openRulesManager,
+                    swapOpen,
+                    swapDate,
+                    swapBusy,
+                    swapStatus,
+                    swapGroups,
+                    swapShowAll,
+                    swapSource,
+                    openSwapManager,
+                    closeSwapHelper,
+                    querySwap,
                     closeRulesEditor,
                     saveCloudRules,
                     saveCloudSchedule,

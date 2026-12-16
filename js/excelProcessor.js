@@ -235,6 +235,58 @@ const ExcelProcessor = {
         }
     },
 
+    /**
+     * 解析同一份 Excel 里所有人的班次，供「换班助手」查询。
+     * 返回 { people: ['张三', ...], days: { '2026-12-16': { '张三': '休', ... } } }
+     * 只保留原始班次代码，不做文案替换。
+     */
+    async parseAllPeople(file, { year, month }) {
+        const data = await file.arrayBuffer();
+        const workbook = XLSX.read(data);
+        const worksheet = workbook.Sheets[workbook.SheetNames[0]];
+        const rows = XLSX.utils.sheet_to_json(worksheet, { header: 1, raw: false });
+
+        if (rows.length < 2) {
+            throw new Error('Excel 文件缺少表头');
+        }
+
+        const headerRow = (rows[1] || []).map(cell => (cell ?? '').toString().trim());
+        const sanitize = value => value.replace(/\s+/g, '');
+        const dateIndex = headerRow.findIndex(col => sanitize(col) === '日期');
+        if (dateIndex === -1) {
+            throw new Error('未找到 "日期" 列');
+        }
+        const weekdayIndex = headerRow.findIndex(col => sanitize(col) === '星期');
+        const SKIP = /^(日期|星期|备注|说明|合计|统计|序号)$/;
+
+        const people = [];
+        const columnOf = {};
+        headerRow.forEach((col, index) => {
+            const label = sanitize(col);
+            if (!label || index === dateIndex || index === weekdayIndex) return;
+            if (SKIP.test(label)) return;
+            if (people.indexOf(label) >= 0) return;
+            people.push(label);
+            columnOf[label] = index;
+        });
+
+        const days = {};
+        for (let i = 2; i < rows.length; i += 1) {
+            const row = rows[i];
+            if (!row) continue;
+            const dateStr = ExcelProcessor.parseDate(row[dateIndex], year, month);
+            if (!dateStr) continue;
+            if (!days[dateStr]) days[dateStr] = {};
+            people.forEach(person => {
+                const raw = (row[columnOf[person]] ?? '').toString().trim();
+                if (!raw) return;
+                days[dateStr][person] = raw;
+            });
+        }
+
+        return { people, days };
+    },
+
     composeRemark(row) {
         return row
             .filter(cell => cell !== undefined && cell !== null && String(cell).trim() !== '')
