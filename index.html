@@ -740,6 +740,60 @@
         .tag-term { background: var(--tag-term-bg); color: var(--tag-term-fg); }
         .lunar { display: flex; align-items: center; gap: 4px; flex-wrap: wrap; }
 
+        /* ===== 今天：主色描边 + 极淡主色底 + 圆形日期徽章，不改变表格结构与行高 ===== */
+        :root {
+            --today-bg: rgba(0, 122, 255, .07);
+            --today-ring: #007AFF;
+        }
+        .schedule-table td.is-today {
+            background-color: var(--today-bg);
+            box-shadow: inset 0 0 0 2px var(--today-ring);
+        }
+        .date-num {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            min-width: 21px;
+            height: 21px;
+            border-radius: 999px;
+        }
+        .today-chip {
+            padding: 0 6px;
+            background: var(--today-ring);
+            color: #fff;
+            box-shadow: 0 2px 6px rgba(15, 26, 46, .18);
+        }
+
+        .today-bar {
+            display: flex;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 6px 8px;
+            margin: 16px 0 0;
+            padding: 9px 12px 9px 10px;
+            border: 1px solid var(--line);
+            border-left: 3px solid var(--today-ring);
+            border-radius: 10px;
+            background: var(--card);
+            color: var(--text-2);
+            font-size: 12.5px;
+            line-height: 1.5;
+        }
+        .today-badge {
+            padding: 1px 7px;
+            border-radius: 999px;
+            background: var(--today-ring);
+            color: #fff;
+            font-size: 11px;
+            font-weight: 700;
+            letter-spacing: .5px;
+            white-space: nowrap;
+        }
+        .today-date { color: var(--text); font-weight: 600; }
+        .today-shift { color: var(--text); font-weight: 600; }
+        .today-shift.empty { color: var(--text-3); font-weight: 500; }
+        .today-lunar { color: var(--text-3); font-size: 11.5px; }
+
         .calendar-status {
             display: flex;
             align-items: center;
@@ -776,11 +830,17 @@
 
         /* 导出图片时同步放大标签，避免缩略后看不清 */
         .export-sheet .tag { font-size: 11px !important; padding: 1px 6px !important; }
+        .export-sheet .schedule-table td.is-today { box-shadow: inset 0 0 0 3px var(--today-ring) !important; }
+        .export-sheet .date-num { min-width: 25px !important; height: 25px !important; }
+        .export-sheet .today-chip { padding: 0 8px !important; }
 
         @media (max-width: 768px) {
             .tag { font-size: 8.5px; padding: 1px 4px; }
             .lunar { gap: 3px; }
             .calendar-status { font-size: 11px; gap: 6px; margin: 0 0 12px; }
+            .today-bar { margin-top: 12px; padding: 8px 10px; gap: 5px 6px; font-size: 11.5px; }
+            .today-lunar { font-size: 10.5px; }
+            .date-num { min-width: 19px; height: 19px; }
         }
 
     </style>
@@ -831,6 +891,16 @@
             <button type="button" class="btn ghost theme-reset" @click="resetCustomColors">恢复默认</button>
         </div>
 
+        <!-- 今天摘要：当前月份包含今天时显示，配合表格里的高亮格子 -->
+        <div class="today-bar" v-if="todayInfo && Object.keys(schedule).length">
+            <span class="today-badge">今天</span>
+            <span class="today-date">{{ todayInfo.dateLabel }}</span>
+            <span v-if="todayInfo.lunarText" class="today-lunar">{{ todayInfo.lunarText }}</span>
+            <span v-if="todayInfo.shiftText" class="today-shift">{{ todayInfo.shiftText }}</span>
+            <span v-else class="today-shift empty">当天暂无排班</span>
+            <span v-if="todayInfo.holidayText" class="tag tag-offday">{{ todayInfo.holidayText }}</span>
+        </div>
+
         <!-- 排班表显示 -->
         <div v-if="Object.keys(schedule).length > 0" class="schedule-table">
             <table>
@@ -844,12 +914,12 @@
                 <tbody>
                     <tr v-for="(week, weekIndex) in generateCalendarData()" :key="weekIndex">
                         <td v-for="(day, dayIndex) in week" :key="dayIndex"
-                            :class="{'holiday': day?.holiday}"
+                            :class="{ 'is-today': day && day.isToday }"
                             :style="getCellStyle(day)"
                         >
                             <template v-if="day">
                                 <div class="date" :style="(day.offDayName || day.festival) ? { color: currentScheme.FONT_COLOR_HOLIDAY } : null">
-                                    <span>{{day.date}}</span>
+                                    <span class="date-num" :class="{ 'today-chip': day.isToday }">{{day.date}}</span>
                                     <span v-if="day.offDayName" class="tag tag-offday">{{day.offDayName}}</span>
                                     <span v-else-if="day.festival" class="tag tag-offday">{{day.festival}}</span>
                                     <span v-if="day.isWorkday" class="tag tag-workday" :title="day.workdayTitle">补班</span>
@@ -1036,6 +1106,9 @@
                 const holidayYear = ref(0);
                 const calResult = ref({ status: '', savedAt: 0 });
                 const calBusy = ref(false);
+                // 今天：按本地时区取年月日，页面长时间打开时每分钟自动跟到新的一天
+                const toDateKey = (date) => `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`;
+                const todayKey = ref(toDateKey(new Date()));
                 const CLOUD_OPERATION_PASSWORD = '168888';
 
                 // 公开网页使用 Publishable Key；数据库 RLS 策略控制访问。
@@ -1071,6 +1144,12 @@
                     return THEME_PRESETS[schemeOverride.value] || THEME_PRESETS.ios;
                 });
                 const currentScheme = computed(() => ({ FONT_COLOR_HOLIDAY: schemeOverride.value === 'dark' ? '#FF7777' : '#C43D3D' }));
+                // 把主色转成带透明度的底色，「今天」的淡底始终与当前主题配色一致
+                const withAlpha = (hex, alpha) => {
+                    const match = /^#?([a-f\d]{2})([a-f\d]{2})([a-f\d]{2})$/i.exec(String(hex || '').trim());
+                    if (!match) return `rgba(0, 122, 255, ${alpha})`;
+                    return `rgba(${parseInt(match[1], 16)}, ${parseInt(match[2], 16)}, ${parseInt(match[3], 16)}, ${alpha})`;
+                };
                 const applyTheme = (theme) => {
                     const root = document.documentElement;
                     const vars = {
@@ -1083,6 +1162,8 @@
                     Object.entries(vars).forEach(([key, value]) => root.style.setProperty(key, value));
                     const tagVars = theme.dark ? TAG_VARS_DARK : TAG_VARS_LIGHT;
                     Object.entries(tagVars).forEach(([key, value]) => root.style.setProperty(key, value));
+                    root.style.setProperty('--today-ring', theme.primary);
+                    root.style.setProperty('--today-bg', withAlpha(theme.primary, theme.dark ? 0.18 : 0.07));
                     document.body.style.backgroundColor = theme.bg;
                     document.body.style.color = theme.text;
                 };
@@ -1430,6 +1511,7 @@
                     return {
                         date: dayjsDate.date(),
                         dateStr,
+                        isToday: dateStr === todayKey.value,
                         lunar: local.lunar,
                         solarTerm: local.solarTerm,
                         festival: local.festival,
@@ -1601,6 +1683,33 @@
                     // 保留单元格原有结构与排班信息，颜色交由班次标签表达。
                     return {};
                 };
+
+                // 「今天」摘要：只在当前查看的月份包含今天时出现，手机端不必扫格子找班
+                const todayInfo = computed(() => {
+                    const key = todayKey.value;
+                    const parts = key.split('-').map(Number);
+                    if (parts[0] !== Number(selectedYear.value) || parts[1] !== Number(selectedMonth.value)) return null;
+
+                    const date = dayjs(key, 'YYYY-MM-DD', true);
+                    if (!date.isValid()) return null;
+
+                    const weekday = ['周日', '周一', '周二', '周三', '周四', '周五', '周六'][date.day()];
+                    const local = CAL ? CAL.getDayInfo(date.toDate()) : null;
+                    const holiday = CAL ? CAL.lookupHoliday(holidayDays.value, key) : null;
+                    const content = (schedule.value[key] || {}).content || '';
+                    const lines = formatScheduleLines(content).map(line => (line.time ? `${line.shift} ${line.time}` : line.shift));
+
+                    let holidayText = '';
+                    if (holiday) holidayText = holiday.isOffDay ? holiday.name : `${holiday.name || '法定节假日'}补班`;
+
+                    return {
+                        dateLabel: `${parts[1]}月${parts[2]}日 ${weekday}`,
+                        lunarText: local ? [local.lunar, local.solarTerm].filter(Boolean).join(' ') : '',
+                        holidayText,
+                        shiftText: lines.join(' · '),
+                        isOffDay: Boolean(holiday && holiday.isOffDay)
+                    };
+                });
 
                 /* ============ 导出图片（美化版） ============ */
 
@@ -1789,6 +1898,13 @@
                         if (savedCustom && typeof savedCustom === 'object') customColors.value = { ...DEFAULT_CUSTOM_COLORS, ...savedCustom };
                     } catch (_) {}
                     applyTheme(currentTheme.value);
+                    // 页面久置跨过零点、或从后台切回时，自动把「今天」挪到新的一天
+                    const syncToday = () => {
+                        const next = toDateKey(new Date());
+                        if (next !== todayKey.value) todayKey.value = next;
+                    };
+                    setInterval(syncToday, 60 * 1000);
+                    document.addEventListener('visibilitychange', () => { if (!document.hidden) syncToday(); });
                     ReplaceRules.loadRules();
                     // 节假日数据不阻塞首屏：先渲染农历与节气，联网数据到达后自动补上
                     loadHolidayYear(selectedYear.value);
@@ -1866,6 +1982,7 @@
                     calStatusKind,
                     calBusy,
                     refreshHolidayData,
+                    todayInfo,
                     exportImage,
                     exportImage169,
                     exportImageOriginal,
