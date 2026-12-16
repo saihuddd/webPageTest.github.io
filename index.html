@@ -2728,64 +2728,66 @@
                 const wxScrollRef = ref(null);
 
                 // 手机端（尤其 iOS Safari）对 CSS animation 支持不稳，这里用 requestAnimationFrame
-                // 逐帧写 transform 做慢速滚动：位移到「一个文案块宽」时归零，两段相同内容首尾相接，无缝。
-                const WX_SPEED = 22; // px/s
+                // 逐帧写 transform 做慢速滚动。循环常驻、每 400ms 复测一次宽度，避免「首次进入时测错了就再也不动」。
+                const WX_SPEED = 22;      // px/s
+                const WX_GAP = 40;        // 两段文案之间的空隙（=.wx-chunk 的 padding-right）
+                const WX_CHECK_MS = 400;  // 多久复测一次是否放得下
                 let wxRafId = 0;
                 let wxOffset = 0;
                 let wxLastTs = 0;
+                let wxCheckAcc = WX_CHECK_MS;
 
-                const stopWxScroll = () => {
-                    if (wxRafId) cancelAnimationFrame(wxRafId);
-                    wxRafId = 0;
-                    wxLastTs = 0;
+                // 单段文案的文本宽（不含右侧空隙）
+                const wxTextWidth = (track) => {
+                    const chunks = track.querySelectorAll('.wx-chunk');
+                    if (!chunks.length) return 0;
+                    const one = chunks.length > 1
+                        ? track.scrollWidth / 2
+                        : chunks[0].getBoundingClientRect().width;
+                    return one - WX_GAP;
                 };
 
                 const wxTick = (ts) => {
                     const wrap = wxScrollRef.value;
                     const track = wrap ? wrap.querySelector('.wx-track') : null;
-                    if (!track) { wxRafId = 0; return; }
-                    if (!wxLastTs) wxLastTs = ts;
-                    const dt = Math.min(80, ts - wxLastTs);
+                    if (!wrap || !track) {
+                        // 卡片还没渲染出来（比如还没导入 Excel），稍后自己再试，避免「一次错过就永久不动」
+                        wxRafId = 0;
+                        setTimeout(() => { if (!wxRafId) { wxLastTs = 0; wxRafId = requestAnimationFrame(wxTick); } }, 1000);
+                        return;
+                    }
+                    const dt = wxLastTs ? Math.min(200, ts - wxLastTs) : 0;
                     wxLastTs = ts;
-                    const half = track.scrollWidth / 2; // 两段内容，一段的宽度
-                    if (half > 0) {
-                        wxOffset += (WX_SPEED * dt) / 1000;
-                        if (wxOffset >= half) wxOffset -= half;
-                        track.style.transform = `translate3d(${-wxOffset}px, 0, 0)`;
+                    wxCheckAcc += dt;
+                    if (wxCheckAcc >= WX_CHECK_MS) {
+                        wxCheckAcc = 0;
+                        const need = wxTextWidth(track) > wrap.clientWidth + 1;
+                        if (need !== wxMarquee.value) {
+                            wxMarquee.value = need;
+                            if (!need) {
+                                wxOffset = 0;
+                                track.style.transform = '';
+                            }
+                        }
+                    }
+                    // 必须等第二段文案渲染出来（两段才能无缝衔接）再位移
+                    if (wxMarquee.value && track.querySelectorAll('.wx-chunk').length > 1) {
+                        const half = track.scrollWidth / 2;
+                        if (half > 0) {
+                            wxOffset = (wxOffset + (WX_SPEED * dt) / 1000) % half;
+                            track.style.transform = `translate3d(${-wxOffset}px, 0, 0)`;
+                        }
                     }
                     wxRafId = requestAnimationFrame(wxTick);
                 };
 
-                const startWxScroll = () => {
-                    stopWxScroll();
-                    wxOffset = 0;
-                    const wrap = wxScrollRef.value;
-                    const track = wrap ? wrap.querySelector('.wx-track') : null;
-                    if (track) track.style.transform = 'translate3d(0, 0, 0)';
-                    wxRafId = requestAnimationFrame(wxTick);
-                };
-
-                // 右侧天气文案超过一行宽时，改成慢速横向滚动
+                // 启动/重启常驻循环；重复调用无副作用
                 const syncWeatherMarquee = () => {
-                    stopWxScroll();
-                    wxMarquee.value = false;
-                    nextTick(() => {
-                        const wrap = wxScrollRef.value;
-                        if (!wrap) return;
-                        const chunk = wrap.querySelector('.wx-chunk');
-                        if (!chunk) return;
-                        const boxW = wrap.clientWidth;
-                        const need = (chunk.scrollWidth - 40 > boxW + 1) || (wrap.scrollWidth > boxW + 1);
-                        wxMarquee.value = need;
-                        if (need) {
-                            const seconds = Math.max(12, Math.round((chunk.scrollWidth - 40) / WX_SPEED));
-                            wxDuration.value = `${seconds}s`;
-                            nextTick(startWxScroll);
-                        } else {
-                            const track = wrap.querySelector('.wx-track');
-                            if (track) track.style.transform = '';
-                        }
-                    });
+                    wxCheckAcc = WX_CHECK_MS; // 立刻复测一次
+                    if (!wxRafId) {
+                        wxLastTs = 0;
+                        wxRafId = requestAnimationFrame(wxTick);
+                    }
                 };
 
                 const loadWeather = async (force = false) => {
