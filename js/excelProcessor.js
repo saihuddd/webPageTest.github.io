@@ -191,8 +191,13 @@ const ExcelProcessor = {
 
                 const dateStr = dateObj.format('YYYY-MM-DD');
                 const entry = scheduleData[dateStr];
-                const lunar = LunarCalendar.getLunarDate(dateObj.toDate());
-                const holiday = LunarCalendar.getHoliday(dateStr);
+                // 农历 / 节假日统一由 index.html 的日历层（ChineseCalendar）渲染，
+                // 这里只做可选填充：缺依赖时必须降级为空字符串，不能中断整份 Excel 的解析
+                const calLib = (typeof ChineseCalendar !== 'undefined' && ChineseCalendar
+                    && typeof ChineseCalendar.getDayInfo === 'function') ? ChineseCalendar : null;
+                const calInfo = calLib ? calLib.getDayInfo(dateObj.toDate()) : null;
+                const lunar = calInfo && calInfo.lunar ? calInfo.lunar : '';
+                const holiday = '';
 
                 if (entry) {
                     entry.content = `${entry.content} | ${content}`;

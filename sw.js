@@ -2,7 +2,7 @@
  * 策略：页面导航「先联网、失败才用缓存」，静态资源「缓存优先 + 后台更新」。
  * 这样既不会看到旧版本，断网时也能打开。
  */
-const CACHE = 'pss-v1';
+const CACHE = 'pss-v2';
 const PRECACHE = [
   './',
   './index.html',
