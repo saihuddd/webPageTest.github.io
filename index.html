@@ -13,15 +13,13 @@
     <meta name="mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-status-bar-style" content="default">
     <meta name="apple-mobile-web-app-title" content="掌上排班表">
-    <!-- 核心库 -->
-    <script src="https://unpkg.com/vue@3/dist/vue.global.js"></script>
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
-    <!-- Supabase 云端数据库 -->
-    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <!-- 首屏只需要的小库；大库（xlsx / supabase）改为按需加载 -->
+    <!-- 统一走 jsdelivr：只多一次 TLS 握手，实测比 unpkg / cdnjs 快 -->
+    <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
+    <script src="https://cdn.jsdelivr.net/npm/vue@3/dist/vue.global.prod.js"></script>
     <!-- 日期处理 -->
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/dayjs/1.11.10/dayjs.min.js"></script>
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/dayjs/1.11.10/plugin/customParseFormat.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/dayjs@1.11.10/dayjs.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/dayjs@1.11.10/plugin/customParseFormat.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/solarlunar@3.1.0/dist/solarlunar.min.js"></script>
     <!-- 自定义模块 -->
     <script src="js/chineseCalendar.js"></script>
@@ -599,76 +597,6 @@
             .actions { flex-direction: row; margin-top: 10px; padding-top: 10px; }
         }
 
-        /* ===== 导出专用版式（离屏渲染，仅用于生成图片，不影响页面） ===== */
-        .export-sheet {
-            width: 940px;
-            padding: 34px 34px 26px;
-            background: var(--card);
-            font-family: var(--font);
-            color: var(--text);
-        }
-        .export-sheet .sheet-head {
-            text-align: center;
-            margin-bottom: 20px;
-        }
-        .export-sheet .sheet-title {
-            font-size: 28px;
-            font-weight: 700;
-            letter-spacing: 2px;
-            color: var(--text);
-        }
-        .export-sheet .sheet-sub {
-            margin-top: 8px;
-            font-size: 15px;
-            color: #7A8598;
-            letter-spacing: 1px;
-        }
-        .export-sheet .schedule-table {
-            width: auto !important;
-            margin: 0 !important;
-            border: 1px solid #E6EBF2 !important;
-            border-radius: 10px !important;
-            overflow: hidden !important;
-            box-shadow: none !important;
-        }
-        .export-sheet .schedule-table table {
-            width: 100% !important;
-            table-layout: fixed !important;
-        }
-        .export-sheet .schedule-table th {
-            padding: 12px 6px !important;
-            font-size: 15px !important;
-            letter-spacing: 1px !important;
-        }
-        .export-sheet .schedule-table td {
-            padding: 10px 9px 11px !important;
-            height: 122px !important;
-            font-size: 13px !important;
-            min-height: 0 !important;
-        }
-        .export-sheet .date { font-size: 19px !important; gap: 5px !important; }
-        .export-sheet .lunar { font-size: 12px !important; }
-        .export-sheet .schedule { font-size: 12.5px !important; }
-        .export-sheet .schedule-time { font-size: 11px !important; }
-        .export-sheet .schedule-line {
-            flex-direction: row !important;
-            align-items: baseline !important;
-            gap: 4px !important;
-        }
-        .export-sheet .holiday-name { font-size: 11px !important; padding: 1px 6px !important; }
-        .export-sheet .remarks {
-            margin-top: 18px !important;
-            font-size: 13px !important;
-            background-color: var(--remarks-bg) !important;
-        }
-        .export-sheet .sheet-foot {
-            margin-top: 16px;
-            text-align: center;
-            font-size: 12px;
-            color: #A6AEBB;
-            letter-spacing: 1px;
-        }
-
 
         /* ===== Apple 风格轻量视觉优化：不改变原有模块顺序与日历结构 ===== */
         :root {
@@ -1070,12 +998,6 @@
         html[data-theme="dark"] .swatch-dot { border-color: rgba(255, 255, 255, .28); }
         .swatch-name { white-space: nowrap; }
 
-        /* 导出图片时同步放大标签，避免缩略后看不清 */
-        .export-sheet .tag { font-size: 11px !important; padding: 1px 6px !important; }
-        .export-sheet .schedule-table td.is-today { box-shadow: inset 0 0 0 3px var(--today-ring) !important; }
-        .export-sheet .date-num { min-width: 25px !important; height: 25px !important; }
-        .export-sheet .today-chip { padding: 0 8px !important; }
-
         @media (max-width: 768px) {
             .tag { font-size: 8.5px; padding: 1px 4px; }
             .lunar { gap: 3px; }
@@ -1106,12 +1028,123 @@
             .wx-track { max-width: none; }
         }
 
+        /* Vue 未挂载前隐藏整块模板：避免露出 {{ }} 原始表达式和 v-if 里的弹窗 */
+        [v-cloak] { display: none !important; }
+
+        .boot-hint {
+            min-height: 62vh;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            gap: 14px;
+            padding: 24px;
+            font-size: 14px;
+            line-height: 1.6;
+            text-align: center;
+            color: var(--text-3);
+        }
+        .boot-hint p { margin: 0; }
+        .boot-spinner {
+            width: 30px;
+            height: 30px;
+            border-radius: 50%;
+            border: 3px solid rgba(127, 127, 127, .22);
+            border-top-color: var(--primary);
+            animation: boot-spin .8s linear infinite;
+        }
+        @keyframes boot-spin { to { transform: rotate(360deg); } }
+        .boot-hint-failed .boot-spinner { display: none; }
+        .boot-hint-failed p { color: #C0392B; }
+        .boot-retry {
+            display: none;
+            min-height: 38px;
+            padding: 0 22px;
+            border: 0;
+            border-radius: 10px;
+            background: var(--primary);
+            color: #fff;
+            font-size: 14px;
+            font-weight: 600;
+        }
+        .boot-hint-failed .boot-retry { display: inline-block; }
+
     </style>
 </head>
 <body>
-    <div id="app" class="container">
+    <!-- Vue 挂载前的占位：CDN 慢或被拦截时也不露原始模板 -->
+    <div id="boot-hint" class="boot-hint">
+        <div class="boot-spinner"></div>
+        <p id="boot-hint-text">正在加载…</p>
+        <button type="button" class="boot-retry" id="boot-retry">重新加载</button>
+    </div>
+    <script>
+    // 加载占位控制（必须在 Vue 主脚本之前定义 __bootHide）
+    (function () {
+        var hint = document.getElementById('boot-hint');
+        var text = document.getElementById('boot-hint-text');
+        var retry = document.getElementById('boot-retry');
+        var done = false;
+
+        window.__bootHide = function () {
+            done = true;
+            if (hint && hint.parentNode) hint.parentNode.removeChild(hint);
+            hint = null;
+        };
+
+        // 按需加载大体积库（xlsx ~880KB、supabase-js ~220KB），
+        // 不放进首屏关键路径；同一个 URL 只下载一次，结果被缓存复用
+        window.__libUrls = {
+            xlsx: 'https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js',
+            supabase: 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2'
+        };
+        var libPromises = {};
+        window.__loadLib = function (name) {
+            var url = window.__libUrls[name];
+            if (!url) return Promise.reject(new Error('未知的库：' + name));
+            if (libPromises[name]) return libPromises[name];
+            libPromises[name] = new Promise(function (resolve, reject) {
+                var s = document.createElement('script');
+                s.src = url;
+                s.async = true;
+                s.onload = function () { resolve(true); };
+                s.onerror = function () {
+                    libPromises[name] = null; // 失败允许下次重试
+                    reject(new Error('网络较慢或 CDN 被拦截，加载失败：' + name));
+                };
+                document.head.appendChild(s);
+            });
+            return libPromises[name];
+        };
+
+        function fail(message) {
+            if (done || !hint) return;
+            hint.classList.add('boot-hint-failed');
+            if (text) text.textContent = message;
+        }
+
+        if (retry) retry.addEventListener('click', function () { location.reload(); });
+
+        // 3 秒还没加载到 Vue：告诉用户在等什么，避免以为卡死
+        setTimeout(function () {
+            if (!done && text && !window.Vue) text.textContent = '网络较慢，正在加载核心脚本…';
+        }, 3000);
+
+        // 9 秒仍无 Vue：基本可判定脚本被拦或断网，给一个能点的重试
+        setTimeout(function () {
+            if (!done && !window.Vue) fail('核心脚本加载失败，请检查网络后重试。');
+        }, 9000);
+
+        window.addEventListener('load', function () {
+            setTimeout(function () {
+                if (!done && !window.Vue) fail('核心脚本加载失败，请检查网络后重试。');
+            }, 800);
+        });
+    })();
+    </script>
+    <div id="app" class="container" v-cloak>
         <h1>掌上排班表</h1>
-        <p class="subtitle">上传 Excel，一键生成可分享的排班图</p>
+        <p class="subtitle">上传 Excel，一键生成当月排班表</p>
         
         <!-- 基本设置 -->
         <div class="input-group">
@@ -1263,7 +1296,8 @@
                 <button class="btn" @click="saveCloudSchedule" :disabled="cloudBusy || !Object.keys(schedule).length">保存/覆盖云端排班</button>
                 <button class="btn ghost" @click="deleteCloudSchedule" :disabled="cloudBusy">删除云端排班</button>
             </div>
-            <p style="margin:0;">{{ cloudStatus }}</p>
+            <p id="cloud-status" style="margin:0;" :style="cloudStatusIsProblem ? 'color:#C0392B;' : ''">{{ cloudStatus }}</p>
+            <button v-if="cloudStatusIsProblem && !cloudBusy" class="btn ghost" style="margin-top:8px;" @click="retryCloudLoad">重试连接云端</button>
             <p v-if="cloudUpdatedAt" style="margin:4px 0 0;">云端最后更新时间：{{ cloudUpdatedAt }}</p>
 
             <!-- 文件上传区域：与云端暂存放在同一模块 -->
@@ -1455,7 +1489,7 @@
                 const schemeOverride = ref(THEME_PRESETS[savedThemeKey] || savedThemeKey === 'custom' ? savedThemeKey : 'ios');
                 const customColors = ref({ ...DEFAULT_CUSTOM_COLORS });
                 const cloudBusy = ref(false);
-                const cloudStatus = ref('云端连接尚未操作');
+                const cloudStatus = ref('正在连接云端…');
                 const cloudUpdatedAt = ref('');
                 const passwordDialogOpen = ref(false);
                 const cloudPasswordInput = ref(null);
@@ -1495,10 +1529,34 @@
                 // 公开网页使用 Publishable Key；数据库 RLS 策略控制访问。
                 const SUPABASE_URL = 'https://lecudastslcmgsjcisrf.supabase.co';
                 const SUPABASE_PUBLISHABLE_KEY = 'sb_publishable_37GYsyoBLZIrShY6n6sIKA_zHM4hzMV';
-                const supabase = window.supabase?.createClient
-                    ? window.supabase.createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY)
-                    : null;
+                // SDK 约 220KB，改为「第一次真正用到云端时才下载」，不拖慢首屏
+                let cloudClient = null;
+                const ensureCloudClient = async () => {
+                    if (cloudClient) return cloudClient;
+                    if (!(window.supabase && window.supabase.createClient)) {
+                        await window.__loadLib('supabase');
+                    }
+                    if (!window.supabase || !window.supabase.createClient) {
+                        throw new Error('Supabase SDK 未加载，请检查网络或 CDN。');
+                    }
+                    cloudClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY);
+                    return cloudClient;
+                };
                 const CLOUD_ROW_ID = 1; // 全站共用一条“最新排班”记录
+
+                // 云端请求统一加超时：弱网或 Supabase 无响应时不再无限等下去
+                const CLOUD_TIMEOUT_MS = 10000;
+                const CLOUD_RULES_TIMEOUT_MS = 5000;
+                const withTimeout = (thenable, label, ms) => new Promise((resolve, reject) => {
+                    const wait = ms || CLOUD_TIMEOUT_MS;
+                    const timer = setTimeout(() => {
+                        reject(new Error(`${label || '云端请求'}超时：${Math.round(wait / 1000)} 秒没有响应，请检查网络后重试。`));
+                    }, wait);
+                    Promise.resolve(thenable).then(
+                        (value) => { clearTimeout(timer); resolve(value); },
+                        (error) => { clearTimeout(timer); reject(error); }
+                    );
+                });
 
                 const schemeOptions = [
                     ...Object.entries(THEME_PRESETS).map(([key, item]) => ({ value: key, label: `主题：${item.label}` })),
@@ -1733,6 +1791,10 @@
                     remarks.value = [];
 
                     try {
+                        // xlsx 约 880KB，只在真正解析 Excel 时才下载
+                        if (typeof window.XLSX === 'undefined') {
+                            await window.__loadLib('xlsx');
+                        }
                         for (const file of selectedFiles.value) {
                             const { scheduleData, remarks: fileRemarks } = await ExcelProcessor.processFile(file, {
                                 targetName: name.value.trim(),
@@ -1778,10 +1840,6 @@
                     }
                 };
 
-                const ensureCloudClient = () => {
-                    if (!supabase) throw new Error('Supabase SDK 未加载，请检查网络或 CDN。');
-                };
-
                 // Create / Update：固定 id=1，全站共用一份最新排班。
                 const performSaveCloudSchedule = async () => {
                     if (!Object.keys(schedule.value).length) {
@@ -1792,7 +1850,7 @@
                     cloudBusy.value = true;
                     cloudStatus.value = '正在保存到云端…';
                     try {
-                        ensureCloudClient();
+                        const sb = await ensureCloudClient();
                         // 写云端前先用当前规则统一内容写法，避免别人看到的还是旧班次名
                         normalizeScheduleContent();
                         const payload = {
@@ -1806,7 +1864,10 @@
                             scheme_override: schemeOverride.value,
                             updated_at: new Date().toISOString()
                         };
-                        const { error } = await supabase.from('latest_schedule').upsert(payload, { onConflict: 'id' });
+                        const { error } = await withTimeout(
+                            sb.from('latest_schedule').upsert(payload, { onConflict: 'id' }),
+                            '保存云端排班'
+                        );
                         if (error) throw error;
                         cloudUpdatedAt.value = new Date(payload.updated_at).toLocaleString('zh-CN');
                         cloudStatus.value = '保存成功：云端最新排班已更新。';
@@ -1900,12 +1961,16 @@
                 const pushStaffBoard = async () => {
                     if (!staffBoard.value.people.length) return false;
                     try {
-                        ensureCloudClient();
-                        const { error } = await supabase.from('schedule_rules').upsert({
-                            id: SWAP_BOARD_ROW_ID,
-                            rules: staffBoard.value,
-                            updated_at: new Date().toISOString()
-                        }, { onConflict: 'id' });
+                        const sb = await ensureCloudClient();
+                        const { error } = await withTimeout(
+                            sb.from('schedule_rules').upsert({
+                                id: SWAP_BOARD_ROW_ID,
+                                rules: staffBoard.value,
+                                updated_at: new Date().toISOString()
+                            }, { onConflict: 'id' }),
+                            '同步全员班次到云端',
+                            15000
+                        );
                         if (error) throw error;
                         boardSource.value = 'cloud';
                         return true;
@@ -1917,9 +1982,12 @@
 
                 const loadCloudStaffBoard = async () => {
                     try {
-                        ensureCloudClient();
-                        const { data, error } = await supabase.from('schedule_rules')
-                            .select('rules').eq('id', SWAP_BOARD_ROW_ID).maybeSingle();
+                        const sb = await ensureCloudClient();
+                        const { data, error } = await withTimeout(
+                            sb.from('schedule_rules')
+                                .select('rules').eq('id', SWAP_BOARD_ROW_ID).maybeSingle(),
+                            '读取云端全员班次'
+                        );
                         if (error) throw error;
                         const board = data && data.rules;
                         const usable = board && Array.isArray(board.people) && board.days &&
@@ -2118,9 +2186,13 @@
 
                 const loadCloudRules = async () => {
                     try {
-                        ensureCloudClient();
-                        const { data, error } = await supabase.from('schedule_rules')
-                            .select('rules, updated_at').eq('id', 1).maybeSingle();
+                        const sb = await ensureCloudClient();
+                        const { data, error } = await withTimeout(
+                            sb.from('schedule_rules')
+                                .select('rules, updated_at').eq('id', 1).maybeSingle(),
+                            '读取云端排班规则',
+                            CLOUD_RULES_TIMEOUT_MS
+                        );
                         if (error) throw error;
                         rulesCloudOk.value = true;
                         // 云端必须是「非空」的对象才覆盖默认规则，避免空表把内置规则清空
@@ -2187,9 +2259,12 @@
                     if (!confirm(`确认将这 ${Object.keys(parsedRules).length} 条排班规则保存到云端？保存后所有访问者后续导入 Excel 时都会使用新规则。`)) return;
                     rulesBusy.value = true;
                     try {
-                        ensureCloudClient();
+                        const sb = await ensureCloudClient();
                         const payload = { id: 1, rules: parsedRules, updated_at: new Date().toISOString() };
-                        const { error } = await supabase.from('schedule_rules').upsert(payload, { onConflict: 'id' });
+                        const { error } = await withTimeout(
+                            sb.from('schedule_rules').upsert(payload, { onConflict: 'id' }),
+                            '保存云端排班规则'
+                        );
                         if (error) throw error;
                         ReplaceRules.rules = parsedRules;
                         ReplaceRules.saveRules();
@@ -2225,12 +2300,28 @@
                 };
 
                 // Read
+                let cloudWaitTimers = [];
+                const clearCloudWaitTimers = () => {
+                    cloudWaitTimers.forEach((id) => clearTimeout(id));
+                    cloudWaitTimers = [];
+                };
+
                 const loadCloudSchedule = async () => {
                     cloudBusy.value = true;
                     cloudStatus.value = '正在读取云端排班…';
+                    clearCloudWaitTimers();
+                    cloudWaitTimers.push(setTimeout(() => {
+                        if (cloudBusy.value) cloudStatus.value = '网络较慢，仍在读取云端排班…';
+                    }, 4000));
+                    cloudWaitTimers.push(setTimeout(() => {
+                        if (cloudBusy.value) cloudStatus.value = '云端响应偏慢，可以先在本机使用，稍后点「重试连接云端」。';
+                    }, 10000));
                     try {
-                        ensureCloudClient();
-                        const { data, error } = await supabase.from('latest_schedule').select('*').eq('id', CLOUD_ROW_ID).maybeSingle();
+                        const sb = await ensureCloudClient();
+                        const { data, error } = await withTimeout(
+                            sb.from('latest_schedule').select('*').eq('id', CLOUD_ROW_ID).maybeSingle(),
+                            '读取云端排班'
+                        );
                         if (error) throw error;
                         if (!data) {
                             cloudStatus.value = '云端目前没有已保存的排班表。';
@@ -2248,11 +2339,39 @@
                     } catch (error) {
                         console.error('云端读取失败：', error);
                         cloudStatus.value = `读取失败：${error.message || error}`;
-                        alert(cloudStatus.value);
                     } finally {
+                        clearCloudWaitTimers();
                         cloudBusy.value = false;
                     }
                 };
+
+                // 云端状态异常时给一个手动重试入口，不必刷新整页
+                const cloudStatusIsProblem = computed(() => /失败|超时|未加载|不可用|没有响应/.test(cloudStatus.value));
+
+                // 规则先、排班后，两段都带超时；整段跑在后台，不阻塞页面渲染
+                let cloudSyncRunning = false;
+                let rulesWaitTimer = 0;
+                const syncFromCloud = async () => {
+                    if (cloudSyncRunning) return;
+                    cloudSyncRunning = true;
+                    cloudStatus.value = '正在连接云端…';
+                    clearTimeout(rulesWaitTimer);
+                    rulesWaitTimer = setTimeout(() => {
+                        if (cloudStatus.value === '正在连接云端…') {
+                            cloudStatus.value = '网络较慢，正在读取云端排班规则…';
+                        }
+                    }, 4000);
+                    try {
+                        await loadCloudRules();
+                        clearTimeout(rulesWaitTimer);
+                        await loadCloudSchedule();
+                    } finally {
+                        clearTimeout(rulesWaitTimer);
+                        cloudSyncRunning = false;
+                    }
+                };
+
+                const retryCloudLoad = () => { syncFromCloud(); };
 
                 // Delete
                 const performDeleteCloudSchedule = async () => {
@@ -2260,8 +2379,11 @@
                     cloudBusy.value = true;
                     cloudStatus.value = '正在删除云端排班…';
                     try {
-                        ensureCloudClient();
-                        const { error } = await supabase.from('latest_schedule').delete().eq('id', CLOUD_ROW_ID);
+                        const sb = await ensureCloudClient();
+                        const { error } = await withTimeout(
+                            sb.from('latest_schedule').delete().eq('id', CLOUD_ROW_ID),
+                            '删除云端排班'
+                        );
                         if (error) throw error;
                         cloudUpdatedAt.value = '';
                         cloudStatus.value = '云端排班已删除。当前页面本地排班不会被清除。';
@@ -2558,186 +2680,6 @@
                     };
                 });
 
-                /* ============ 导出图片（美化版） ============ */
-
-                const nextFrame = () => new Promise(resolve => {
-                    requestAnimationFrame(() => requestAnimationFrame(resolve));
-                });
-
-                const roundRectPath = (ctx, x, y, w, h, r) => {
-                    const radius = Math.min(r, w / 2, h / 2);
-                    ctx.beginPath();
-                    ctx.moveTo(x + radius, y);
-                    ctx.arcTo(x + w, y, x + w, y + h, radius);
-                    ctx.arcTo(x + w, y + h, x, y + h, radius);
-                    ctx.arcTo(x, y + h, x, y, radius);
-                    ctx.arcTo(x, y, x + w, y, radius);
-                    ctx.closePath();
-                };
-
-                // 构建离屏版式节点：标题 + 姓名 + 表格 + 备注 + 页脚（不影响页面本身）
-                const buildExportSheet = () => {
-                    const tableEl = document.querySelector('.schedule-table');
-                    if (!tableEl) {
-                        return null;
-                    }
-                    const sheet = document.createElement('div');
-                    sheet.className = 'export-sheet';
-                    sheet.style.backgroundColor = currentTheme.value.card;
-                    sheet.style.color = currentTheme.value.text;
-
-                    const head = document.createElement('div');
-                    head.className = 'sheet-head';
-                    const title = document.createElement('div');
-                    title.className = 'sheet-title';
-                    title.textContent = `${selectedYear.value}年${selectedMonth.value}月排班表`;
-                    head.appendChild(title);
-                    const displayName = (name.value || '').trim();
-                    if (displayName) {
-                        const sub = document.createElement('div');
-                        sub.className = 'sheet-sub';
-                        sub.textContent = displayName;
-                        head.appendChild(sub);
-                    }
-                    sheet.appendChild(head);
-
-                    const tableClone = tableEl.cloneNode(true);
-                    tableClone.removeAttribute('id');
-                    sheet.appendChild(tableClone);
-
-                    if (remarks.value.length) {
-                        const box = document.createElement('div');
-                        box.className = 'remarks';
-                        const label = document.createElement('strong');
-                        label.textContent = '备注：';
-                        box.appendChild(label);
-                        const ul = document.createElement('ul');
-                        remarks.value.forEach(item => {
-                            const li = document.createElement('li');
-                            li.textContent = item;
-                            ul.appendChild(li);
-                        });
-                        box.appendChild(ul);
-                        sheet.appendChild(box);
-                    }
-
-                    sheet.style.position = 'fixed';
-                    sheet.style.top = '0';
-                    sheet.style.left = '0';
-                    sheet.style.zIndex = '-1';
-                    document.body.appendChild(sheet);
-                    return sheet;
-                };
-
-                // 把版式图合成为：浅色底 + 圆角白卡 + 柔和投影 + 底部小字
-                const composeImage = (sheetCanvas, aspectW, aspectH) => {
-                    const scale = sheetCanvas.width / 940;
-                    const margin = Math.round(34 * scale);
-                    const gap = Math.round(16 * scale);
-                    const footH = Math.round(24 * scale);
-                    const cardW = sheetCanvas.width;
-                    const cardH = sheetCanvas.height;
-                    const contentW = cardW + margin * 2;
-                    const contentH = cardH + margin * 2 + gap + footH;
-
-                    let targetW = contentW;
-                    let targetH = contentH;
-                    if (aspectW && aspectH) {
-                        targetW = Math.max(contentW, Math.ceil((contentH * aspectW) / aspectH));
-                        targetH = Math.ceil((targetW * aspectH) / aspectW);
-                        if (targetH < contentH) {
-                            targetH = contentH;
-                            targetW = Math.ceil((targetH * aspectW) / aspectH);
-                        }
-                    }
-
-                    const canvas = document.createElement('canvas');
-                    canvas.width = Math.round(targetW);
-                    canvas.height = Math.round(targetH);
-                    const ctx = canvas.getContext('2d');
-
-                    const bg = ctx.createLinearGradient(0, 0, 0, canvas.height);
-                    bg.addColorStop(0, currentTheme.value.bg);
-                    bg.addColorStop(1, currentTheme.value.bg);
-                    ctx.fillStyle = bg;
-                    ctx.fillRect(0, 0, canvas.width, canvas.height);
-
-                    const x = Math.round((canvas.width - cardW) / 2);
-                    const y = Math.round((canvas.height - (cardH + gap + footH)) / 2);
-                    const radius = Math.round(16 * scale);
-
-                    ctx.save();
-                    ctx.shadowColor = 'rgba(17, 28, 54, 0.12)';
-                    ctx.shadowBlur = 26 * scale;
-                    ctx.shadowOffsetY = 8 * scale;
-                    ctx.fillStyle = currentTheme.value.card;
-                    roundRectPath(ctx, x, y, cardW, cardH, radius);
-                    ctx.fill();
-                    ctx.restore();
-
-                    ctx.save();
-                    roundRectPath(ctx, x, y, cardW, cardH, radius);
-                    ctx.clip();
-                    ctx.drawImage(sheetCanvas, x, y);
-                    ctx.restore();
-
-                    ctx.fillStyle = currentTheme.value.text3;
-                    ctx.font = `${Math.round(13 * scale)}px -apple-system, "PingFang SC", "Microsoft YaHei", sans-serif`;
-                    ctx.textAlign = 'center';
-                    ctx.textBaseline = 'middle';
-                    const stamp = dayjs().format('YYYY-MM-DD HH:mm');
-                    ctx.fillText(`生成于 ${stamp} · 掌上排班表`, canvas.width / 2, y + cardH + gap + footH / 2 + 2);
-
-                    return canvas;
-                };
-
-                const renderScheduleImage = async (aspectW, aspectH) => {
-                    const sheet = buildExportSheet();
-                    if (!sheet) {
-                        return null;
-                    }
-                    try {
-                        await nextFrame();
-                        const sheetCanvas = await html2canvas(sheet, {
-                            backgroundColor: currentTheme.value.card,
-                            scale: 2,
-                            useCORS: true,
-                            logging: false
-                        });
-                        return composeImage(sheetCanvas, aspectW, aspectH);
-                    } finally {
-                        sheet.remove();
-                    }
-                };
-
-                const downloadCanvas = (canvas, suffix) => {
-                    const fileName = `${(name.value || '排班').trim()}的${selectedMonth.value}月排班表_${suffix}.png`;
-                    const link = document.createElement('a');
-                    link.download = fileName;
-                    link.href = canvas.toDataURL('image/png');
-                    link.click();
-                };
-
-                const runExport = async (aspectW, aspectH, suffix) => {
-                    if (!Object.keys(schedule.value).length) {
-                        return;
-                    }
-                    loading.value = true;
-                    try {
-                        const canvas = await renderScheduleImage(aspectW, aspectH);
-                        if (canvas) {
-                            downloadCanvas(canvas, suffix);
-                        }
-                    } catch (error) {
-                        alert(`导出失败：${error.message || error}`);
-                    } finally {
-                        loading.value = false;
-                    }
-                };
-
-                const exportImage = () => runExport(9, 16, '9比16竖版');
-                const exportImage169 = () => runExport(16, 9, '16比9横版');
-                const exportImageOriginal = () => runExport(null, null, '原始比例');
 
                 // 今日天气：Open-Meteo（苏州三香路院区），30 分钟缓存
                 const WEATHER = (typeof WeatherInfo !== 'undefined') ? WeatherInfo : null;
@@ -2861,13 +2803,12 @@
                     ReplaceRules.loadRules();
                     // 节假日数据不阻塞首屏：先渲染农历与节气，联网数据到达后自动补上
                     loadHolidayYear(selectedYear.value);
-                    await loadCloudRules();
                     const savedName = localStorage.getItem('scheduleName');
                     if (savedName) {
                         name.value = savedName;
                     }
-                    // 页面打开后自动读取云端最新排班，无需用户手动点击。
-                    await loadCloudSchedule();
+                    // 云端同步放后台跑（不 await）：弱网时页面照常可用，状态区会实时反映进度
+                    syncFromCloud();
                 });
 
                 watch(name, (newValue) => {
@@ -2910,6 +2851,8 @@
                     resetCustomColors,
                     cloudBusy,
                     cloudStatus,
+                    cloudStatusIsProblem,
+                    retryCloudLoad,
                     cloudUpdatedAt,
                     passwordDialogOpen,
                     cloudPasswordInput,
@@ -2957,15 +2900,15 @@
                     wxDuration,
                     wxScrollRef,
                     loadWeather,
-                    exportImage,
-                    exportImage169,
-                    exportImageOriginal,
                     getCellStyle,
                     getShiftClass,
                     formatScheduleLines
                 };
             }
         }).mount('#app');
+
+        // Vue 已接管模板，撤掉加载占位
+        if (typeof window.__bootHide === 'function') window.__bootHide();
     </script><script>
     // 注册 Service Worker：断网可打开、二次打开更快（HTTP 下不生效，正式站是 HTTPS）
     if ('serviceWorker' in navigator) {
