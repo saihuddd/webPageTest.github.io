@@ -16,6 +16,7 @@
     <script src="https://cdn.jsdelivr.net/npm/solarlunar@3.1.0/dist/solarlunar.min.js"></script>
     <!-- 自定义模块 -->
     <script src="js/chineseCalendar.js"></script>
+    <script src="js/weather.js"></script>
     <script src="js/replaceRules.js"></script>
     <script src="js/excelProcessor.js"></script>
     <style>
@@ -865,6 +866,57 @@
         .today-shift.empty { color: var(--text-3); font-weight: 500; }
         .today-lunar { color: var(--text-3); font-size: 11.5px; }
 
+        /* 今天摘要条：左栏（日期+排班）固定，右栏天气放不下时慢速横向滚动 */
+        .today-fixed {
+            display: flex;
+            align-items: center;
+            gap: 6px 8px;
+            flex: 0 0 auto;
+            white-space: nowrap;
+        }
+        .today-weather {
+            display: flex;
+            align-items: center;
+            gap: 5px;
+            flex: 1 1 160px;
+            min-width: 0;
+            cursor: pointer;
+            color: var(--text-2);
+            /* iOS 风格天气图标的配色，深色主题另配一套 */
+            --wx-sun: #FFB300;
+            --wx-cloud: #C7D3E3;
+            --wx-cloud-dark: #93A4BA;
+            --wx-rain: #3E9BF5;
+            --wx-snow: #7FBFF0;
+            --wx-bolt: #FFB300;
+        }
+        html[data-theme="dark"] .today-weather {
+            --wx-cloud: #77869B;
+            --wx-cloud-dark: #55647A;
+            --wx-rain: #63B1F8;
+            --wx-snow: #A8D3F2;
+        }
+        .today-weather.empty { cursor: default; color: var(--text-3); }
+        .wx-icon { flex: none; font-size: 14px; line-height: 1; display: inline-flex; align-items: center; }
+        .wx-icon .wx-svg { width: 16px; height: 16px; display: block; overflow: visible; }
+        .wx-temp {
+            flex: none;
+            color: var(--text);
+            font-weight: 700;
+            font-variant-numeric: tabular-nums;
+        }
+        .wx-scroll { flex: 1 1 auto; min-width: 0; overflow: hidden; }
+        .wx-track { display: inline-flex; white-space: nowrap; will-change: transform; }
+        .wx-chunk { padding-right: 40px; }
+        .wx-track.is-marquee { animation: wx-marquee var(--wx-duration, 16s) linear infinite; }
+        @keyframes wx-marquee {
+            from { transform: translateX(0); }
+            to { transform: translateX(-50%); }
+        }
+        @media (prefers-reduced-motion: reduce) {
+            .wx-track.is-marquee { animation: none; }
+        }
+
         .calendar-status {
             display: flex;
             align-items: center;
@@ -912,6 +964,14 @@
             .today-bar { margin-top: 12px; padding: 8px 10px; gap: 5px 6px; font-size: 11.5px; }
             .today-lunar { font-size: 10.5px; }
             .date-num { min-width: 19px; height: 19px; }
+        }
+
+        /* 手机上：左侧日期/排班独占一行固定不动，天气独占一行并在放不下时慢速滚动 */
+        @media (max-width: 600px) {
+            .today-bar { flex-direction: column; align-items: stretch; gap: 4px; }
+            .today-fixed { flex-wrap: wrap; white-space: normal; row-gap: 4px; }
+            .today-weather { flex: 0 0 auto; padding-top: 3px; border-top: 1px dashed var(--line); }
+            .wx-track { max-width: none; }
         }
 
     </style>
@@ -962,14 +1022,29 @@
             <button type="button" class="btn ghost theme-reset" @click="resetCustomColors">恢复默认</button>
         </div>
 
-        <!-- 今天摘要：当前月份包含今天时显示，配合表格里的高亮格子 -->
+        <!-- 今天摘要：左侧日期/排班固定，右侧天气放不下时慢速滚动 -->
         <div class="today-bar" v-if="todayInfo && Object.keys(schedule).length">
-            <span class="today-badge">今天</span>
-            <span class="today-date">{{ todayInfo.dateLabel }}</span>
-            <span v-if="todayInfo.lunarText" class="today-lunar">{{ todayInfo.lunarText }}</span>
-            <span v-if="todayInfo.shiftText" class="today-shift">{{ todayInfo.shiftText }}</span>
-            <span v-else class="today-shift empty">当天暂无排班</span>
-            <span v-if="todayInfo.holidayText" class="tag tag-offday">{{ todayInfo.holidayText }}</span>
+            <div class="today-fixed">
+                <span class="today-badge">今天</span>
+                <span class="today-date">{{ todayInfo.dateLabel }}</span>
+                <span v-if="todayInfo.lunarText" class="today-lunar">{{ todayInfo.lunarText }}</span>
+                <span v-if="todayInfo.shiftText" class="today-shift">{{ todayInfo.shiftText }}</span>
+                <span v-else class="today-shift empty">当天暂无排班</span>
+                <span v-if="todayInfo.holidayText" class="tag tag-offday">{{ todayInfo.holidayText }}</span>
+            </div>
+            <div v-if="weatherInfo && weatherInfo.status !== 'failed'" class="today-weather"
+                 @click="loadWeather(true)" :title="`${weatherInfo.label}｜点击刷新天气`">
+                <span class="wx-icon" v-if="weatherInfo.iconSvg" v-html="weatherInfo.iconSvg"></span>
+                <span class="wx-icon" v-else>{{ weatherInfo.icon }}</span>
+                <span class="wx-temp">{{ weatherInfo.tempText }}</span>
+                <div class="wx-scroll" ref="wxScrollRef">
+                    <div class="wx-track" :class="{ 'is-marquee': wxMarquee }" :style="{ '--wx-duration': wxDuration }">
+                        <span class="wx-chunk">{{ weatherInfo.summary }}</span>
+                        <span v-if="wxMarquee" class="wx-chunk" aria-hidden="true">{{ weatherInfo.summary }}</span>
+                    </div>
+                </div>
+            </div>
+            <div v-else-if="weatherInfo" class="today-weather empty">{{ weatherInfo.statusText }}</div>
         </div>
 
         <!-- 排班表显示 -->
@@ -2152,6 +2227,56 @@
                 const exportImage169 = () => runExport(16, 9, '16比9横版');
                 const exportImageOriginal = () => runExport(null, null, '原始比例');
 
+                // 今日天气：Open-Meteo（苏州三香路院区），30 分钟缓存
+                const WEATHER = (typeof WeatherInfo !== 'undefined') ? WeatherInfo : null;
+                const weatherInfo = ref(null);
+                const wxMarquee = ref(false);
+                const wxDuration = ref('16s');
+                const wxScrollRef = ref(null);
+
+                // 右侧天气文案超过一行宽时，改成慢速横向滚动（两段相同内容首尾相接，无缝）
+                const syncWeatherMarquee = () => {
+                    wxMarquee.value = false;
+                    nextTick(() => {
+                        const wrap = wxScrollRef.value;
+                        if (!wrap) return;
+                        const chunk = wrap.querySelector('.wx-chunk');
+                        if (!chunk) return;
+                        const need = chunk.scrollWidth - 40 > wrap.clientWidth + 1;
+                        wxMarquee.value = need;
+                        if (need) {
+                            const seconds = Math.max(12, Math.round((chunk.scrollWidth - 40) / 22));
+                            wxDuration.value = `${seconds}s`;
+                        }
+                    });
+                };
+
+                const loadWeather = async (force = false) => {
+                    if (!WEATHER) {
+                        weatherInfo.value = {
+                            status: 'failed', statusText: '天气数据层未加载', summary: '', icon: '🌡️',
+                            tempText: '--', label: '', tips: []
+                        };
+                        return;
+                    }
+                    try {
+                        const cached = WEATHER.getCached();
+                        if (cached && !force) weatherInfo.value = cached;
+                        if (cached && !force && cached.status === 'cache') {
+                            syncWeatherMarquee();
+                            return;
+                        }
+                        weatherInfo.value = await WEATHER.load({ force });
+                    } catch (error) {
+                        console.warn('天气读取失败：', error);
+                        weatherInfo.value = {
+                            status: 'failed', statusText: '天气暂不可用', summary: '', icon: '🌡️',
+                            tempText: '--', label: '', tips: []
+                        };
+                    }
+                    syncWeatherMarquee();
+                };
+
                 onMounted(async () => {
                     try {
                         const savedCustom = JSON.parse(localStorage.getItem('scheduleCustomColors') || 'null');
@@ -2165,6 +2290,10 @@
                     };
                     setInterval(syncToday, 60 * 1000);
                     document.addEventListener('visibilitychange', () => { if (!document.hidden) syncToday(); });
+                    // 天气：先渲染缓存，再后台刷新；窗口尺寸变化时重新判断是否需要滚动
+                    loadWeather(false);
+                    setInterval(() => loadWeather(false), 30 * 60 * 1000);
+                    window.addEventListener('resize', () => syncWeatherMarquee());
                     ReplaceRules.loadRules();
                     // 节假日数据不阻塞首屏：先渲染农历与节气，联网数据到达后自动补上
                     loadHolidayYear(selectedYear.value);
@@ -2247,6 +2376,11 @@
                     calBusy,
                     refreshHolidayData,
                     todayInfo,
+                    weatherInfo,
+                    wxMarquee,
+                    wxDuration,
+                    wxScrollRef,
+                    loadWeather,
                     exportImage,
                     exportImage169,
                     exportImageOriginal,
