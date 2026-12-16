@@ -13,9 +13,9 @@
     <!-- 日期处理 -->
     <script src="https://cdnjs.cloudflare.com/ajax/libs/dayjs/1.11.10/dayjs.min.js"></script>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/dayjs/1.11.10/plugin/customParseFormat.min.js"></script>
-    <script src="https://cdn.jsdelivr.net/npm/solarlunar@1.0.8/solarlunar.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/solarlunar@3.1.0/dist/solarlunar.min.js"></script>
     <!-- 自定义模块 -->
-    <script src="js/lunarCalendar.js"></script>
+    <script src="js/chineseCalendar.js"></script>
     <script src="js/replaceRules.js"></script>
     <script src="js/excelProcessor.js"></script>
     <style>
@@ -714,6 +714,75 @@
             .schedule-time { font-size: 8px; }
         }
 
+        /* ===== 中文日历：农历 / 节气 / 放假 / 补班 标签 ===== */
+        /* 标签颜色走变量，深色主题由 JS 换成暗色系，导出的图片同样生效 */
+        :root {
+            --tag-offday-bg: #FFF0F0;
+            --tag-offday-fg: #C43D3D;
+            --tag-workday-bg: #EDEFF3;
+            --tag-workday-fg: #6B7280;
+            --tag-term-bg: #EAF1FF;
+            --tag-term-fg: #3A62C9;
+        }
+        .date { flex-wrap: wrap; align-items: center; }
+        .tag {
+            display: inline-flex;
+            align-items: center;
+            padding: 1px 5px;
+            border-radius: 5px;
+            font-size: 10px;
+            font-weight: 600;
+            line-height: 1.5;
+            white-space: nowrap;
+        }
+        .tag-offday { background: var(--tag-offday-bg); color: var(--tag-offday-fg); }
+        .tag-workday { background: var(--tag-workday-bg); color: var(--tag-workday-fg); }
+        .tag-term { background: var(--tag-term-bg); color: var(--tag-term-fg); }
+        .lunar { display: flex; align-items: center; gap: 4px; flex-wrap: wrap; }
+
+        .calendar-status {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            flex-wrap: wrap;
+            gap: 8px;
+            margin: 2px 0 14px;
+            color: var(--text-3);
+            font-size: 12px;
+            line-height: 1.5;
+            text-align: center;
+        }
+        .calendar-status .dot {
+            width: 6px; height: 6px;
+            border-radius: 50%;
+            background: var(--text-3);
+            flex: none;
+        }
+        .calendar-status .dot.ok { background: #2FB344; }
+        .calendar-status .dot.warn { background: #E5A50A; }
+        .calendar-status .dot.error { background: #E5484D; }
+        .calendar-status .link-btn {
+            padding: 0;
+            border: 0;
+            background: none;
+            color: var(--primary);
+            font-family: var(--font);
+            font-size: 12px;
+            cursor: pointer;
+            text-decoration: underline;
+            text-underline-offset: 2px;
+        }
+        .calendar-status .link-btn:disabled { opacity: .5; cursor: not-allowed; }
+
+        /* 导出图片时同步放大标签，避免缩略后看不清 */
+        .export-sheet .tag { font-size: 11px !important; padding: 1px 6px !important; }
+
+        @media (max-width: 768px) {
+            .tag { font-size: 8.5px; padding: 1px 4px; }
+            .lunar { gap: 3px; }
+            .calendar-status { font-size: 11px; gap: 6px; margin: 0 0 12px; }
+        }
+
     </style>
 </head>
 <body>
@@ -779,13 +848,17 @@
                             :style="getCellStyle(day)"
                         >
                             <template v-if="day">
-                                <div class="date" :style="day.holiday ? { color: currentScheme.FONT_COLOR_HOLIDAY } : null">
-                                    {{day.date}}
-                                    <span v-if="day.holiday" class="holiday-name">
-                                        {{day.holiday}}
-                                    </span>
+                                <div class="date" :style="(day.offDayName || day.festival) ? { color: currentScheme.FONT_COLOR_HOLIDAY } : null">
+                                    <span>{{day.date}}</span>
+                                    <span v-if="day.offDayName" class="tag tag-offday">{{day.offDayName}}</span>
+                                    <span v-else-if="day.festival" class="tag tag-offday">{{day.festival}}</span>
+                                    <span v-if="day.isWorkday" class="tag tag-workday" :title="day.workdayTitle">补班</span>
                                 </div>
-                                <div class="lunar" v-if="day.lunar">{{day.lunar}}</div>
+                                <div class="lunar" v-if="day.lunar || day.solarTerm || day.secondaryFestival">
+                                    <span v-if="day.lunar">{{day.lunar}}</span>
+                                    <span v-if="day.solarTerm" class="tag tag-term">{{day.solarTerm}}</span>
+                                    <span v-if="day.secondaryFestival">{{day.secondaryFestival}}</span>
+                                </div>
                                 <div class="schedule">
                                     <div 
                                         v-for="(line, lineIndex) in formatScheduleLines(day.scheduleInfo.content)"
@@ -801,6 +874,13 @@
                     </tr>
                 </tbody>
             </table>
+        </div>
+
+        <!-- 日历数据状态：农历与节气本地计算，法定节假日在线获取 -->
+        <div class="calendar-status" v-if="calStatusText">
+            <span class="dot" :class="calStatusKind"></span>
+            <span>{{ calStatusText }}</span>
+            <button type="button" class="link-btn" @click="refreshHolidayData" :disabled="calBusy">重新获取</button>
         </div>
 
         <div class="remarks" v-if="remarks.length">
@@ -912,9 +992,20 @@
             mint: { label: '薄荷清新', bg: '#EFF7F3', card: '#FFFFFF', line: '#DDEBE3', lineSoft: '#EAF2ED', text: '#20352B', text2: '#526B5D', text3: '#82958A', primary: '#29966A', primaryDark: '#207B56', tableHead: '#EAF4EE', emptyCell: '#F7FBF8', remarksBg: '#EDF6F0', uploadBg: '#F7FBF8', glow: '#DDF1E5' },
             cream: { label: '暖阳奶油', bg: '#F8F4ED', card: '#FFFEFB', line: '#EAE1D4', lineSoft: '#F1EADF', text: '#352D25', text2: '#746657', text3: '#A29586', primary: '#C58A4B', primaryDark: '#A97138', tableHead: '#F5EEE3', emptyCell: '#FCFAF6', remarksBg: '#F6F0E7', uploadBg: '#FCFAF6', glow: '#F4E8D6' },
             morandi: { label: '莫兰迪灰蓝', bg: '#EEF1F5', card: '#FBFCFE', line: '#DCE2EA', lineSoft: '#E9EDF2', text: '#283342', text2: '#5D6B7D', text3: '#8C98A8', primary: '#647FAD', primaryDark: '#506B98', tableHead: '#E8EDF4', emptyCell: '#F7F9FC', remarksBg: '#E9EEF5', uploadBg: '#F7F9FC', glow: '#DFE7F2' },
-            dark: { label: '深色夜间', bg: '#17191E', card: '#22262E', line: '#363C47', lineSoft: '#303640', text: '#F2F4F7', text2: '#C1C8D2', text3: '#929BA8', primary: '#4C9AFF', primaryDark: '#287FE8', tableHead: '#2B303A', emptyCell: '#20242B', remarksBg: '#2A3039', uploadBg: '#20252D', glow: '#29364A' }
+            dark: { label: '深色夜间', dark: true, bg: '#17191E', card: '#22262E', line: '#363C47', lineSoft: '#303640', text: '#F2F4F7', text2: '#C1C8D2', text3: '#929BA8', primary: '#4C9AFF', primaryDark: '#287FE8', tableHead: '#2B303A', emptyCell: '#20242B', remarksBg: '#2A3039', uploadBg: '#20252D', glow: '#29364A' }
         };
         const DEFAULT_CUSTOM_COLORS = { bg: '#F5F5F7', card: '#FFFFFF', primary: '#007AFF' };
+        // 日历标签配色：浅色主题与深色主题各一套，避免深色下出现刺眼的浅底标签
+        const TAG_VARS_LIGHT = {
+            '--tag-offday-bg': '#FFF0F0', '--tag-offday-fg': '#C43D3D',
+            '--tag-workday-bg': '#EDEFF3', '--tag-workday-fg': '#6B7280',
+            '--tag-term-bg': '#EAF1FF', '--tag-term-fg': '#3A62C9'
+        };
+        const TAG_VARS_DARK = {
+            '--tag-offday-bg': 'rgba(229,72,77,.22)', '--tag-offday-fg': '#FF9EA2',
+            '--tag-workday-bg': 'rgba(140,150,165,.22)', '--tag-workday-fg': '#B9C2CF',
+            '--tag-term-bg': 'rgba(76,154,255,.22)', '--tag-term-fg': '#8FBEFF'
+        };
 
         createApp({
             setup() {
@@ -940,6 +1031,11 @@
                 const rulesDraftText = ref('');
                 const rulesStatus = ref('规则尚未修改。');
                 const rulesBusy = ref(false);
+                // 日历数据：农历/节气本地计算，法定节假日与调休补班来自在线数据层
+                const holidayDays = ref({});
+                const holidayYear = ref(0);
+                const calResult = ref({ status: '', savedAt: 0 });
+                const calBusy = ref(false);
                 const CLOUD_OPERATION_PASSWORD = '168888';
 
                 // 公开网页使用 Publishable Key；数据库 RLS 策略控制访问。
@@ -985,6 +1081,8 @@
                         '--remarks-bg': theme.remarksBg, '--upload-bg': theme.uploadBg, '--glow': theme.glow
                     };
                     Object.entries(vars).forEach(([key, value]) => root.style.setProperty(key, value));
+                    const tagVars = theme.dark ? TAG_VARS_DARK : TAG_VARS_LIGHT;
+                    Object.entries(tagVars).forEach(([key, value]) => root.style.setProperty(key, value));
                     document.body.style.backgroundColor = theme.bg;
                     document.body.style.color = theme.text;
                 };
@@ -1308,6 +1406,94 @@
                     }
                 };
 
+                /* ============ 中文日历：农历 / 节气 / 法定节假日 ============ */
+
+                // 日历模块缺失时页面仍能正常生成排班表，只是不显示农历与假期信息
+                const CAL = window.ChineseCalendar || null;
+                const CAL_STATUS = (CAL && CAL.STATUS_TEXT) || {
+                    loading: '正在获取节假日数据…',
+                    network: '节假日数据已更新',
+                    cache: '节假日数据已更新（本机缓存）',
+                    stale: '在线获取失败，使用本机缓存',
+                    failed: '节假日数据暂不可用；农历与节气仍可计算'
+                };
+
+                // 把某一天组装成日历单元格所需的全部信息
+                const buildDayCell = (dayjsDate) => {
+                    const dateStr = dayjsDate.format('YYYY-MM-DD');
+                    const local = CAL
+                        ? CAL.getDayInfo(dayjsDate.toDate())
+                        : { lunar: '', solarTerm: '', festival: '' };
+                    const holiday = CAL ? CAL.lookupHoliday(holidayDays.value, dateStr) : null;
+                    const offDayName = holiday && holiday.isOffDay ? holiday.name : '';
+                    const isWorkday = Boolean(holiday && !holiday.isOffDay);
+                    return {
+                        date: dayjsDate.date(),
+                        dateStr,
+                        lunar: local.lunar,
+                        solarTerm: local.solarTerm,
+                        festival: local.festival,
+                        offDayName,
+                        isWorkday,
+                        workdayTitle: isWorkday ? `${holiday.name || '法定节假日'} 调休补班` : '',
+                        // 放假名与传统节日不同时（如国庆撞中秋），在农历行补一个，信息不丢
+                        secondaryFestival: offDayName && local.festival && local.festival !== offDayName ? local.festival : '',
+                        scheduleInfo: schedule.value[dateStr] || {}
+                    };
+                };
+
+                const calStatusText = computed(() => {
+                    if (calBusy.value) return CAL_STATUS.loading;
+                    const text = CAL_STATUS[calResult.value.status];
+                    if (!text) return '';
+                    if (calResult.value.status === 'network' || calResult.value.status === 'cache') {
+                        return `${holidayYear.value}年${text}`;
+                    }
+                    return text;
+                });
+                const calStatusKind = computed(() => {
+                    const status = calResult.value.status;
+                    if (status === 'network' || status === 'cache') return 'ok';
+                    if (status === 'stale') return 'warn';
+                    if (status === 'failed') return 'error';
+                    return '';
+                });
+
+                const pendingHolidayYears = new Set();
+                const loadHolidayYear = async (year, options) => {
+                    if (!CAL) {
+                        calResult.value = { status: 'failed', savedAt: 0 };
+                        return;
+                    }
+                    const y = Number(year);
+                    if (!Number.isInteger(y) || pendingHolidayYears.has(y)) return;
+                    pendingHolidayYears.add(y);
+                    calBusy.value = true;
+                    try {
+                        const result = await CAL.loadYear(y, options);
+                        // 快速切换年份时只接受与当前选中年份一致的结果，避免串数据
+                        if (Number(selectedYear.value) === y) {
+                            holidayDays.value = result.days;
+                            holidayYear.value = y;
+                            calResult.value = { status: result.status, savedAt: result.savedAt };
+                        }
+                        if (result.error) {
+                            console.warn(`节假日数据（${y}年）不可用：`, result.error.message || result.error);
+                        }
+                    } catch (error) {
+                        if (Number(selectedYear.value) === y) {
+                            holidayDays.value = {};
+                            holidayYear.value = y;
+                            calResult.value = { status: 'failed', savedAt: 0 };
+                        }
+                        console.warn('节假日数据加载异常：', error);
+                    } finally {
+                        pendingHolidayYears.delete(y);
+                        if (!pendingHolidayYears.size) calBusy.value = false;
+                    }
+                };
+                const refreshHolidayData = () => loadHolidayYear(selectedYear.value, { force: true });
+
                 const generateCalendarData = () => {
                     const year = selectedYear.value;
                     const month = selectedMonth.value;
@@ -1359,12 +1545,7 @@
                             }
                         }
 
-                        currentWeek.push({
-                            date: day,
-                            scheduleInfo: scheduleData || {},
-                            //lunar: LunarCalendar.getLunarDate(date.toDate()),
-                            holiday: LunarCalendar.getHoliday(dateStr)
-                        });
+                        currentWeek.push(buildDayCell(date));
 
                         if (currentWeek.length === 7) {
                             weeks.push(currentWeek);
@@ -1609,6 +1790,8 @@
                     } catch (_) {}
                     applyTheme(currentTheme.value);
                     ReplaceRules.loadRules();
+                    // 节假日数据不阻塞首屏：先渲染农历与节气，联网数据到达后自动补上
+                    loadHolidayYear(selectedYear.value);
                     await loadCloudRules();
                     const savedName = localStorage.getItem('scheduleName');
                     if (savedName) {
@@ -1629,6 +1812,10 @@
                     localStorage.setItem('scheduleCustomColors', JSON.stringify(newValue));
                     if (schemeOverride.value === 'custom') applyTheme(currentTheme.value);
                 }, { deep: true });
+                watch(selectedYear, (newYear) => {
+                    // 切换年份需要重新取该年度的放假与补班数据
+                    loadHolidayYear(newYear);
+                });
                 watch(selectedMonth, () => {
                     // 主题现在由用户明确选择，不再随月份自动改变。
                 });
@@ -1675,6 +1862,10 @@
                     onDragOver,
                     generateSchedule,
                     generateCalendarData,
+                    calStatusText,
+                    calStatusKind,
+                    calBusy,
+                    refreshHolidayData,
                     exportImage,
                     exportImage169,
                     exportImageOriginal,
