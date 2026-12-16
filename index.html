@@ -308,22 +308,93 @@
         .rules-dialog-header { padding: 20px 20px 10px; }
         .rules-dialog-header h3 { margin: 0 0 6px; font-size: 18px; }
         .rules-dialog-header p { margin: 0; color: var(--text-3); font-size: 12px; line-height: 1.55; }
-        .rules-editor {
-            width: calc(100% - 40px); min-height: 300px; max-height: 48vh;
-            margin: 10px 20px; padding: 12px;
-            border: 1px solid var(--line); border-radius: 12px;
-            background: var(--upload-bg); color: var(--text);
-            font: 13px/1.75 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
-            resize: vertical; white-space: pre; overflow: auto;
+        /* 排班规则：一行一条，左原始班次 → 右显示内容 */
+        .rules-row-head,
+        .rules-row {
+            display: grid;
+            grid-template-columns: minmax(0, 1fr) 16px minmax(0, 1.7fr) 28px;
+            align-items: center;
+            gap: 8px;
         }
+        .rules-row-head {
+            padding: 0 20px 5px;
+            color: var(--text-3);
+            font-size: 11px;
+            letter-spacing: .5px;
+        }
+        .rules-rows {
+            margin: 0 20px;
+            padding: 8px 10px;
+            max-height: 46vh;
+            overflow: auto;
+            border: 1px solid var(--line);
+            border-radius: 12px;
+            background: var(--upload-bg);
+        }
+        .rules-row { padding: 5px 0; }
+        .rules-row + .rules-row { border-top: 1px dashed var(--line-soft); }
+        .rules-row input {
+            width: 100%;
+            min-height: 38px;
+            padding: 7px 10px;
+            font-size: 13px;
+            border-radius: 9px;
+            background: var(--card);
+        }
+        .rules-arrow { color: var(--text-3); font-size: 13px; text-align: center; }
+        .rules-remove {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            width: 26px; height: 26px;
+            padding: 0;
+            border: 1px solid var(--line);
+            border-radius: 8px;
+            background: var(--card);
+            color: var(--text-3);
+            font-size: 16px;
+            line-height: 1;
+            cursor: pointer;
+            transition: color .2s, border-color .2s, background .2s;
+        }
+        .rules-remove:hover { color: #D93036; border-color: #F3C4C6; background: #FFF5F5; }
+        .rules-remove:disabled { opacity: .45; cursor: not-allowed; }
+        .rules-empty { margin: 10px 0; text-align: center; color: var(--text-3); font-size: 12px; }
+        .rules-toolbar {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 10px;
+            margin: 10px 20px 0;
+        }
+        .rules-add { padding: 6px 14px; min-height: 34px; font-size: 13px; }
+        .rules-toolbar .rules-add { width: fit-content; flex: 0 0 auto; }
+        .rules-count { color: var(--text-3); font-size: 12px; white-space: nowrap; }
         .rules-dialog-footer { padding: 8px 20px 18px; }
         .rules-dialog-actions { display: flex; gap: 10px; }
         .rules-dialog-actions .btn { flex: 1; }
         .rules-status { min-height: 20px; margin: 0 0 8px; color: var(--text-2); font-size: 12px; }
-        .rules-help { padding: 0 20px; color: var(--text-3); font-size: 12px; line-height: 1.55; }
+        .rules-warn {
+            margin: 0 20px 10px;
+            padding: 8px 10px;
+            border-radius: 8px;
+            border: 1px solid #F0C36D;
+            background: #FFF8E6;
+            color: #7A5200;
+            font-size: 12px;
+            line-height: 1.55;
+        }
+        html[data-theme="dark"] .rules-warn { border-color: #6B5220; background: #2A2313; color: #F0C98A; }
         @media (max-width: 600px) {
             .rules-dialog { max-height: 90vh; }
-            .rules-editor { min-height: 42vh; max-height: 52vh; font-size: 12px; }
+            .rules-row-head { padding: 0 14px 5px; }
+            .rules-rows { margin: 0 14px; padding: 6px 8px; max-height: 50vh; }
+            .rules-row { gap: 6px; }
+            .rules-row input { min-height: 42px; font-size: 15px; }
+            .rules-remove { width: 24px; height: 24px; }
+            .rules-toolbar { margin: 8px 14px 0; }
+            .rules-toolbar .rules-add { width: auto; flex: 0 0 auto; padding: 6px 12px; }
+            .rules-dialog-footer { padding: 8px 14px 16px; }
             .rules-dialog-actions { flex-direction: column; }
             .rules-dialog-actions .btn { width: 100%; }
         }
@@ -1029,15 +1100,34 @@
             <section class="rules-dialog" role="dialog" aria-modal="true" aria-label="排班规则管理">
                 <div class="rules-dialog-header">
                     <h3>排班规则管理</h3>
-                    <p>每行一条规则，格式为：原始班次 =&gt; 替换后的显示内容。修改保存后会同步到云端，所有访问者后续导入 Excel 时使用新规则。</p>
+                    <p>左边填 Excel 里的原始班次，右边填日历上显示的内容；保存后全站生效。</p>
                 </div>
-                <div class="rules-help">示例：早 =&gt; 早 7:00~15:00　｜　休 =&gt; 休息</div>
-                <textarea class="rules-editor" v-model="rulesDraftText" spellcheck="false" aria-label="排班规则内容"></textarea>
+                <p v-if="rulesCloudOk === false" class="rules-warn">云端规则表（schedule_rules）未授权读写：当前修改只保存在本机浏览器，换设备不同步。到 Supabase 执行授权 SQL 后即可全站生效。</p>
+                <div class="rules-row-head" aria-hidden="true">
+                    <span>原始班次</span>
+                    <span></span>
+                    <span>显示内容</span>
+                    <span></span>
+                </div>
+                <div class="rules-rows">
+                    <div class="rules-row" v-for="(row, index) in rulesRows" :key="row.uid">
+                        <input v-model="row.key" placeholder="早" spellcheck="false" :aria-label="`第 ${index + 1} 行原始班次`">
+                        <span class="rules-arrow" aria-hidden="true">→</span>
+                        <input v-model="row.value" placeholder="早 7:00~15:00" spellcheck="false" :aria-label="`第 ${index + 1} 行显示内容`">
+                        <button type="button" class="rules-remove" @click="removeRuleRow(index)"
+                                :disabled="rulesBusy" :aria-label="`删除第 ${index + 1} 行`">×</button>
+                    </div>
+                    <p v-if="!rulesRows.length" class="rules-empty">还没有规则，点「添加一行」开始。</p>
+                </div>
+                <div class="rules-toolbar">
+                    <button type="button" class="btn ghost rules-add" @click="addRuleRow" :disabled="rulesBusy">＋ 添加一行</button>
+                    <span class="rules-count">共 {{ validRuleCount }} 条</span>
+                </div>
                 <div class="rules-dialog-footer">
                     <p class="rules-status">{{ rulesStatus }}</p>
                     <div class="rules-dialog-actions">
                         <button type="button" class="btn ghost" @click="closeRulesEditor" :disabled="rulesBusy">取消</button>
-                        <button type="button" class="btn" @click="saveCloudRules" :disabled="rulesBusy">{{ rulesBusy ? '正在保存…' : '校验并保存到云端' }}</button>
+                        <button type="button" class="btn" @click="saveCloudRules" :disabled="rulesBusy">{{ rulesBusy ? '正在保存…' : (rulesCloudOk === false ? '校验并保存到本机' : '校验并保存到云端') }}</button>
                     </div>
                 </div>
             </section>
@@ -1098,9 +1188,13 @@
                 const passwordError = ref('');
                 const passwordAction = ref('');
                 const rulesEditorOpen = ref(false);
-                const rulesDraftText = ref('');
+                const rulesRows = ref([]);
+                let rulesRowSeq = 0;
+                const makeRuleRow = (key = '', value = '') => ({ uid: (rulesRowSeq += 1), key, value });
                 const rulesStatus = ref('规则尚未修改。');
                 const rulesBusy = ref(false);
+                // null=未探测 / true=云端可读写 / false=云端未授权（退化为本机保存）
+                const rulesCloudOk = ref(null);
                 // 日历数据：农历/节气本地计算，法定节假日与调休补班来自在线数据层
                 const holidayDays = ref({});
                 const holidayYear = ref(0);
@@ -1209,7 +1303,11 @@
                             const oldContent = next[dateStr].content;
                             next[dateStr] = {
                                 ...next[dateStr],
-                                content: `${next[dateStr].content} | ${info.content}`
+                                content: `${next[dateStr].content} | ${info.content}`,
+                                // 同步累加原始班次代码，保证多文件合并后仍能按规则实时换算
+                                code: next[dateStr].code && info.code
+                                    ? `${next[dateStr].code} | ${info.code}`
+                                    : (next[dateStr].code || info.code || '')
                             };
                             mergedDates.push({
                                 date: dateStr,
@@ -1297,6 +1395,8 @@
                     cloudStatus.value = '正在保存到云端…';
                     try {
                         ensureCloudClient();
+                        // 写云端前先用当前规则统一内容写法，避免别人看到的还是旧班次名
+                        normalizeScheduleContent();
                         const payload = {
                             id: CLOUD_ROW_ID,
                             schedule_name: `${selectedYear.value}年${selectedMonth.value}月排班表`,
@@ -1353,13 +1453,43 @@
                 const deleteCloudSchedule = () => openPasswordDialog('delete');
                 const openRulesManager = () => openPasswordDialog('rules');
 
-                const rulesToEditorText = (rules) => Object.entries(rules || {})
-                    .map(([key, value]) => `${key} => ${value}`)
-                    .join('\\n');
+                // 规则排序：工/休/备1/备/帮 置顶，中文班次按习惯顺序紧随，最后是数字/字母班次
+                const RULE_TOP_ORDER = ['工', '休', '备1', '备', '帮'];
+                const RULE_CN_ORDER = ['十四', '夜', '晚', '早', '中', '四', '五', '二', '三', '九', '十', '西'];
+                const ruleRank = (key) => {
+                    const top = RULE_TOP_ORDER.indexOf(key);
+                    if (top >= 0) return top;
+                    const cn = RULE_CN_ORDER.indexOf(key);
+                    if (cn >= 0) return 10 + cn;
+                    return /^[\u4e00-\u9fa5]/.test(key) ? 100 : 200;
+                };
+                // 同组内：数字按数值、其他按拼音；rank 相同时保持原始先后
+                const compareRules = (a, b) => {
+                    const diff = ruleRank(a[0]) - ruleRank(b[0]);
+                    if (diff !== 0) return diff;
+                    if (ruleRank(a[0]) < 100) return 0;
+                    const na = /^\d+$/.test(a[0]);
+                    const nb = /^\d+$/.test(b[0]);
+                    if (na && nb) return Number(a[0]) - Number(b[0]);
+                    if (na !== nb) return na ? 1 : -1;
+                    return String(a[0]).localeCompare(String(b[0]), 'zh-Hans-CN');
+                };
+
+                const rulesToRows = (rules) => Object.entries(rules || {})
+                    .sort(compareRules)
+                    .map(([key, value]) => makeRuleRow(key, value));
+
+                const validRuleCount = computed(() => rulesRows.value.filter(row => String(row.key || '').trim()).length);
 
                 const openRulesEditor = () => {
-                    rulesDraftText.value = rulesToEditorText(ReplaceRules.rules);
-                    rulesStatus.value = `当前共 ${Object.keys(ReplaceRules.rules || {}).length} 条规则。`;
+                    // 规则源为空时回退到内置默认 26 条，避免打开是空白页
+                    const source = ReplaceRules.rules && Object.keys(ReplaceRules.rules).length
+                        ? ReplaceRules.rules
+                        : ReplaceRules.getDefaults();
+                    const rows = rulesToRows(source);
+                    rulesRows.value = rows.length ? rows : [makeRuleRow()];
+                    const target = rulesCloudOk.value === false ? '校验并保存到本机' : '校验并保存到云端';
+                    rulesStatus.value = `当前共 ${rows.length} 条规则，修改后点“${target}”。`;
                     rulesEditorOpen.value = true;
                 };
 
@@ -1368,25 +1498,34 @@
                     rulesEditorOpen.value = false;
                 };
 
-                const parseAndValidateRules = (rawText) => {
+                const addRuleRow = () => {
+                    rulesRows.value.push(makeRuleRow());
+                };
+
+                const removeRuleRow = (index) => {
+                    rulesRows.value.splice(index, 1);
+                };
+
+                // 逐行校验：整行留空视为忽略，只填空一半会明确指出第几行缺什么
+                const parseRuleRows = () => {
                     const parsed = {};
-                    const rows = String(rawText || '').split(/\\r?\\n/);
-                    for (let i = 0; i < rows.length; i++) {
-                        const row = rows[i].trim();
-                        if (!row) continue;
-                        const separatorIndex = row.indexOf('=>');
-                        if (separatorIndex < 0) throw new Error(`第 ${i + 1} 行缺少“=>”分隔符。`);
-                        const key = row.slice(0, separatorIndex).trim();
-                        const value = row.slice(separatorIndex + 2).trim();
-                        if (!key || !value) throw new Error(`第 ${i + 1} 行的原始班次或替换内容不能为空。`);
-                        if (/\\s/.test(key)) throw new Error(`第 ${i + 1} 行的原始班次不能包含空格或换行。`);
-                        if (key.length > 20) throw new Error(`第 ${i + 1} 行的原始班次过长（最多20个字符）。`);
-                        if (value.length > 100) throw new Error(`第 ${i + 1} 行的替换内容过长（最多100个字符）。`);
-                        if (Object.prototype.hasOwnProperty.call(parsed, key)) throw new Error(`第 ${i + 1} 行的原始班次“${key}”重复。`);
+                    let filled = 0;
+                    rulesRows.value.forEach((row, index) => {
+                        const key = String(row.key || '').trim();
+                        const value = String(row.value || '').trim();
+                        if (!key && !value) return;
+                        const line = `第 ${index + 1} 行`;
+                        if (!key) throw new Error(`${line}的「原始班次」不能为空。`);
+                        if (!value) throw new Error(`${line}的「显示内容」不能为空。`);
+                        if (/\s/.test(key)) throw new Error(`${line}的「原始班次」不能包含空格（Excel 里它是一个整词）。`);
+                        if (key.length > 20) throw new Error(`${line}的「原始班次」过长（最多 20 个字符）。`);
+                        if (value.length > 100) throw new Error(`${line}的「显示内容」过长（最多 100 个字符）。`);
+                        if (Object.prototype.hasOwnProperty.call(parsed, key)) throw new Error(`${line}的「原始班次」与前面重复：${key}`);
                         parsed[key] = value;
-                    }
-                    if (!Object.keys(parsed).length) throw new Error('至少需要填写一条有效规则。');
-                    if (Object.keys(parsed).length > 200) throw new Error('规则最多支持200条。');
+                        filled += 1;
+                    });
+                    if (!filled) throw new Error('至少需要填写一条有效规则。');
+                    if (filled > 200) throw new Error('规则最多支持 200 条。');
                     return parsed;
                 };
 
@@ -1396,25 +1535,68 @@
                         const { data, error } = await supabase.from('schedule_rules')
                             .select('rules, updated_at').eq('id', 1).maybeSingle();
                         if (error) throw error;
-                        if (data && data.rules && typeof data.rules === 'object' && !Array.isArray(data.rules)) {
-                            ReplaceRules.rules = data.rules;
+                        rulesCloudOk.value = true;
+                        // 云端必须是「非空」的对象才覆盖默认规则，避免空表把内置规则清空
+                        const cloudRules = data && data.rules;
+                        const usable = cloudRules && typeof cloudRules === 'object' && !Array.isArray(cloudRules) &&
+                            Object.keys(cloudRules).length > 0 &&
+                            Object.values(cloudRules).every(v => typeof v === 'string' && v.trim());
+                        if (usable) {
+                            ReplaceRules.rules = cloudRules;
                             ReplaceRules.saveRules();
                             console.info('已加载云端排班规则，更新时间：', data.updated_at);
+                        } else if (cloudRules) {
+                            console.warn('云端排班规则为空或格式不正确，继续使用内置/本地规则。');
                         }
                     } catch (error) {
+                        rulesCloudOk.value = false;
                         console.warn('云端排班规则读取失败，暂时使用内置/本地规则：', error);
                     }
+                };
+
+                // 保存新规则后，把当前表格里「按旧规则生成」的内容就地换算成新写法
+                // 老数据没有 code 字段，只能用旧规则的值反查它对应的班次代码
+                const remapScheduleContent = (previousRules, nextRules) => {
+                    const reverse = new Map();
+                    Object.entries(previousRules || {}).forEach(([key, value]) => {
+                        if (typeof value === 'string' && value && !reverse.has(value)) reverse.set(value, key);
+                    });
+                    if (!reverse.size || !Object.keys(nextRules || {}).length) return 0;
+                    const next = {};
+                    let changed = 0;
+                    Object.entries(schedule.value || {}).forEach(([dateStr, entry]) => {
+                        if (!entry || typeof entry.content !== 'string' || !entry.content) {
+                            next[dateStr] = entry;
+                            return;
+                        }
+                        const parts = entry.content.split('|').map(part => part.trim());
+                        let touched = false;
+                        const mapped = parts.map(part => {
+                            const key = reverse.get(part);
+                            if (!key) return part;
+                            const value = nextRules[key];
+                            if (typeof value !== 'string' || !value || value === part) return part;
+                            touched = true;
+                            return value;
+                        });
+                        if (touched) changed += 1;
+                        next[dateStr] = touched ? { ...entry, content: mapped.join(' | ') } : entry;
+                    });
+                    if (changed) schedule.value = next;
+                    return changed;
                 };
 
                 const saveCloudRules = async () => {
                     let parsedRules;
                     try {
-                        parsedRules = parseAndValidateRules(rulesDraftText.value);
-                        rulesStatus.value = `格式校验通过，共 ${Object.keys(parsedRules).length} 条规则，正在保存…`;
+                        parsedRules = parseRuleRows();
+                        rulesStatus.value = `校验通过，共 ${Object.keys(parsedRules).length} 条规则，正在保存…`;
                     } catch (error) {
                         rulesStatus.value = `校验失败：${error.message}`;
                         return;
                     }
+                    // 旧规则用于把当前表格里已生成的文本换算成新写法
+                    const previousRules = { ...(ReplaceRules.rules || {}) };
                     if (!confirm(`确认将这 ${Object.keys(parsedRules).length} 条排班规则保存到云端？保存后所有访问者后续导入 Excel 时都会使用新规则。`)) return;
                     rulesBusy.value = true;
                     try {
@@ -1424,14 +1606,32 @@
                         if (error) throw error;
                         ReplaceRules.rules = parsedRules;
                         ReplaceRules.saveRules();
-                        rulesDraftText.value = rulesToEditorText(parsedRules);
-                        rulesStatus.value = `保存成功：${Object.keys(parsedRules).length} 条规则已同步到云端。`;
-                        alert('排班规则已保存到云端。其他访问者刷新网页后会自动使用新规则。');
+                        rulesRows.value = rulesToRows(parsedRules);
+                        const remapped = remapScheduleContent(previousRules, parsedRules);
+                        rulesStatus.value = `保存成功：${Object.keys(parsedRules).length} 条规则已同步到云端。`
+                            + (remapped ? `当前表格已按新规则更新 ${remapped} 天。` : '');
+                        alert(remapped
+                            ? `排班规则已保存到云端，当前表格已按新规则更新 ${remapped} 天。如需云端排班表也是新写法，请再点一次「保存/覆盖云端排班」。`
+                            : '排班规则已保存到云端。其他访问者刷新网页后会自动使用新规则。');
                         rulesEditorOpen.value = false;
                     } catch (error) {
                         console.error('排班规则保存失败：', error);
+                        const msg = String((error && (error.message || error)) || '');
+                        const denied = (error && error.code === '42501') || /permission denied|row-level security|not authoriz|JWT/i.test(msg);
+                        if (denied) {
+                            // 云端表未授权时退化为本机保存，保证规则编辑不阻塞
+                            rulesCloudOk.value = false;
+                            ReplaceRules.rules = parsedRules;
+                            ReplaceRules.saveRules();
+                            rulesRows.value = rulesToRows(parsedRules);
+                            const remappedLocal = remapScheduleContent(previousRules, parsedRules);
+                            rulesStatus.value = `云端未授权，已保存到本机：${Object.keys(parsedRules).length} 条（仅当前浏览器生效）。`
+                                + (remappedLocal ? `当前表格已更新 ${remappedLocal} 天。` : '');
+                            alert('云端规则表（schedule_rules）没有读写权限，已先把规则保存到本机浏览器。若要让所有设备同步，需要在 Supabase 里给这张表授权。');
+                            return;
+                        }
                         rulesStatus.value = `保存失败：${error.message || error}`;
-                        alert(`排班规则保存失败：${error.message || error}。请检查 Supabase 是否已创建 schedule_rules 表及其访问策略。`);
+                        alert(`排班规则保存失败：${error.message || error}`);
                     } finally {
                         rulesBusy.value = false;
                     }
@@ -1499,6 +1699,66 @@
                     failed: '节假日数据暂不可用；农历与节气仍可计算'
                 };
 
+                // 老数据没有 code：用规则 key 当前缀反推它属于哪个班次，再套用当前规则
+                const matchesRuleKey = (part, rules) => {
+                    const keys = Object.keys(rules).sort((a, b) => b.length - a.length);
+                    for (let i = 0; i < keys.length; i += 1) {
+                        const key = keys[i];
+                        if (!key || typeof rules[key] !== 'string' || !rules[key]) continue;
+                        if (part === key) return key;
+                        if (part.indexOf(key) === 0 && /[\s\-~:：/（(]/.test(part.charAt(key.length))) return key;
+                    }
+                    return '';
+                };
+
+                const applyRulesToText = (text, rules) => {
+                    if (typeof text !== 'string' || !text.trim()) return text;
+                    if (!rules || !Object.keys(rules).length) return text;
+                    return text.split('|').map(raw => {
+                        const part = raw.trim();
+                        if (!part) return part;
+                        const key = matchesRuleKey(part, rules);
+                        const value = key ? rules[key] : '';
+                        return (typeof value === 'string' && value) ? value : part;
+                    }).join(' | ');
+                };
+
+                // 取某天的排班：优先按原始班次代码换算，老数据退化为前缀识别，改完规则立刻生效
+                const resolveScheduleEntry = (dateStr) => {
+                    const entry = schedule.value[dateStr];
+                    if (!entry) return {};
+                    const rules = (typeof ReplaceRules !== 'undefined' && ReplaceRules && ReplaceRules.rules) || {};
+                    const code = entry.code;
+                    if (typeof code === 'string' && code) {
+                        const parts = code.split('|').map(part => part.trim());
+                        const allMatched = parts.every(part => typeof rules[part] === 'string' && rules[part]);
+                        if (allMatched) return { ...entry, content: parts.map(part => rules[part]).join(' | ') };
+                        return entry;
+                    }
+                    if (typeof entry.content !== 'string' || !entry.content) return entry;
+                    const mapped = applyRulesToText(entry.content, rules);
+                    return mapped === entry.content ? entry : { ...entry, content: mapped };
+                };
+
+                // 写回云端前，把表格内容统一换成当前规则下的写法，保证别人看到的一致
+                const normalizeScheduleContent = () => {
+                    const rules = (typeof ReplaceRules !== 'undefined' && ReplaceRules && ReplaceRules.rules) || {};
+                    if (!rules || !Object.keys(rules).length) return 0;
+                    const next = {};
+                    let changed = 0;
+                    Object.entries(schedule.value || {}).forEach(([dateStr, entry]) => {
+                        if (!entry || typeof entry.content !== 'string' || !entry.content) {
+                            next[dateStr] = entry;
+                            return;
+                        }
+                        const mapped = applyRulesToText(entry.content, rules);
+                        if (mapped !== entry.content) changed += 1;
+                        next[dateStr] = mapped === entry.content ? entry : { ...entry, content: mapped };
+                    });
+                    if (changed) schedule.value = next;
+                    return changed;
+                };
+
                 // 把某一天组装成日历单元格所需的全部信息
                 const buildDayCell = (dayjsDate) => {
                     const dateStr = dayjsDate.format('YYYY-MM-DD');
@@ -1520,7 +1780,7 @@
                         workdayTitle: isWorkday ? `${holiday.name || '法定节假日'} 调休补班` : '',
                         // 放假名与传统节日不同时（如国庆撞中秋），在农历行补一个，信息不丢
                         secondaryFestival: offDayName && local.festival && local.festival !== offDayName ? local.festival : '',
-                        scheduleInfo: schedule.value[dateStr] || {}
+                        scheduleInfo: resolveScheduleEntry(dateStr)
                     };
                 };
 
@@ -1696,7 +1956,7 @@
                     const weekday = ['周日', '周一', '周二', '周三', '周四', '周五', '周六'][date.day()];
                     const local = CAL ? CAL.getDayInfo(date.toDate()) : null;
                     const holiday = CAL ? CAL.lookupHoliday(holidayDays.value, key) : null;
-                    const content = (schedule.value[key] || {}).content || '';
+                    const content = resolveScheduleEntry(key).content || '';
                     const lines = formatScheduleLines(content).map(line => (line.time ? `${line.shift} ${line.time}` : line.shift));
 
                     let holidayText = '';
@@ -1964,9 +2224,13 @@
                     verifyCloudPassword,
                     cancelPasswordDialog,
                     rulesEditorOpen,
-                    rulesDraftText,
+                    rulesRows,
+                    validRuleCount,
+                    addRuleRow,
+                    removeRuleRow,
                     rulesStatus,
                     rulesBusy,
+                    rulesCloudOk,
                     openRulesManager,
                     closeRulesEditor,
                     saveCloudRules,

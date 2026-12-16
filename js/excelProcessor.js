@@ -173,6 +173,7 @@ const ExcelProcessor = {
                     continue;
                 }
 
+                const rawContent = content;
                 content = ReplaceRules.applyRules(content);
 
                 const parsedDate = ExcelProcessor.parseDate(rawDate, year, month);
@@ -195,10 +196,13 @@ const ExcelProcessor = {
 
                 if (entry) {
                     entry.content = `${entry.content} | ${content}`;
+                    // code 保存未替换的原始班次，供修改规则后实时换算
+                    entry.code = entry.code ? `${entry.code} | ${rawContent}` : rawContent;
                 } else {
                     scheduleData[dateStr] = {
                         weekday,
                         content,
+                        code: rawContent,
                         lunar,
                         holiday
                     };
