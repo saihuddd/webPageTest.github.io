@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-    <title>排班表生成器</title>
+    <title>掌上排班表</title>
     <!-- 核心库 -->
     <script src="https://unpkg.com/vue@3/dist/vue.global.js"></script>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
@@ -1101,7 +1101,7 @@
 </head>
 <body>
     <div id="app" class="container">
-        <h1>排班表生成器</h1>
+        <h1>掌上排班表</h1>
         <p class="subtitle">上传 Excel，一键生成可分享的排班图</p>
         
         <!-- 基本设置 -->
@@ -2677,7 +2677,7 @@
                     ctx.textAlign = 'center';
                     ctx.textBaseline = 'middle';
                     const stamp = dayjs().format('YYYY-MM-DD HH:mm');
-                    ctx.fillText(`生成于 ${stamp} · 排班表生成器`, canvas.width / 2, y + cardH + gap + footH / 2 + 2);
+                    ctx.fillText(`生成于 ${stamp} · 掌上排班表`, canvas.width / 2, y + cardH + gap + footH / 2 + 2);
 
                     return canvas;
                 };
