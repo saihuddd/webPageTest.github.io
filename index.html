@@ -93,7 +93,7 @@
         }
         .btn {
             background: var(--primary);
-            color: #fff;
+            color: var(--btn-text, #fff);
             padding: 9px 20px;
             border: none;
             border-radius: 10px;
@@ -717,6 +717,9 @@
             background-color: var(--card);
         }
         .schedule-table td:empty { background: var(--empty-cell); }
+        /* 周末列淡底 + 今天所在整行淡底（颜色由主题算出来） */
+        .schedule-table td.is-weekend { background-color: var(--weekend-bg, var(--card)); }
+        .schedule-table tr.is-today-row td { background-color: var(--today-row-bg, var(--card)); }
         .date { color: var(--text); }
         .schedule { color: var(--text-2); }
         .schedule-line { gap: 5px; }
@@ -732,13 +735,14 @@
             font-weight: 650;
             white-space: nowrap;
         }
-        .shift-morning { background: #E5F0FF; color: #2463B8; }
-        .shift-noon { background: #F0E9FF; color: #7650B5; }
-        .shift-evening { background: #FFF0E3; color: #B96527; }
-        .shift-night { background: #E8ECFF; color: #4C5EAE; }
-        .shift-rest { background: #E4F5EB; color: #287A50; }
-        .shift-standby { background: #EEF0F3; color: #626873; }
-        .shift-default { background: #F1F3F5; color: #505762; }
+        /* 班次标签配色由主题双主色派生（见 applyTheme），这里的值只是兜底 */
+        .shift-morning { background: var(--shift-morning-bg, #E5F0FF); color: var(--shift-morning-fg, #2463B8); }
+        .shift-noon { background: var(--shift-noon-bg, #F0E9FF); color: var(--shift-noon-fg, #7650B5); }
+        .shift-evening { background: var(--shift-evening-bg, #FFF0E3); color: var(--shift-evening-fg, #B96527); }
+        .shift-night { background: var(--shift-night-bg, #E8ECFF); color: var(--shift-night-fg, #4C5EAE); }
+        .shift-rest { background: var(--shift-rest-bg, #E4F5EB); color: var(--shift-rest-fg, #287A50); }
+        .shift-standby { background: var(--shift-standby-bg, #EEF0F3); color: var(--shift-standby-fg, #626873); }
+        .shift-default { background: var(--shift-default-bg, #F1F3F5); color: var(--shift-default-fg, #505762); }
         .schedule-time { color: #858B96; }
         .holiday-name {
             background: #FFF0F0;
@@ -1005,6 +1009,55 @@
         }
         .calendar-status .link-btn:disabled { opacity: .5; cursor: not-allowed; }
 
+        /* ===== 主题色卡：一颗圆点左浅右深，点一下换主题 ===== */
+        .theme-swatches {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            gap: 8px 10px;
+            margin: 14px 0 0;
+            padding: 10px 12px;
+            border: 1px solid var(--line);
+            border-radius: 14px;
+            background: var(--card);
+        }
+        .swatches-title {
+            color: var(--text-3);
+            font-size: 12px;
+            font-weight: 600;
+            margin-right: 2px;
+        }
+        .theme-swatch {
+            display: inline-flex;
+            align-items: center;
+            gap: 7px;
+            padding: 4px 10px 4px 5px;
+            border: 1px solid var(--line);
+            border-radius: 999px;
+            background: var(--bg);
+            color: var(--text-2);
+            font-family: var(--font);
+            font-size: 12px;
+            line-height: 1.4;
+            cursor: pointer;
+            transition: border-color .18s, background .18s, box-shadow .18s;
+        }
+        .theme-swatch:hover { border-color: var(--primary); color: var(--text); }
+        .theme-swatch.active {
+            border-color: var(--primary);
+            color: var(--text);
+            box-shadow: 0 0 0 2px color-mix(in srgb, var(--primary) 22%, transparent);
+        }
+        .swatch-dot {
+            width: 20px;
+            height: 20px;
+            border-radius: 50%;
+            border: 1px solid rgba(0, 0, 0, .08);
+            box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .35);
+        }
+        html[data-theme="dark"] .swatch-dot { border-color: rgba(255, 255, 255, .28); }
+        .swatch-name { white-space: nowrap; }
+
         /* 导出图片时同步放大标签，避免缩略后看不清 */
         .export-sheet .tag { font-size: 11px !important; padding: 1px 6px !important; }
         .export-sheet .schedule-table td.is-today { box-shadow: inset 0 0 0 3px var(--today-ring) !important; }
@@ -1018,6 +1071,9 @@
             .today-bar { margin-top: 12px; padding: 8px 10px; gap: 5px 6px; font-size: 11.5px; }
             .today-lunar { font-size: 10.5px; }
             .date-num { min-width: 19px; height: 19px; }
+            .theme-swatches { gap: 6px 8px; padding: 8px 10px; }
+            .theme-swatch { font-size: 11px; padding: 3px 8px 3px 4px; }
+            .swatch-dot { width: 18px; height: 18px; }
         }
 
         /* 手机上：左侧日期/排班独占一行固定不动，天气独占一行并在放不下时慢速滚动 */
@@ -1047,9 +1103,6 @@
             <select v-model="selectedMonth" aria-label="选择月份">
                 <option v-for="m in 12" :key="m" :value="m">{{m}}月</option>
             </select>
-            <select v-model="schemeOverride">
-                <option v-for="opt in schemeOptions" :key="opt.value" :value="opt.value">{{ opt.label }}</option>
-            </select>
             <button 
                 class="btn"
                 @click="generateSchedule"
@@ -1057,23 +1110,6 @@
             >
                 生成排班表
             </button>
-        </div>
-
-        <!-- 自定义主题颜色：仅在选择自定义时展开 -->
-        <div v-if="schemeOverride === 'custom'" class="theme-customizer">
-            <div class="theme-color-control">
-                <label for="theme-bg">页面背景</label>
-                <input id="theme-bg" type="color" v-model="customColors.bg">
-            </div>
-            <div class="theme-color-control">
-                <label for="theme-card">卡片背景</label>
-                <input id="theme-card" type="color" v-model="customColors.card">
-            </div>
-            <div class="theme-color-control">
-                <label for="theme-primary">主按钮颜色</label>
-                <input id="theme-primary" type="color" v-model="customColors.primary">
-            </div>
-            <button type="button" class="btn ghost theme-reset" @click="resetCustomColors">恢复默认</button>
         </div>
 
         <!-- 今天摘要：左侧日期/排班固定，右侧天气放不下时慢速滚动 -->
@@ -1112,9 +1148,10 @@
                     </tr>
                 </thead>
                 <tbody>
-                    <tr v-for="(week, weekIndex) in generateCalendarData()" :key="weekIndex">
+                    <tr v-for="(week, weekIndex) in generateCalendarData()" :key="weekIndex"
+                        :class="{ 'is-today-row': week.some(d => d && d.isToday) }">
                         <td v-for="(day, dayIndex) in week" :key="dayIndex"
-                            :class="{ 'is-today': day && day.isToday }"
+                            :class="{ 'is-today': day && day.isToday, 'is-weekend': day && dayIndex > 4 }"
                             :style="getCellStyle(day)"
                         >
                             <template v-if="day">
@@ -1158,6 +1195,42 @@
             <ul>
                 <li v-for="(item, index) in remarks" :key="index">{{ item }}</li>
             </ul>
+        </div>
+
+        <!-- 主题色卡：两个半圆拼一颗，代表一套双主色；放在云端暂存上方 -->
+        <div class="theme-swatches" role="group" aria-label="主题配色">
+            <span class="swatches-title">主题</span>
+            <button
+                v-for="opt in themeSwatches"
+                :key="opt.value"
+                type="button"
+                class="theme-swatch"
+                :class="{ active: schemeOverride === opt.value, 'is-custom': opt.value === 'custom' }"
+                :title="opt.label"
+                :aria-label="opt.label"
+                :aria-pressed="schemeOverride === opt.value"
+                @click="pickTheme(opt.value)"
+            >
+                <span class="swatch-dot" :style="opt.style"></span>
+                <span class="swatch-name">{{ opt.short }}</span>
+            </button>
+        </div>
+
+        <!-- 自定义主题颜色：仅在选择自定义时展开 -->
+        <div v-if="schemeOverride === 'custom'" class="theme-customizer">
+            <div class="theme-color-control">
+                <label for="theme-bg">页面背景</label>
+                <input id="theme-bg" type="color" v-model="customColors.bg">
+            </div>
+            <div class="theme-color-control">
+                <label for="theme-card">卡片背景</label>
+                <input id="theme-card" type="color" v-model="customColors.card">
+            </div>
+            <div class="theme-color-control">
+                <label for="theme-primary">主按钮颜色</label>
+                <input id="theme-primary" type="color" v-model="customColors.primary">
+            </div>
+            <button type="button" class="btn ghost theme-reset" @click="resetCustomColors">恢复默认</button>
         </div>
 
         <!-- 云端暂存：所有访问者均可读取、覆盖和删除当前最新排班 -->
@@ -1326,7 +1399,10 @@
             ios: { label: 'iOS 经典蓝白', bg: '#F5F5F7', card: '#FFFFFF', line: '#E5E7EB', lineSoft: '#EEF0F3', text: '#1D1D1F', text2: '#51545A', text3: '#86868B', primary: '#007AFF', primaryDark: '#0066D6', tableHead: '#F1F4F9', emptyCell: '#FAFBFD', remarksBg: '#F1F4F9', uploadBg: '#F8FAFD', glow: '#E9F0FF' },
             mint: { label: '薄荷清新', bg: '#EFF7F3', card: '#FFFFFF', line: '#DDEBE3', lineSoft: '#EAF2ED', text: '#20352B', text2: '#526B5D', text3: '#82958A', primary: '#29966A', primaryDark: '#207B56', tableHead: '#EAF4EE', emptyCell: '#F7FBF8', remarksBg: '#EDF6F0', uploadBg: '#F7FBF8', glow: '#DDF1E5' },
             cream: { label: '暖阳奶油', bg: '#F8F4ED', card: '#FFFEFB', line: '#EAE1D4', lineSoft: '#F1EADF', text: '#352D25', text2: '#746657', text3: '#A29586', primary: '#C58A4B', primaryDark: '#A97138', tableHead: '#F5EEE3', emptyCell: '#FCFAF6', remarksBg: '#F6F0E7', uploadBg: '#FCFAF6', glow: '#F4E8D6' },
-            morandi: { label: '莫兰迪灰蓝', bg: '#EEF1F5', card: '#FBFCFE', line: '#DCE2EA', lineSoft: '#E9EDF2', text: '#283342', text2: '#5D6B7D', text3: '#8C98A8', primary: '#647FAD', primaryDark: '#506B98', tableHead: '#E8EDF4', emptyCell: '#F7F9FC', remarksBg: '#E9EEF5', uploadBg: '#F7F9FC', glow: '#DFE7F2' },
+            peach: { label: '蜜桃雾蓝', pair: ['#F3D8C3', '#6090B8'], bg: '#FBF3EC', card: '#FFFFFF', line: '#ECDCCF', lineSoft: '#F3E7DC', text: '#2A2F36', text2: '#5A6472', text3: '#8C95A2', primary: '#6090B8', primaryDark: '#4C7BA3', tableHead: '#F1E7DE', emptyCell: '#FDF8F4', remarksBg: '#F4EAE1', uploadBg: '#FBF5EF', glow: '#E7EEF6' },
+            oat: { label: '燕麦摩卡', pair: ['#DBC6B4', '#664B3A'], bg: '#F5EFE9', card: '#FFFCF9', line: '#E3D6CA', lineSoft: '#EEE5DC', text: '#33251C', text2: '#6B574A', text3: '#9A8879', primary: '#664B3A', primaryDark: '#52392B', tableHead: '#EDE3D9', emptyCell: '#FBF7F2', remarksBg: '#EFE6DC', uploadBg: '#FBF7F2', glow: '#EFE3D6' },
+            rose: { label: '墨夜蔷薇', dark: true, pair: ['#313342', '#DEB4B2'], bg: '#1E2029', card: '#2A2D3A', line: '#3B3F4F', lineSoft: '#343847', text: '#F3EFF0', text2: '#C9C3C9', text3: '#97919C', primary: '#DEB4B2', primaryDark: '#CBA09E', btnText: '#2A2230', tableHead: '#32353F', emptyCell: '#272A33', remarksBg: '#313440', uploadBg: '#272A33', glow: '#3A3244' },
+            wine: { label: '酒红亚麻', pair: ['#540D15', '#E0D4C6'], bg: '#F6F0E9', card: '#FFFDFA', line: '#E4D8CB', lineSoft: '#EFE7DD', text: '#2C1A1C', text2: '#5F4A4C', text3: '#94807F', primary: '#540D15', primaryDark: '#3E0810', tableHead: '#F0E6DC', emptyCell: '#FBF6F1', remarksBg: '#F1E8DE', uploadBg: '#FBF6F1', glow: '#EFDFDD' },
             dark: { label: '深色夜间', dark: true, bg: '#17191E', card: '#22262E', line: '#363C47', lineSoft: '#303640', text: '#F2F4F7', text2: '#C1C8D2', text3: '#929BA8', primary: '#4C9AFF', primaryDark: '#287FE8', tableHead: '#2B303A', emptyCell: '#20242B', remarksBg: '#2A3039', uploadBg: '#20252D', glow: '#29364A' }
         };
         const DEFAULT_CUSTOM_COLORS = { bg: '#F5F5F7', card: '#FFFFFF', primary: '#007AFF' };
@@ -1352,7 +1428,9 @@
                 const schedule = ref({});
                 const remarks = ref([]);
                 const loading = ref(false);
-                const schemeOverride = ref(localStorage.getItem('scheduleTheme') || 'ios');
+                // 已下线的主题（如旧的「莫兰迪灰蓝」）存进 localStorage 时回退到默认主题
+                const savedThemeKey = localStorage.getItem('scheduleTheme') || 'ios';
+                const schemeOverride = ref(THEME_PRESETS[savedThemeKey] || savedThemeKey === 'custom' ? savedThemeKey : 'ios');
                 const customColors = ref({ ...DEFAULT_CUSTOM_COLORS });
                 const cloudBusy = ref(false);
                 const cloudStatus = ref('云端连接尚未操作');
@@ -1405,6 +1483,34 @@
                     { value: 'custom', label: '主题：自定义配色…' }
                 ];
 
+                const SCHEME_SHORT = {
+                    ios: '蓝白', mint: '薄荷', cream: '奶油', peach: '蜜桃',
+                    oat: '燕麦', rose: '蔷薇', wine: '酒红', dark: '夜间'
+                };
+                // 主题色卡：一颗圆点左浅右深，点一下直接换主题
+                const themeSwatches = computed(() => {
+                    const list = Object.entries(THEME_PRESETS).map(([key, item]) => {
+                        const first = item.pair ? item.pair[0] : item.bg;
+                        const second = item.pair ? item.pair[1] : item.primary;
+                        return {
+                            value: key,
+                            label: item.label,
+                            short: SCHEME_SHORT[key] || item.label,
+                            style: { background: `linear-gradient(135deg, ${first} 0 50%, ${second} 50% 100%)` }
+                        };
+                    });
+                    list.push({
+                        value: 'custom',
+                        label: '自定义配色',
+                        short: '自定义',
+                        style: { background: `linear-gradient(135deg, ${customColors.value.bg} 0 50%, ${customColors.value.primary} 50% 100%)` }
+                    });
+                    return list;
+                });
+                const pickTheme = (key) => {
+                    schemeOverride.value = key;
+                };
+
                 const yearOptions = computed(() => {
                     const currentYear = new Date().getFullYear();
                     return Array.from({ length: 11 }, (_, index) => currentYear - 5 + index);
@@ -1424,12 +1530,79 @@
                     }
                     return THEME_PRESETS[schemeOverride.value] || THEME_PRESETS.ios;
                 });
-                const currentScheme = computed(() => ({ FONT_COLOR_HOLIDAY: schemeOverride.value === 'dark' ? '#FF7777' : '#C43D3D' }));
+                const currentScheme = computed(() => ({ FONT_COLOR_HOLIDAY: currentTheme.value.dark ? '#FF7777' : '#C43D3D' }));
                 // 把主色转成带透明度的底色，「今天」的淡底始终与当前主题配色一致
                 const withAlpha = (hex, alpha) => {
                     const match = /^#?([a-f\d]{2})([a-f\d]{2})([a-f\d]{2})$/i.exec(String(hex || '').trim());
                     if (!match) return `rgba(0, 122, 255, ${alpha})`;
                     return `rgba(${parseInt(match[1], 16)}, ${parseInt(match[2], 16)}, ${parseInt(match[3], 16)}, ${alpha})`;
+                };
+                // 颜色工具：主题里存的是十六进制，派生标签色需要 HSL
+                const hexToHsl = (hex) => {
+                    const match = /^#?([a-f\d]{2})([a-f\d]{2})([a-f\d]{2})$/i.exec(String(hex || '').trim());
+                    if (!match) return { h: 210, s: 55, l: 50 };
+                    const r = parseInt(match[1], 16) / 255;
+                    const g = parseInt(match[2], 16) / 255;
+                    const b = parseInt(match[3], 16) / 255;
+                    const max = Math.max(r, g, b);
+                    const min = Math.min(r, g, b);
+                    const l = (max + min) / 2;
+                    let h = 0;
+                    let s = 0;
+                    if (max !== min) {
+                        const d = max - min;
+                        s = l > 0.5 ? d / (2 - max - min) : d / (max + min);
+                        if (max === r) h = ((g - b) / d) % 6;
+                        else if (max === g) h = (b - r) / d + 2;
+                        else h = (r - g) / d + 4;
+                        h *= 60;
+                        if (h < 0) h += 360;
+                    }
+                    return { h, s: s * 100, l: l * 100 };
+                };
+                const hslCss = (h, s, l, alpha) => {
+                    const hh = Math.round(((h % 360) + 360) % 360);
+                    const ss = Math.round(Math.min(100, Math.max(0, s)));
+                    const ll = Math.round(Math.min(100, Math.max(0, l)));
+                    return alpha === undefined ? `hsl(${hh} ${ss}% ${ll}%)` : `hsl(${hh} ${ss}% ${ll}% / ${alpha})`;
+                };
+                // 从双主色派生：班次标签、周末列淡底、今天整行淡底
+                // 班次保留语义色相（早蓝/中紫/晚橙/夜深蓝/休绿/备灰），再朝主题主色偏一点，换主题时整体不脱节
+                const deriveThemeColors = (theme) => {
+                    const main = hexToHsl(theme.primary);
+                    const soft = hexToHsl(theme.pair ? theme.pair[0] : theme.glow);
+                    const dark = !!theme.dark;
+                    // 色相插值（走短弧），t 越小越接近语义色
+                    const mixHue = (semantic, target, t) => {
+                        let diff = ((target - semantic + 540) % 360) - 180;
+                        return semantic + diff * t;
+                    };
+                    const slot = (hue, sat, level) => (dark
+                        ? { bg: hslCss(hue, Math.min(64, sat * 0.55 + 24), 62, 0.26), fg: hslCss(hue, Math.min(78, sat * 0.5 + 40), 80) }
+                        : {
+                            bg: hslCss(hue, Math.min(62, sat * 0.5 + 32), level === 'deep' ? 91 : 93),
+                            fg: hslCss(hue, Math.min(74, sat * 0.7 + 28), level === 'deep' ? 28 : 32)
+                        });
+                    const themeHue = main.h;
+                    const morning = slot(mixHue(208, themeHue, 0.25), 52);
+                    const noon = slot(mixHue(272, themeHue, 0.25), 42);
+                    const evening = slot(mixHue(28, themeHue, 0.3), 58);
+                    const night = slot(mixHue(238, themeHue, 0.25), 44, 'deep');
+                    const rest = slot(mixHue(152, themeHue, 0.12), 42);
+                    const standby = slot(mixHue(soft.h, themeHue, 0.15), 12);
+                    const fallback = slot(themeHue, Math.max(6, main.s * 0.3), 'deep');
+                    return {
+                        '--shift-morning-bg': morning.bg, '--shift-morning-fg': morning.fg,
+                        '--shift-noon-bg': noon.bg, '--shift-noon-fg': noon.fg,
+                        '--shift-evening-bg': evening.bg, '--shift-evening-fg': evening.fg,
+                        '--shift-night-bg': night.bg, '--shift-night-fg': night.fg,
+                        '--shift-rest-bg': rest.bg, '--shift-rest-fg': rest.fg,
+                        '--shift-standby-bg': standby.bg, '--shift-standby-fg': standby.fg,
+                        '--shift-default-bg': fallback.bg, '--shift-default-fg': fallback.fg,
+                        // 周末列用第二主色（浅）铺一层；今天整行用第一主色，两色各有分工
+                        '--weekend-bg': dark ? hslCss(soft.h, 30, 70, 0.06) : hslCss(soft.h, Math.min(46, soft.s * 0.5 + 14), 96),
+                        '--today-row-bg': dark ? hslCss(main.h, 40, 70, 0.12) : hslCss(main.h, Math.min(46, main.s * 0.45 + 14), 94)
+                    };
                 };
                 const applyTheme = (theme) => {
                     const root = document.documentElement;
@@ -1441,6 +1614,10 @@
                         '--remarks-bg': theme.remarksBg, '--upload-bg': theme.uploadBg, '--glow': theme.glow
                     };
                     Object.entries(vars).forEach(([key, value]) => root.style.setProperty(key, value));
+                    Object.entries(deriveThemeColors(theme)).forEach(([key, value]) => root.style.setProperty(key, value));
+                    root.style.setProperty('--btn-text', theme.btnText || '#fff');
+                    // 深色主题标记：天气图标、换班标签、提示条按深色取色
+                    root.setAttribute('data-theme', theme.dark ? 'dark' : 'light');
                     const tagVars = theme.dark ? TAG_VARS_DARK : TAG_VARS_LIGHT;
                     Object.entries(tagVars).forEach(([key, value]) => root.style.setProperty(key, value));
                     root.style.setProperty('--today-ring', theme.primary);
@@ -2653,6 +2830,8 @@
                     loading,
                     schemeOverride,
                     schemeOptions,
+                    themeSwatches,
+                    pickTheme,
                     currentScheme,
                     currentTheme,
                     customColors,
