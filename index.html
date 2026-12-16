@@ -1871,6 +1871,8 @@
                         if (error) throw error;
                         cloudUpdatedAt.value = new Date(payload.updated_at).toLocaleString('zh-CN');
                         cloudStatus.value = '保存成功：云端最新排班已更新。';
+                        writeCloudCache(payload);
+                        cacheShown = true;
                     } catch (error) {
                         console.error('云端保存失败：', error);
                         cloudStatus.value = `保存失败：${error.message || error}`;
@@ -2306,15 +2308,64 @@
                     cloudWaitTimers = [];
                 };
 
+                // 上次云端排班的本地快照：打开页面先用它秒出画面，再在后台跟云端对账
+                const CLOUD_CACHE_KEY = 'cloud-schedule-cache:v1';
+                let cacheShown = false;
+                const readCloudCache = () => {
+                    try {
+                        const raw = localStorage.getItem(CLOUD_CACHE_KEY);
+                        if (!raw) return null;
+                        const data = JSON.parse(raw);
+                        if (!data || typeof data !== 'object' || !data.schedule_data) return null;
+                        return data;
+                    } catch (_) {
+                        return null;
+                    }
+                };
+                const writeCloudCache = (data) => {
+                    try { localStorage.setItem(CLOUD_CACHE_KEY, JSON.stringify(data)); } catch (_) {}
+                };
+                const clearCloudCache = () => {
+                    try { localStorage.removeItem(CLOUD_CACHE_KEY); } catch (_) {}
+                };
+                // 云端记录 → 页面状态（缓存和联网两条路径共用）
+                const applyCloudRecord = (data) => {
+                    name.value = data.person_name || '';
+                    const y = Number(data.schedule_year);
+                    const m = Number(data.schedule_month);
+                    if (y > 1970) selectedYear.value = y;
+                    if (m >= 1 && m <= 12) selectedMonth.value = m;
+                    schedule.value = (data.schedule_data && typeof data.schedule_data === 'object') ? data.schedule_data : {};
+                    remarks.value = Array.isArray(data.remarks) ? data.remarks : [];
+                    const scheme = data.scheme_override;
+                    schemeOverride.value = (THEME_PRESETS[scheme] || scheme === 'custom') ? scheme : 'ios';
+                    cloudUpdatedAt.value = data.updated_at ? new Date(data.updated_at).toLocaleString('zh-CN') : '';
+                };
+                const applyCachedCloudSchedule = () => {
+                    const cached = readCloudCache();
+                    if (!cached) return false;
+                    try {
+                        applyCloudRecord(cached);
+                        cacheShown = true;
+                        cloudStatus.value = '已显示上次的云端排班，正在后台更新…';
+                        return true;
+                    } catch (error) {
+                        console.warn('本地缓存排班恢复失败：', error);
+                        return false;
+                    }
+                };
+
                 const loadCloudSchedule = async () => {
                     cloudBusy.value = true;
-                    cloudStatus.value = '正在读取云端排班…';
+                    if (!cacheShown) cloudStatus.value = '正在读取云端排班…';
                     clearCloudWaitTimers();
                     cloudWaitTimers.push(setTimeout(() => {
-                        if (cloudBusy.value) cloudStatus.value = '网络较慢，仍在读取云端排班…';
+                        if (cloudBusy.value) {
+                            cloudStatus.value = cacheShown ? '已用上次的排班打开，仍在向云端取最新数据…' : '网络较慢，仍在读取云端排班…';
+                        }
                     }, 4000));
                     cloudWaitTimers.push(setTimeout(() => {
-                        if (cloudBusy.value) cloudStatus.value = '云端响应偏慢，可以先在本机使用，稍后点「重试连接云端」。';
+                        if (cloudBusy.value) cloudStatus.value = '已显示缓存排班，云端响应偏慢，稍后点「重试连接云端」。';
                     }, 10000));
                     try {
                         const sb = await ensureCloudClient();
@@ -2326,19 +2377,19 @@
                         if (!data) {
                             cloudStatus.value = '云端目前没有已保存的排班表。';
                             cloudUpdatedAt.value = '';
+                            clearCloudCache();
+                            cacheShown = false;
                             return;
                         }
-                        name.value = data.person_name || '';
-                        selectedYear.value = Number(data.schedule_year);
-                        selectedMonth.value = Number(data.schedule_month);
-                        schedule.value = data.schedule_data || {};
-                        remarks.value = Array.isArray(data.remarks) ? data.remarks : [];
-                        schemeOverride.value = THEME_PRESETS[data.scheme_override] || data.scheme_override === 'custom' ? data.scheme_override : 'ios';
-                        cloudUpdatedAt.value = data.updated_at ? new Date(data.updated_at).toLocaleString('zh-CN') : '';
+                        applyCloudRecord(data);
+                        writeCloudCache(data);
+                        cacheShown = true;
                         cloudStatus.value = '读取成功：已加载云端最新排班。';
                     } catch (error) {
                         console.error('云端读取失败：', error);
-                        cloudStatus.value = `读取失败：${error.message || error}`;
+                        cloudStatus.value = cacheShown
+                            ? `已用上次的缓存排班打开；云端更新失败：${error.message || error}`
+                            : `读取失败：${error.message || error}`;
                     } finally {
                         clearCloudWaitTimers();
                         cloudBusy.value = false;
@@ -2354,11 +2405,14 @@
                 const syncFromCloud = async () => {
                     if (cloudSyncRunning) return;
                     cloudSyncRunning = true;
-                    cloudStatus.value = '正在连接云端…';
+                    cloudStatus.value = cacheShown ? '已显示上次的云端排班，正在后台更新…' : '正在连接云端…';
                     clearTimeout(rulesWaitTimer);
                     rulesWaitTimer = setTimeout(() => {
-                        if (cloudStatus.value === '正在连接云端…') {
-                            cloudStatus.value = '网络较慢，正在读取云端排班规则…';
+                        const now = cloudStatus.value;
+                        if (now === '正在连接云端…' || now === '已显示上次的云端排班，正在后台更新…') {
+                            cloudStatus.value = cacheShown
+                                ? '已显示上次的云端排班，正在后台更新规则…'
+                                : '网络较慢，正在读取云端排班规则…';
                         }
                     }, 4000);
                     try {
@@ -2387,6 +2441,8 @@
                         if (error) throw error;
                         cloudUpdatedAt.value = '';
                         cloudStatus.value = '云端排班已删除。当前页面本地排班不会被清除。';
+                        clearCloudCache();
+                        cacheShown = false;
                     } catch (error) {
                         console.error('云端删除失败：', error);
                         cloudStatus.value = `删除失败：${error.message || error}`;
@@ -2804,7 +2860,9 @@
                     // 节假日数据不阻塞首屏：先渲染农历与节气，联网数据到达后自动补上
                     loadHolidayYear(selectedYear.value);
                     const savedName = localStorage.getItem('scheduleName');
-                    if (savedName) {
+                    // 先用上次的云端快照渲染（秒出画面），随后后台跟云端对账
+                    applyCachedCloudSchedule();
+                    if (savedName && !cacheShown) {
                         name.value = savedName;
                     }
                     // 云端同步放后台跑（不 await）：弱网时页面照常可用，状态区会实时反映进度
