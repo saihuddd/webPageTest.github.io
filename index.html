@@ -54,10 +54,14 @@
             }
         } catch (e) {}
         bg = bg || BG[id] || BG.ios;
+        // 系统深色外观优先：首帧就用蔷薇底色，避免深色系统下先闪一帧浅色
+        var systemDark = false;
+        try { systemDark = !!(window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches); } catch (e) {}
+        if (systemDark) { id = 'rose'; bg = BG.rose; }
         var root = document.documentElement;
         root.style.setProperty('--bg', bg);
         root.style.backgroundColor = bg;
-        if (DARK[id]) root.style.colorScheme = 'dark';
+        if (DARK[id] || systemDark) root.style.colorScheme = 'dark';
         var meta = document.querySelector('meta[name="theme-color"]');
         if (meta) meta.setAttribute('content', bg);
 
@@ -1050,6 +1054,17 @@
             font-weight: 600;
             margin-right: 2px;
         }
+        .theme-auto-hint {
+            order: 99;
+            margin-left: auto;
+            padding: 2px 8px;
+            border-radius: 999px;
+            background: var(--line-soft);
+            color: var(--text-3);
+            font-size: 11px;
+            line-height: 1.6;
+            white-space: nowrap;
+        }
         .theme-swatch {
             display: inline-flex;
             align-items: center;
@@ -1425,15 +1440,16 @@
         <!-- 主题色卡：两个半圆拼一颗，代表一套双主色；放在云端暂存上方 -->
         <div class="theme-swatches" role="group" aria-label="主题配色">
             <span class="swatches-title">主题</span>
+            <span v-if="autoSystemTheme" class="theme-auto-hint">系统深色 · 自动用蔷薇</span>
             <button
                 v-for="opt in themeSwatches"
                 :key="opt.value"
                 type="button"
                 class="theme-swatch"
-                :class="{ active: schemeOverride === opt.value, 'is-custom': opt.value === 'custom' }"
+                :class="{ active: activeThemeKey === opt.value, 'is-custom': opt.value === 'custom' }"
                 :title="opt.label"
                 :aria-label="opt.label"
-                :aria-pressed="schemeOverride === opt.value"
+                :aria-pressed="activeThemeKey === opt.value"
                 @click="pickTheme(opt.value)"
             >
                 <span class="swatch-dot" :style="opt.style"></span>
@@ -1442,7 +1458,7 @@
         </div>
 
         <!-- 自定义主题颜色：仅在选择自定义时展开 -->
-        <div v-if="schemeOverride === 'custom'" class="theme-customizer">
+        <div v-if="activeThemeKey === 'custom'" class="theme-customizer">
             <div class="theme-color-control">
                 <label for="theme-bg">页面背景</label>
                 <input id="theme-bg" type="color" v-model="customColors.bg">
@@ -1691,6 +1707,18 @@
                 // 已下线的主题（如旧的「莫兰迪灰蓝」）存进 localStorage 时回退到默认主题
                 const savedThemeKey = localStorage.getItem('scheduleTheme') || 'ios';
                 const schemeOverride = ref(THEME_PRESETS[savedThemeKey] || savedThemeKey === 'custom' ? savedThemeKey : 'ios');
+                // 系统外观：深色时自动套用「墨夜蔷薇」，浅色时才用云端/本机选的主题；
+                // 本次会话中手动点过主题就尊重手选，不再被系统覆盖（下次打开重新按系统来）
+                const systemDark = ref(false);
+                try { systemDark.value = !!(window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches); } catch (_) {}
+                const themePickedByUser = ref(false);
+                const autoSystemTheme = computed(() => systemDark.value && !themePickedByUser.value);
+                // 真正生效的主题键：系统深色 > 用户/云端选择
+                const activeThemeKey = computed(() => {
+                    if (autoSystemTheme.value) return 'rose';
+                    if (schemeOverride.value === 'custom' || THEME_PRESETS[schemeOverride.value]) return schemeOverride.value;
+                    return 'ios';
+                });
                 const customColors = ref({ ...DEFAULT_CUSTOM_COLORS });
                 const cloudBusy = ref(false);
                 const cloudStatus = ref('正在连接云端…');
@@ -1792,6 +1820,8 @@
                     return list;
                 });
                 const pickTheme = (key) => {
+                    // 手动选择即视为"我要这套"，本次会话不再让系统深色覆盖
+                    themePickedByUser.value = true;
                     schemeOverride.value = key;
                 };
 
@@ -1803,7 +1833,8 @@
                 const selectedFileNames = computed(() => selectedFiles.value.map(file => file.name).join('、'));
 
                 const currentTheme = computed(() => {
-                    if (schemeOverride.value === 'custom') {
+                    const key = activeThemeKey.value;
+                    if (key === 'custom') {
                         return {
                             ...THEME_PRESETS.ios,
                             bg: customColors.value.bg,
@@ -1812,7 +1843,7 @@
                             primaryDark: customColors.value.primary
                         };
                     }
-                    return THEME_PRESETS[schemeOverride.value] || THEME_PRESETS.ios;
+                    return THEME_PRESETS[key] || THEME_PRESETS.ios;
                 });
                 const currentScheme = computed(() => ({ FONT_COLOR_HOLIDAY: currentTheme.value.dark ? '#FF7777' : '#C43D3D' }));
                 // 把主色转成带透明度的底色，「今天」的淡底始终与当前主题配色一致
@@ -1908,8 +1939,14 @@
                     root.style.setProperty('--today-bg', withAlpha(theme.primary, theme.dark ? 0.18 : 0.07));
                     document.body.style.backgroundColor = theme.bg;
                     document.body.style.color = theme.text;
+                    // 状态栏/浏览器顶栏跟着主题明暗走，切换主题时不再残留旧色
+                    root.style.colorScheme = theme.dark ? 'dark' : 'light';
+                    var themeMeta = document.querySelector('meta[name="theme-color"]');
+                    if (themeMeta) themeMeta.setAttribute('content', theme.bg);
                 };
                 const resetCustomColors = () => { customColors.value = { ...DEFAULT_CUSTOM_COLORS }; };
+                // 生效主题一变就刷新：点色卡、系统深/浅色切换、云端换主题都走这一条
+                watch(activeThemeKey, () => applyTheme(currentTheme.value));
 
 
                 const handleFileSelect = (event) => {
@@ -3043,6 +3080,17 @@
                         if (savedCustom && typeof savedCustom === 'object') customColors.value = { ...DEFAULT_CUSTOM_COLORS, ...savedCustom };
                     } catch (_) {}
                     applyTheme(currentTheme.value);
+                    // 系统外观实时切换（手机上开/关深色模式、按日落到日出自动切换）时跟着变：
+                    // 深色 → 蔷薇，浅色 → 回到云端/本机选的主题，只在用户本次没手动选过时生效
+                    try {
+                        const darkQuery = window.matchMedia('(prefers-color-scheme: dark)');
+                        const onSchemeChange = (e) => {
+                            systemDark.value = !!e.matches;
+                            applyTheme(currentTheme.value);
+                        };
+                        if (darkQuery.addEventListener) darkQuery.addEventListener('change', onSchemeChange);
+                        else if (darkQuery.addListener) darkQuery.addListener(onSchemeChange);
+                    } catch (_) {}
                     loadStaffBoard();
                     loadCloudStaffBoard(); // 云端那份可能更全（换设备也靠它）
                     // 页面久置跨过零点、或从后台切回时，自动把「今天」挪到新的一天
@@ -3082,7 +3130,7 @@
                 });
                 watch(customColors, (newValue) => {
                     localStorage.setItem('scheduleCustomColors', JSON.stringify(newValue));
-                    if (schemeOverride.value === 'custom') applyTheme(currentTheme.value);
+                    if (activeThemeKey.value === 'custom') applyTheme(currentTheme.value);
                 }, { deep: true });
                 watch(selectedYear, (newYear) => {
                     // 切换年份需要重新取该年度的放假与补班数据
@@ -3104,6 +3152,8 @@
                     remarks,
                     loading,
                     schemeOverride,
+                    activeThemeKey,
+                    autoSystemTheme,
                     schemeOptions,
                     themeSwatches,
                     pickTheme,
