@@ -244,6 +244,7 @@
             width: 14.2857%;
             font-size: 12.5px;
             line-height: 1.45;
+            overflow: hidden;
         }
         .schedule-table tr:last-child td { border-bottom: none; }
         .schedule-table td:last-child { border-right: none; }
@@ -278,9 +279,20 @@
         }
         .schedule-line:first-child { margin-top: 0; }
         .schedule-time {
-            color: var(--text-3);
+            /* 时间按"起 / 止"两段排：一行放得下就一行，放不下就自动折到第二行 */
+            display: inline-flex;
+            flex-wrap: wrap;
+            align-items: baseline;
+            column-gap: 1px;
+            row-gap: 0;
+            max-width: 100%;
             font-size: 10.5px;
+            line-height: 1.22;
+            letter-spacing: -.2px;
+            font-variant-numeric: tabular-nums;
+            color: var(--text-3);
         }
+        .schedule-time .time-part { white-space: nowrap; }
         .holiday-name {
             font-size: 10px;
             font-weight: 600;
@@ -637,7 +649,7 @@
             .lunar { font-size: 9.5px; margin-bottom: 2px; }
             .schedule { font-size: 10.5px; }
             .schedule-line { margin-top: 2px; gap: 0; line-height: 1.25; flex-direction: column; align-items: flex-start; }
-            .schedule-time { font-size: 9px; }
+            .schedule-time { font-size: 9.5px; }
             .holiday-name { font-size: 8.5px; padding: 0 3px; }
             .input-group {
                 flex-direction: column;
@@ -847,7 +859,7 @@
                 padding: 1px 6px;
                 line-height: 1.45;
             }
-            .schedule-time { font-size: 9px; line-height: 1.25; }
+            .schedule-time { font-size: 9.5px; line-height: 1.25; }
             .holiday-name { font-size: 8px; padding: 1px 3px; }
             .remarks { border-radius: 14px; padding: 12px 13px; }
             .actions { gap: 8px; padding-top: 14px; }
@@ -868,7 +880,7 @@
             .schedule-table td { padding-left: 2px; padding-right: 2px; }
             .date { font-size: 12px; }
             .shift-tag { font-size: 9px; padding: 1px 5px; }
-            .schedule-time { font-size: 8px; }
+            .schedule-time { font-size: 9px; }
         }
 
         /* ===== 中文日历：农历 / 节气 / 放假 / 补班 标签 ===== */
@@ -1413,7 +1425,10 @@
                                         class="schedule-line"
                                     >
                                         <span class="shift-tag" :class="getShiftClass(line.shift)">{{ line.shift }}</span>
-                                        <span v-if="line.time" class="schedule-time">{{ line.time }}</span>
+                                        <span v-if="line.time" class="schedule-time" :title="line.time">
+                                            <span class="time-part">{{ line.timeEnd ? line.timeStart + '~' : line.timeStart }}</span>
+                                            <span v-if="line.timeEnd" class="time-part">{{ line.timeEnd }}</span>
+                                        </span>
                                     </div>
                                 </div>
                             </template>
@@ -2927,9 +2942,16 @@
                     return content.split(' | ').map(item => {
                         const [shift, time] = item.split(/\s+/, 2);
                         if (!time || /休|工休/.test(item)) {
-                            return { shift: item, time: '' };
+                            return { shift: item, time: '', timeStart: '', timeEnd: '' };
                         }
-                        return { shift, time };
+                        // 时间拆成"起 / 止"两段：格子窄时自动折成两行，不再压到隔壁日期
+                        const range = /^(.+?)\s*[~～\-–—]\s*(.+)$/.exec(time);
+                        return {
+                            shift,
+                            time,
+                            timeStart: range ? range[1] : time,
+                            timeEnd: range ? range[2] : ''
+                        };
                     });
                 };
 
