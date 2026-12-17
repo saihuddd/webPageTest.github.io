@@ -1109,7 +1109,7 @@
         .swatch-name { white-space: nowrap; }
 
         @media (max-width: 768px) {
-            .tag { font-size: 8.5px; padding: 1px 4px; }
+            .tag { font-size: 8.5px; padding: 1px 3px; }
             .lunar { gap: 3px; }
             .calendar-status { font-size: 11px; gap: 6px; margin: 0 0 12px; }
             .today-bar { margin-top: 12px; padding: 8px 10px; gap: 5px 6px; font-size: 11.5px; }
@@ -1409,8 +1409,8 @@
                             <template v-if="day">
                                 <div class="date" :style="(day.offDayName || day.festival) ? { color: currentScheme.FONT_COLOR_HOLIDAY } : null">
                                     <span class="date-num" :class="{ 'today-chip': day.isToday }">{{day.date}}</span>
-                                    <span v-if="day.offDayName" class="tag tag-offday">{{day.offDayName}}</span>
-                                    <span v-else-if="day.festival" class="tag tag-offday">{{day.festival}}</span>
+                                    <span v-if="day.offDayName" class="tag tag-offday" :title="day.offDayName">{{compactHolidayName(day.offDayName)}}</span>
+                                    <span v-else-if="day.festival" class="tag tag-offday" :title="day.festival">{{compactHolidayName(day.festival)}}</span>
                                     <span v-if="day.isWorkday" class="tag tag-workday" :title="day.workdayTitle">补班</span>
                                 </div>
                                 <div class="lunar" v-if="day.lunar || day.solarTerm || day.secondaryFestival">
@@ -2955,6 +2955,24 @@
                     });
                 };
 
+                // 手机端日期行只有约 46px：长节日名压成两字，才能和日期数字挤在同一行，
+                // 不用再单独占一行（完整名称保留在 title 里）。只缩写公认写法，避免出现「情人」这类怪简称。
+                const HOLIDAY_SHORT = {
+                    '圣诞节': '圣诞', '国庆节': '国庆', '中秋节': '中秋', '清明节': '清明',
+                    '劳动节': '劳动', '端午节': '端午', '重阳节': '重阳', '元宵节': '元宵'
+                };
+                const compactHolidayName = (name) => {
+                    const value = String(name || '').trim();
+                    if (!value) {
+                        return '';
+                    }
+                    // 合并放假名（如「国庆节、中秋节」）不缩写，让它自然换行
+                    if (/[、,，\/]/.test(value)) {
+                        return value;
+                    }
+                    return HOLIDAY_SHORT[value] || value;
+                };
+
                 // 班次标签使用独立的柔和底色，避免整格铺色影响手机端阅读。
                 const getShiftClass = (shift) => {
                     const value = String(shift || '');
@@ -3236,6 +3254,7 @@
                     loadWeather,
                     getCellStyle,
                     getShiftClass,
+                    compactHolidayName,
                     formatScheduleLines
                 };
             }
