@@ -389,9 +389,10 @@
         /* 换班助手 */
         .swap-dialog { max-width: 560px; }
         .swap-query { display: flex; align-items: center; gap: 10px; padding: 2px 20px 12px; }
-        .swap-date {
+        .swap-query .swap-date {
             flex: 1 1 auto;
             min-width: 0;
+            width: auto;
             min-height: 42px;
             padding: 8px 12px;
             border: 1px solid var(--line);
@@ -401,7 +402,8 @@
             font-family: var(--font);
             font-size: 14px;
         }
-        .swap-btn { flex: 0 0 auto; width: auto; padding: 9px 26px; }
+        /* 移动端 .btn 被强制 width:100%，这里用更高优先级把它按内容收窄，避免撑出弹窗 */
+        .swap-query .swap-btn { flex: 0 0 auto; width: auto; padding: 9px 22px; }
         .swap-toggle {
             display: flex;
             align-items: center;
@@ -411,7 +413,38 @@
             font-size: 12px;
             line-height: 1.5;
         }
-        .swap-toggle input { accent-color: var(--primary); }
+        /* 复选框别吃到全局 input 的 40px 最小高度和 100% 宽度，并按主题自绘 */
+        .swap-toggle input {
+            flex: 0 0 auto;
+            width: 17px;
+            height: 17px;
+            min-height: 0;
+            margin: 0;
+            padding: 0;
+            border: 1px solid var(--line);
+            border-radius: 4px;
+            background: var(--card);
+            accent-color: var(--primary);
+            appearance: none;
+            -webkit-appearance: none;
+            position: relative;
+            cursor: pointer;
+        }
+        .swap-toggle input:checked {
+            background: var(--primary);
+            border-color: var(--primary);
+        }
+        .swap-toggle input:checked::after {
+            content: '';
+            position: absolute;
+            left: 4px;
+            top: 3px;
+            width: 6px;
+            height: 3px;
+            border-left: 2px solid var(--btn-text, #fff);
+            border-bottom: 2px solid var(--btn-text, #fff);
+            transform: rotate(-45deg);
+        }
         .swap-body { padding: 0 20px 4px; max-height: 50vh; overflow-y: auto; }
         .swap-status { margin: 0 0 10px; color: var(--text-3); font-size: 12.5px; line-height: 1.6; text-align: center; }
         .swap-list { list-style: none; margin: 0 0 10px; padding: 0; display: flex; flex-direction: column; gap: 8px; }
@@ -434,7 +467,8 @@
         .swap-name {
             padding: 2px 10px;
             border-radius: 8px;
-            background: var(--bg-2, #F1F4F9);
+            /* 用主题变量，深色主题下不再出现"白底白字" */
+            background: var(--remarks-bg, #F1F4F9);
             color: var(--text);
             font-size: 13px;
             line-height: 1.7;
@@ -721,7 +755,7 @@
                 gap: 7px;
                 padding: 12px;
                 background: var(--card);
-                border: 1px solid #ECEEF2;
+                border: 1px solid var(--line);
                 border-radius: 17px;
                 box-shadow: 0 3px 12px rgba(25,35,55,.035);
             }
@@ -1145,27 +1179,6 @@
     <div id="app" class="container" v-cloak>
         <h1>掌上排班表</h1>
         <p class="subtitle">上传 Excel，一键生成当月排班表</p>
-        
-        <!-- 基本设置 -->
-        <div class="input-group">
-            <input 
-                v-model="name" 
-                placeholder="请输入姓名"
-            >
-            <select v-model="selectedYear" aria-label="选择年份">
-                <option v-for="y in yearOptions" :key="y" :value="y">{{y}}年</option>
-            </select>
-            <select v-model="selectedMonth" aria-label="选择月份">
-                <option v-for="m in 12" :key="m" :value="m">{{m}}月</option>
-            </select>
-            <button 
-                class="btn"
-                @click="generateSchedule"
-                :disabled="!selectedFiles.length"
-            >
-                生成排班表
-            </button>
-        </div>
 
         <!-- 今天摘要：左侧日期/排班固定，右侧天气放不下时慢速滚动 -->
         <div class="today-bar" v-if="todayInfo && Object.keys(schedule).length">
@@ -1286,6 +1299,27 @@
                 <input id="theme-primary" type="color" v-model="customColors.primary">
             </div>
             <button type="button" class="btn ghost theme-reset" @click="resetCustomColors">恢复默认</button>
+        </div>
+
+        <!-- 基本设置：姓名 / 年份 / 月份 / 生成排班表；放在主题下方、云端排班上方 -->
+        <div class="input-group" style="margin-top:10px;">
+            <input 
+                v-model="name" 
+                placeholder="请输入姓名"
+            >
+            <select v-model="selectedYear" aria-label="选择年份">
+                <option v-for="y in yearOptions" :key="y" :value="y">{{y}}年</option>
+            </select>
+            <select v-model="selectedMonth" aria-label="选择月份">
+                <option v-for="m in 12" :key="m" :value="m">{{m}}月</option>
+            </select>
+            <button 
+                class="btn"
+                @click="generateSchedule"
+                :disabled="!selectedFiles.length"
+            >
+                生成排班表
+            </button>
         </div>
 
         <!-- 云端暂存：所有访问者均可读取、覆盖和删除当前最新排班 -->
