@@ -13,19 +13,35 @@
     <meta name="mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-status-bar-style" content="default">
     <meta name="apple-mobile-web-app-title" content="掌上排班表">
-    <!-- 首屏只需要的小库；大库（xlsx / supabase）改为按需加载 -->
-    <!-- 统一走 jsdelivr：只多一次 TLS 握手，实测比 unpkg / cdnjs 快 -->
+    <!-- 首屏依赖库全部移到 </body> 之前加载：head 里不再有同步脚本，
+         解析器能立刻生成 body 与加载占位，iOS 主屏冷启动不再有 1~2 秒纯白/纯黑空白 -->
     <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
-    <script src="https://cdn.jsdelivr.net/npm/vue@3/dist/vue.global.prod.js"></script>
-    <!-- 日期处理 -->
-    <script src="https://cdn.jsdelivr.net/npm/dayjs@1.11.10/dayjs.min.js"></script>
-    <script src="https://cdn.jsdelivr.net/npm/dayjs@1.11.10/plugin/customParseFormat.js"></script>
-    <script src="https://cdn.jsdelivr.net/npm/solarlunar@3.1.0/dist/solarlunar.min.js"></script>
-    <!-- 自定义模块 -->
-    <script src="js/chineseCalendar.js"></script>
-    <script src="js/weather.js"></script>
-    <script src="js/replaceRules.js"></script>
-    <script src="js/excelProcessor.js"></script>
+    <script>
+    // 抢在 body 解析前把画布底色换成上次用的主题色：深色主题冷启动不会先闪一下白
+    (function () {
+        var BG = {
+            ios: '#F5F5F7', mint: '#EFF7F3', cream: '#F8F4ED', peach: '#FBF3EC',
+            oat: '#F5EFE9', rose: '#1E2029', wine: '#F6F0E9', dark: '#17191E'
+        };
+        var DARK = { rose: 1, dark: 1 };
+        var id = 'ios';
+        var bg = '';
+        try {
+            id = localStorage.getItem('scheduleTheme') || 'ios';
+            if (id === 'custom') {
+                var c = JSON.parse(localStorage.getItem('scheduleCustomColors') || '{}');
+                bg = (c && c.bg) ? c.bg : '';
+            }
+        } catch (e) {}
+        bg = bg || BG[id] || BG.ios;
+        var root = document.documentElement;
+        root.style.setProperty('--bg', bg);
+        root.style.backgroundColor = bg;
+        if (DARK[id]) root.style.colorScheme = 'dark';
+        var meta = document.querySelector('meta[name="theme-color"]');
+        if (meta) meta.setAttribute('content', bg);
+    })();
+    </script>
     <style>
         :root {
             --bg: #F2F5F9;
@@ -46,6 +62,8 @@
             --font: -apple-system, BlinkMacSystemFont, 'PingFang SC', 'Microsoft YaHei', 'Helvetica Neue', Arial, sans-serif;
         }
         * { box-sizing: border-box; }
+        /* 画布（含 iOS 顶部/底部回弹区域）跟随主题底色，避免深色主题出现白边 */
+        html { background-color: var(--bg); }
         body {
             font-family: var(--font);
             margin: 0;
@@ -1476,6 +1494,19 @@
             处理中...
         </div>
     </div>
+
+    <!-- 首屏依赖库：放在 body 末尾，先让占位与骨架画出来再等脚本 -->
+    <!-- 统一走 jsdelivr：只多一次 TLS 握手，实测比 unpkg / cdnjs 快 -->
+    <script src="https://cdn.jsdelivr.net/npm/vue@3/dist/vue.global.prod.js"></script>
+    <!-- 日期处理 -->
+    <script src="https://cdn.jsdelivr.net/npm/dayjs@1.11.10/dayjs.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/dayjs@1.11.10/plugin/customParseFormat.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/solarlunar@3.1.0/dist/solarlunar.min.js"></script>
+    <!-- 自定义模块 -->
+    <script src="js/chineseCalendar.js"></script>
+    <script src="js/weather.js"></script>
+    <script src="js/replaceRules.js"></script>
+    <script src="js/excelProcessor.js"></script>
 
     <script>
         const { createApp, ref, computed, onMounted, watch, nextTick } = Vue;

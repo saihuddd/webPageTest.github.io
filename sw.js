@@ -1,8 +1,8 @@
 /* 掌上排班表 · Service Worker
- * 策略：页面导航「先联网、失败才用缓存」，静态资源「缓存优先 + 后台更新」。
- * 这样既不会看到旧版本，断网时也能打开。
+ * 策略：页面导航「缓存优先、后台更新」，静态资源「缓存优先 + 后台更新」。
+ * 冷启动直接吐缓存 => 首帧不用等网络；新版在后台悄悄换掉，下次打开生效。
  */
-const CACHE = 'pss-v5';
+const CACHE = 'pss-v6';
 // CDN 上的第三方库单独存一份：内容几乎不变，命中后就不再受网络波动影响
 const CDN_CACHE = 'pss-cdn-v1';
 const CDN_HOSTS = ['unpkg.com', 'cdnjs.cloudflare.com', 'cdn.jsdelivr.net'];
@@ -67,24 +67,34 @@ self.addEventListener('fetch', (event) => {
     return;
   }
 
-  // 页面导航：先联网拿新版，但最多等 3.5 秒；超时就用缓存先打开，联网结果回来再更新缓存
+  // 页面导航：缓存优先、后台更新。
+  // 冷启动直接命中缓存，首帧不必等网络（旧策略是先等网络最多 3.5 秒，正是白屏的主因）；
+  // 联网结果回来后在后台写回缓存，下次打开就是新版。
+  // 想立刻拿新版：地址后面加 ?v=123（带 v / live 参数时改为先联网）。
   if (req.mode === 'navigate') {
+    const forceFresh = url.searchParams.has('v') || url.searchParams.has('live');
     event.respondWith((async () => {
       const cache = await caches.open(CACHE);
+      const cached = (await cache.match('./index.html')) || (await cache.match('./'));
       const network = fetch(req)
         .then((res) => {
           if (res && res.ok) cache.put('./index.html', res.clone());
           return res;
         })
         .catch(() => null);
-      const cached = (await cache.match('./index.html')) || (await cache.match('./'));
-      if (!cached) return (await network) || Response.error();
-      const timeout = new Promise((resolve) => setTimeout(() => resolve(null), 3500));
-      const fresh = await Promise.race([network, timeout]);
-      if (fresh) return fresh;
-      // 让后台那次请求继续跑，回来后把缓存更新掉
-      event.waitUntil(network.catch(() => null));
-      return cached;
+      if (cached && !forceFresh) {
+        // 后台那次请求继续跑，回来后把缓存更新掉
+        event.waitUntil(network.catch(() => null));
+        return cached;
+      }
+      if (forceFresh && cached) {
+        const timeout = new Promise((resolve) => setTimeout(() => resolve(null), 3500));
+        const fresh = await Promise.race([network, timeout]);
+        if (fresh) return fresh;
+        event.waitUntil(network.catch(() => null));
+        return cached;
+      }
+      return (await network) || Response.error();
     })());
     return;
   }
