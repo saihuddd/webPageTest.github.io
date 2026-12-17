@@ -60,6 +60,17 @@
         if (DARK[id]) root.style.colorScheme = 'dark';
         var meta = document.querySelector('meta[name="theme-color"]');
         if (meta) meta.setAttribute('content', bg);
+
+        // 冷启动 / 热启动判定：同一个 WebContent 里再次进入（网页内刷新、切回前台）
+        // 不再重播启动图，只有真正的新进程（从主屏冷启动）才走启动流程
+        var cold = true;
+        try {
+            cold = !sessionStorage.getItem('pss-boot');
+            sessionStorage.setItem('pss-boot', '1');
+        } catch (e) {}
+        window.__bootCold = cold;
+        window.__bootAt = (window.performance && performance.now) ? performance.now() : Date.now();
+        if (!cold) root.classList.add('boot-hot');
     })();
     </script>
     <style>
@@ -1103,66 +1114,171 @@
         /* Vue 未挂载前隐藏整块模板：避免露出 {{ }} 原始表达式和 v-if 里的弹窗 */
         [v-cloak] { display: none !important; }
 
+        /* 启动占位 = iOS 启动图的网页复刻：同底色、同字号比例、同位置，
+           系统那帧切到网页时看不出跳变；冷启动至少停留 2s 再由它自己淡出 */
         .boot-hint {
-            min-height: 62vh;
+            position: fixed;
+            inset: 0;
+            z-index: 9999;
+            background: #FFFFFF;
+            opacity: 1;
+            transition: opacity .28s ease;
+        }
+        .boot-hint.is-hiding { opacity: 0; pointer-events: none; }
+        /* 热启动：整套启动层直接跳过，不做淡入淡出，避免"先闪一下启动图"的跳变 */
+        html.boot-hot .boot-hint { display: none !important; }
+
+        .boot-slogan {
+            position: absolute;
+            left: 0;
+            right: 0;
+            top: 27%;
+            margin: 0;
+            padding: 0;
+            text-align: center;
+            font-family: 'Kaiti SC', 'STKaiti', 'KaiTi', var(--font);
+            font-size: clamp(24px, 7.15vw, 33px);
+            line-height: 1.62;
+            letter-spacing: .02em;
+            color: #98A2B0;
+        }
+        .boot-slogan span { display: block; }
+
+        .boot-brand {
+            position: absolute;
+            left: 0;
+            right: 0;
+            bottom: 8.5%;
             display: flex;
-            flex-direction: column;
             align-items: center;
             justify-content: center;
-            gap: 14px;
-            padding: 24px;
-            font-size: 14px;
-            line-height: 1.6;
-            text-align: center;
-            color: var(--text-3);
+            gap: 2.6vw;
         }
-        .boot-hint p { margin: 0; }
+        .boot-brand img {
+            width: 10.4vw;
+            max-width: 47px;
+            height: auto;
+            border-radius: 23%;
+            display: block;
+        }
+        .boot-brand b {
+            font-family: var(--font);
+            font-size: clamp(17px, 5.55vw, 26px);
+            font-weight: 600;
+            letter-spacing: .02em;
+            color: #1B2028;
+        }
+
+        /* 慢网提示：默认整块隐藏，只在超过 2.2s 或加载失败时才淡入 */
+        .boot-busy {
+            margin: 4.2vw 0 0;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            font-family: var(--font);
+            font-size: 12.5px;
+            line-height: 1.4;
+            letter-spacing: .02em;
+            color: #A3ACBA;
+            opacity: 0;
+            transition: opacity .3s ease;
+        }
+        .boot-busy.is-on { opacity: 1; }
         .boot-spinner {
-            width: 30px;
-            height: 30px;
+            width: 13px;
+            height: 13px;
             border-radius: 50%;
-            border: 3px solid rgba(127, 127, 127, .22);
-            border-top-color: var(--primary);
+            border: 2px solid rgba(127, 127, 127, .28);
+            border-top-color: #9AA3B2;
             animation: boot-spin .8s linear infinite;
         }
         @keyframes boot-spin { to { transform: rotate(360deg); } }
+        .boot-hint-failed .boot-busy { opacity: 1; }
         .boot-hint-failed .boot-spinner { display: none; }
-        .boot-hint-failed p { color: #C0392B; }
+        .boot-hint-failed #boot-hint-text { color: #C0392B; }
         .boot-retry {
             display: none;
+            margin: 3.2vw auto 0;
             min-height: 38px;
             padding: 0 22px;
             border: 0;
             border-radius: 10px;
             background: var(--primary);
             color: #fff;
+            font-family: var(--font);
             font-size: 14px;
             font-weight: 600;
         }
-        .boot-hint-failed .boot-retry { display: inline-block; }
+        .boot-hint-failed .boot-retry { display: block; }
+
+        /* 深色系统外观：与深色启动图同色，夜间冷启动不再闪白 */
+        @media (prefers-color-scheme: dark) {
+            .boot-hint { background: #0E0F12; }
+            .boot-slogan { color: #7B8492; }
+            .boot-brand b { color: #F2F4F7; }
+            .boot-busy { color: #7C8592; }
+        }
+
+        /* 冷启动：挂载后整页淡入，与启动层淡出叠成交叉淡化 */
+        #app.app-in { animation: app-in .3s ease both; }
+        @keyframes app-in { from { opacity: 0; } to { opacity: 1; } }
 
     </style>
 </head>
 <body>
-    <!-- Vue 挂载前的占位：CDN 慢或被拦截时也不露原始模板 -->
+    <!-- Vue 挂载前的占位：与 iOS 启动图同款版式，等待期间也不露原始模板 -->
     <div id="boot-hint" class="boot-hint">
-        <div class="boot-spinner"></div>
-        <p id="boot-hint-text">正在加载…</p>
-        <button type="button" class="boot-retry" id="boot-retry">重新加载</button>
+        <div class="boot-slogan">
+            <span>上传 Excel，</span>
+            <span>一键生成当月排班表</span>
+            <div class="boot-busy" id="boot-busy">
+                <span class="boot-spinner"></span>
+                <span id="boot-hint-text">正在加载…</span>
+            </div>
+            <button type="button" class="boot-retry" id="boot-retry">重新加载</button>
+        </div>
+        <div class="boot-brand">
+            <img src="icons/apple-touch-icon-180.png" alt="">
+            <b>掌上排班表</b>
+        </div>
     </div>
     <script>
     // 加载占位控制（必须在 Vue 主脚本之前定义 __bootHide）
     (function () {
         var hint = document.getElementById('boot-hint');
         var text = document.getElementById('boot-hint-text');
+        var busy = document.getElementById('boot-busy');
         var retry = document.getElementById('boot-retry');
         var done = false;
+        var cold = (window.__bootCold !== false);
 
+        // 冷启动：启动层至少停满 2s 再淡出（和 iOS 启动图连成一段完整的启动画面）；
+        // 热启动：启动层本来就没显示，这里直接移除，不做任何动画
         window.__bootHide = function () {
+            if (done || !hint) return;
             done = true;
-            if (hint && hint.parentNode) hint.parentNode.removeChild(hint);
+            var el = hint;
             hint = null;
+            if (!cold) {
+                if (el.parentNode) el.parentNode.removeChild(el);
+                return;
+            }
+            var startAt = window.__bootAt || 0;
+            var elapsed = (window.performance && performance.now ? performance.now() : Date.now()) - startAt;
+            var wait = Math.max(0, 2000 - elapsed);
+            setTimeout(function () {
+                el.classList.add('is-hiding');
+                setTimeout(function () {
+                    if (el.parentNode) el.parentNode.removeChild(el);
+                }, 300);
+            }, wait);
         };
+
+        // 2.2 秒后才淡入“正在加载…”，正常速度下用户只看得到启动图本身
+        setTimeout(function () {
+            if (!done && busy) busy.classList.add('is-on');
+        }, 2200);
 
         // 按需加载大体积库（xlsx ~880KB、supabase-js ~220KB），
         // 不放进首屏关键路径；同一个 URL 只下载一次，结果被缓存复用
@@ -1192,6 +1308,7 @@
         function fail(message) {
             if (done || !hint) return;
             hint.classList.add('boot-hint-failed');
+            if (busy) busy.classList.add('is-on');
             if (text) text.textContent = message;
         }
 
@@ -1199,7 +1316,9 @@
 
         // 3 秒还没加载到 Vue：告诉用户在等什么，避免以为卡死
         setTimeout(function () {
-            if (!done && text && !window.Vue) text.textContent = '网络较慢，正在加载核心脚本…';
+            if (done || window.Vue) return;
+            if (busy) busy.classList.add('is-on');
+            if (text) text.textContent = '网络较慢，正在加载核心脚本…';
         }, 3000);
 
         // 9 秒仍无 Vue：基本可判定脚本被拦或断网，给一个能点的重试
@@ -3050,7 +3169,10 @@
             }
         }).mount('#app');
 
-        // Vue 已接管模板，撤掉加载占位
+        // Vue 已接管模板：冷启动整页淡入 + 撤掉启动层（两者叠成交叉淡化）；
+        // 热启动不给 #app 加动画，页面直接出来，避免"空一下再淡入"的跳变
+        var appEl = document.getElementById('app');
+        if (appEl && window.__bootCold !== false) appEl.classList.add('app-in');
         if (typeof window.__bootHide === 'function') window.__bootHide();
     </script><script>
     // 注册 Service Worker：断网可打开、二次打开更快（HTTP 下不生效，正式站是 HTTPS）
