@@ -151,6 +151,23 @@ const ExcelProcessor = {
                 throw new Error(`未在 Excel 中找到姓名列: ${targetName}`);
             }
 
+            // 备注里不能混进别人的班次：表头是姓名的列一律不算备注内容。
+            // 以前把整行拼成备注，只要某人某天是空格，就会冒出
+            // 「24 二晚 西早备1三四3十帮五备42休休夜中九561二日」这种乱码。
+            const NON_PERSON_HEADERS = new Set(['日期', '星期', '备注', '说明', '序号', '合计', '统计', '小计']);
+            const personColumns = new Set();
+            headerRow.forEach((name, index) => {
+                const clean = sanitize(name || '');
+                if (clean && !NON_PERSON_HEADERS.has(clean)) personColumns.add(index);
+            });
+
+            const isDayCell = (value) => {
+                const text = String(value ?? '').trim();
+                if (!text) return false;
+                // "24" / "11月24日" / "2026-11-24" / Excel 序列号：只有数字和日期分隔符
+                return text.length <= 10 && /^[\d年月日\-\/\.\s]+$/.test(text);
+            };
+
             const scheduleData = {};
             const remarks = [];
 
@@ -168,8 +185,14 @@ const ExcelProcessor = {
                     continue;
                 }
 
+                // 备注只收「自由文本」：别人的姓名列、星期列、以及写着几号的日期列都排除
+                const remarkColumns = new Set(personColumns);
+                if (weekdayIndex !== -1) remarkColumns.add(weekdayIndex);
+                if (isDayCell(rawDate)) remarkColumns.add(dateIndex);
+
                 if (!content) {
-                    remarks.push(ExcelProcessor.composeRemark(row));
+                    const remarkText = ExcelProcessor.composeRemark(row, { exclude: remarkColumns });
+                    if (remarkText) remarks.push(remarkText);
                     continue;
                 }
 
@@ -179,13 +202,20 @@ const ExcelProcessor = {
                 const parsedDate = ExcelProcessor.parseDate(rawDate, year, month);
 
                 if (!parsedDate) {
-                    remarks.push(ExcelProcessor.composeRemark(row));
+                    // 这一行不是正常的日期行：把自己的班次留在备注里，别丢掉
+                    const keepOwn = new Set(remarkColumns);
+                    keepOwn.delete(targetIndex);
+                    const remarkText = ExcelProcessor.composeRemark(row, { exclude: keepOwn });
+                    if (remarkText) remarks.push(remarkText);
                     continue;
                 }
 
                 const dateObj = dayjs(parsedDate);
                 if (!dateObj.isValid()) {
-                    remarks.push(ExcelProcessor.composeRemark(row));
+                    const keepOwn = new Set(remarkColumns);
+                    keepOwn.delete(targetIndex);
+                    const remarkText = ExcelProcessor.composeRemark(row, { exclude: keepOwn });
+                    if (remarkText) remarks.push(remarkText);
                     continue;
                 }
 
@@ -292,11 +322,19 @@ const ExcelProcessor = {
         return { people, days };
     },
 
-    composeRemark(row) {
+    // 备注只收自由文本：exclude 里的列（别人的姓名列、星期列、有效日期列）跳过
+    composeRemark(row, options) {
+        const opts = options || {};
+        const exclude = opts.exclude instanceof Set ? opts.exclude : new Set(opts.exclude || []);
         return row
-            .filter(cell => cell !== undefined && cell !== null && String(cell).trim() !== '')
-            .map(cell => String(cell).trim())
-            .join('\t');
+            .map((cell, index) => ({ cell, index }))
+            .filter(({ cell, index }) => {
+                if (exclude.has(index)) return false;
+                if (cell === undefined || cell === null) return false;
+                return String(cell).trim() !== '';
+            })
+            .map(({ cell }) => String(cell).trim())
+            .join(' ');
     }
 };
 
