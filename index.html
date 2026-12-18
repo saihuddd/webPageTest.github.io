@@ -2948,18 +2948,25 @@
                     monthStoreVersion.value++;
                     if (updatedAt) cloudUpdatedAt.value = new Date(updatedAt).toLocaleString('zh-CN');
                     const filled = applyMonth(selectedYear.value, selectedMonth.value, hint);
-                    return { months: keys.length, filled };
+                    return { months: keys.length, keys: keys.slice().sort(), filled };
                 };
                 // 云端记录 → 页面状态（缓存和联网两条路径共用）
+                // 首次打开固定落在「今天所在的月份」，不跟着云端最后一笔保存的月份跑
+                let monthAnchored = false;
+                const anchorToToday = () => {
+                    const now = new Date();
+                    if (selectedYear.value !== now.getFullYear()) selectedYear.value = now.getFullYear();
+                    if (selectedMonth.value !== now.getMonth() + 1) selectedMonth.value = now.getMonth() + 1;
+                };
                 const applyCloudRecord = (data) => {
                     cloudRecord.value = data || null;
-                    const y = Number(data.schedule_year);
-                    const m = Number(data.schedule_month);
-                    if (y > 1970) selectedYear.value = y;
-                    if (m >= 1 && m <= 12) selectedMonth.value = m;
+                    if (!monthAnchored) {
+                        anchorToToday();
+                        monthAnchored = true;
+                    }
                     const scheme = data.scheme_override;
                     schemeOverride.value = (THEME_PRESETS[scheme] || scheme === 'custom') ? scheme : 'ios';
-                    mergeCloudMonths(monthsFromRecord(data), data.updated_at, '');
+                    return mergeCloudMonths(monthsFromRecord(data), data.updated_at, '');
                 };
                 // 「云端已存月份」清单：直接由云端那一行算出来，不另外存状态
                 const cloudMonthList = computed(() => {
@@ -3042,10 +3049,17 @@
                             cacheShown = false;
                             return;
                         }
-                        applyCloudRecord(data);
+                        const info = applyCloudRecord(data);
                         writeCloudCache(data);
                         cacheShown = true;
-                        cloudStatus.value = '读取成功：已加载云端最新排班。';
+                        const tag = `${selectedYear.value}年${selectedMonth.value}月`;
+                        if (info && info.filled) {
+                            cloudStatus.value = '读取成功：已加载云端最新排班。';
+                        } else if (info && info.months) {
+                            cloudStatus.value = `读取成功：${tag} 还没有排班（云端现在有 ${info.keys.join('、')}）。选中这个月的 Excel 后点「生成排班表」。`;
+                        } else {
+                            cloudStatus.value = '读取成功：已加载云端最新排班。';
+                        }
                     } catch (error) {
                         console.error('云端读取失败：', error);
                         cloudStatus.value = cacheShown
