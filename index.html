@@ -1790,7 +1790,7 @@
             <button class="btn ghost" @click="openSwapManager" :disabled="swapBusy">
                 换班助手
             </button>
-            <p style="margin:5px 0 0; color:var(--text-3); font-size:12px;">查某一天谁在休息、谁上工或备班，也能直接和同事换班（不动原排班表）</p>
+            <p style="margin:5px 0 0; color:var(--text-3); font-size:12px;">查某一天谁在休息、谁上工或备班，也能直接和同事换班</p>
         </div>
 
         <!-- 换班助手：选日期 → 查询 → 列出其他人当天的班次 -->
@@ -1798,7 +1798,7 @@
             <section class="rules-dialog swap-dialog" role="dialog" aria-modal="true" aria-label="换班助手">
                 <div class="rules-dialog-header">
                     <h3>换班助手</h3>
-                    <p>选一天，查出其他人当天的班：工、休、备1、备、帮（已排除你自己）。</p>
+                    <p>选一天，查出其他人当天的班：工、休、备1、备、帮。</p>
                 </div>
                 <div class="swap-query">
                     <input class="swap-date" type="date" v-model="swapDate" @change="onSwapDateChange" aria-label="选择日期">
