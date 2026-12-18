@@ -207,6 +207,34 @@
             border-color: #B9CBF6;
             box-shadow: 0 0 0 3px rgba(63,107,240,.12);
         }
+        /* 姓名固定展示：当前版本只维护章学亭一人，不再让人手填 */
+        .name-fixed {
+            padding: 9px 14px;
+            border: 1px solid var(--line);
+            border-radius: 10px;
+            background: var(--card);
+            color: var(--text);
+            font-size: 14px;
+            font-weight: 600;
+            letter-spacing: .5px;
+        }
+        /* 月份下拉：有排班的月份用主题色，没排班的用灰色，不加文字标记 */
+        .month-select { min-width: 96px; font-weight: 600; }
+        .month-select.has-data {
+            color: var(--primary, #3F6BF0);
+            border-color: color-mix(in srgb, var(--primary, #3F6BF0) 34%, var(--line));
+        }
+        /* 没有排班的月份：浅色虚线块 + 一行说明，不做成大空白 */
+        .schedule-empty {
+            margin: 18px 0 10px;
+            padding: 22px 18px;
+            text-align: center;
+            border: 1px dashed var(--line);
+            border-radius: var(--radius-md);
+            background: var(--card);
+        }
+        .schedule-empty strong { display: block; font-size: 14px; color: var(--text); }
+        .schedule-empty p { margin: 6px 0 0; font-size: 12.5px; color: var(--text-3); line-height: 1.6; }
 
         /* 排班表样式 */
         .schedule-table {
@@ -803,6 +831,100 @@
             border-color: var(--line);
             border-radius: 14px;
         }
+        /* 云端已存月份清单：看清云端有哪些月，删除可以只删那一个月 */
+        .cloud-save-target { margin: 0 0 10px; font-size: 12px; color: var(--text-3); line-height: 1.55; }
+        .cloud-save-target strong { color: var(--text-2); font-weight: 600; }
+        .cm-overlay {
+            position: fixed;
+            inset: 0;
+            z-index: 9998;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 18px;
+            background: rgba(20, 28, 42, .46);
+            backdrop-filter: blur(8px);
+            -webkit-backdrop-filter: blur(8px);
+        }
+        .cm-dialog {
+            width: min(100%, 420px);
+            max-height: min(86vh, 720px);
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+            border: 1px solid var(--line);
+            border-radius: 20px;
+            background: var(--card);
+            color: var(--text);
+            box-shadow: 0 18px 55px rgba(0,0,0,.22);
+        }
+        .cm-dialog-header { padding: 18px 18px 8px; }
+        .cm-dialog-header h3 { margin: 0 0 6px; font-size: 17px; }
+        .cm-dialog-header p { margin: 0; color: var(--text-3); font-size: 12px; line-height: 1.55; }
+        .cm-dialog .cloud-months { margin: 8px 18px 0; overflow: auto; }
+        .cm-dialog-actions { display: flex; gap: 10px; padding: 12px 18px 16px; }
+        .cm-dialog-actions button { flex: 1; min-height: 42px; }
+        .btn.ghost.cm-danger { color: #C0392B; border-color: color-mix(in srgb, #C0392B 26%, var(--line)); }
+        .cloud-months {
+            margin: 0 0 12px;
+            border: 1px solid var(--line);
+            border-radius: 12px;
+            overflow: hidden;
+        }
+        .cm-head {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 8px;
+            padding: 7px 10px;
+            background: color-mix(in srgb, var(--line) 24%, var(--card));
+        }
+        .cm-head strong { font-size: 12px; font-weight: 600; color: var(--text-2); letter-spacing: .2px; }
+        .cm-refresh {
+            flex: none;
+            padding: 2px 4px;
+            border: none;
+            background: transparent;
+            color: var(--primary, #3F6BF0);
+            font-family: var(--font);
+            font-size: 11.5px;
+            cursor: pointer;
+        }
+        .cm-refresh:disabled { color: var(--text-3); cursor: default; }
+        .cm-empty { margin: 0; padding: 12px 10px; font-size: 12px; color: var(--text-3); line-height: 1.55; }
+        .cm-row {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            padding: 8px 10px;
+            border-top: 1px solid var(--line);
+        }
+        .cm-row.is-current { background: color-mix(in srgb, var(--primary, #3F6BF0) 6%, var(--card)); }
+        .cm-main { flex: 1 1 auto; min-width: 0; }
+        .cm-title { font-size: 13px; font-weight: 600; color: var(--text); }
+        .cm-row.is-current .cm-title { color: var(--primary, #3F6BF0); }
+        .cm-meta { margin-top: 1px; font-size: 11px; color: var(--text-3); }
+        .cm-badge {
+            flex: none;
+            padding: 2px 6px;
+            border-radius: 6px;
+            font-size: 10.5px;
+            font-weight: 600;
+            color: var(--primary, #3F6BF0);
+            background: color-mix(in srgb, var(--primary, #3F6BF0) 12%, var(--card));
+        }
+        .cm-del {
+            flex: none;
+            padding: 5px 9px;
+            border: 1px solid color-mix(in srgb, #C0392B 24%, var(--line));
+            border-radius: 8px;
+            background: color-mix(in srgb, #C0392B 6%, var(--card));
+            color: #C0392B;
+            font-family: var(--font);
+            font-size: 11.5px;
+            cursor: pointer;
+        }
+        .cm-del:disabled { opacity: .45; cursor: default; }
         .actions { border-top-color: #EEF0F3; }
 
         @media (max-width: 768px) {
@@ -1438,6 +1560,12 @@
             </table>
         </div>
 
+        <!-- 这个月还没有存档：明确说是哪个月，别让人以为页面坏了 -->
+        <div v-else class="schedule-empty">
+            <strong>{{ selectedYear }}年{{ selectedMonth }}月</strong>
+            <p>这个月还没有排班：选中对应的 Excel 后点「生成排班表」。</p>
+        </div>
+
         <!-- 日历数据状态：农历与节气本地计算，法定节假日在线获取 -->
         <div class="calendar-status" v-if="calStatusText">
             <span class="dot" :class="calStatusKind"></span>
@@ -1489,17 +1617,17 @@
             <button type="button" class="btn ghost theme-reset" @click="resetCustomColors">恢复默认</button>
         </div>
 
-        <!-- 基本设置：姓名 / 年份 / 月份 / 生成排班表；放在主题下方、云端排班上方 -->
+        <!-- 基本设置：姓名（固定章学亭）/ 年份 / 月份（按月份各存一份）/ 生成排班表 -->
         <div class="input-group" style="margin-top:10px;">
-            <input 
-                v-model="name" 
-                placeholder="请输入姓名"
-            >
+            <div class="name-fixed" title="当前版本只维护章学亭的排班表">{{ name }}</div>
             <select v-model="selectedYear" aria-label="选择年份">
                 <option v-for="y in yearOptions" :key="y" :value="y">{{y}}年</option>
             </select>
-            <select v-model="selectedMonth" aria-label="选择月份">
-                <option v-for="m in 12" :key="m" :value="m">{{m}}月</option>
+            <select v-model="selectedMonth" class="month-select" :class="{ 'has-data': currentMonthHasData }" aria-label="选择月份">
+                <option v-for="item in monthOptions" :key="item.value" :value="item.value"
+                        :style="item.hasData ? 'color:var(--primary, #3F6BF0); font-weight:600;' : 'color:#8E8E93;'">
+                    {{ item.value }}月
+                </option>
             </select>
             <button 
                 class="btn"
@@ -1514,9 +1642,12 @@
         <div class="remarks cloud-panel" style="margin-top:14px;">
             <strong>云端排班暂存</strong>
             <p style="margin:6px 0 10px;">所有访问者都可以读取、修改并删除当前云端最新排班表。保存新排班会覆盖云端旧数据。</p>
+            <p class="cloud-save-target">
+                本次保存会写入 <strong>{{ selectedYear }}年{{ selectedMonth }}月</strong><span v-if="cloudMonthHasCurrent">（云端已有这个月，保存会覆盖它）</span><span v-else>（云端还没有这个月，保存是新增）</span>
+            </p>
             <div class="input-group" style="margin-bottom:8px;">
                 <button class="btn" @click="saveCloudSchedule" :disabled="cloudBusy || !Object.keys(schedule).length">保存/覆盖云端排班</button>
-                <button class="btn ghost" @click="deleteCloudSchedule" :disabled="cloudBusy">删除云端排班</button>
+                <button class="btn ghost" @click="openCloudMonthsPanel" :disabled="cloudBusy">删除云端排班</button>
             </div>
             <p id="cloud-status" style="margin:0;" :style="cloudStatusIsProblem ? 'color:#C0392B;' : ''">{{ cloudStatus }}</p>
             <button v-if="cloudStatusIsProblem && !cloudBusy" class="btn ghost" style="margin-top:8px;" @click="retryCloudLoad">重试连接云端</button>
@@ -1621,6 +1752,39 @@
             </form>
         </div>
 
+        <!-- 云端月份管理：从「删除云端排班」并通过密码后进来，不在页面上裸露 -->
+        <div v-if="cloudMonthsPanelOpen" class="cm-overlay" @click.self="closeCloudMonthsPanel">
+            <section class="cm-dialog" role="dialog" aria-modal="true" aria-label="云端排班月份">
+                <div class="cm-dialog-header">
+                    <h3>云端排班月份</h3>
+                    <p>云端现在存了 {{ cloudMonthList.length }} 个月；删掉某一个月只影响那一个月，本机表格不会被清掉。</p>
+                </div>
+                <div class="cloud-months">
+                    <div class="cm-head">
+                        <strong>已存月份</strong>
+                        <button type="button" class="cm-refresh" @click="refreshCloudMonths" :disabled="cloudMonthsLoading || cloudBusy">
+                            {{ cloudMonthsLoading ? '读取中…' : '刷新' }}
+                        </button>
+                    </div>
+                    <p v-if="!cloudMonthList.length" class="cm-empty">
+                        {{ cloudMonthsLoading ? '正在读取云端月份…' : '云端还没有月份数据。' }}
+                    </p>
+                    <div v-for="item in cloudMonthList" :key="item.key" class="cm-row" :class="{ 'is-current': item.isCurrent }">
+                        <div class="cm-main">
+                            <div class="cm-title">{{ item.year }}年{{ item.month }}月</div>
+                            <div class="cm-meta">{{ item.days }} 天有排班{{ item.savedAt ? ' · ' + item.savedAt + ' 保存' : '' }}</div>
+                        </div>
+                        <span v-if="item.isCurrent" class="cm-badge">正在看</span>
+                        <button type="button" class="cm-del" :disabled="cloudBusy || cloudMonthsLoading" @click="deleteCloudMonth(item.key)">删除</button>
+                    </div>
+                </div>
+                <div class="cm-dialog-actions">
+                    <button type="button" class="btn ghost" @click="closeCloudMonthsPanel">关闭</button>
+                    <button type="button" class="btn ghost cm-danger" @click="performDeleteCloudSchedule" :disabled="cloudBusy">删除全部</button>
+                </div>
+            </section>
+        </div>
+
         <!-- 排班规则编辑窗口 -->
         <div v-if="rulesEditorOpen" class="rules-overlay" @click.self="closeRulesEditor">
             <section class="rules-dialog" role="dialog" aria-modal="true" aria-label="排班规则管理">
@@ -1712,13 +1876,99 @@
         createApp({
             setup() {
                 const selectedFiles = ref([]);
-                const name = ref('');
+                // 当前只维护章学亭一人的排班，姓名固定，不再手填
+                const name = ref('章学亭');
                 const selectedMonth = ref(new Date().getMonth() + 1);
                 const selectedYear = ref(new Date().getFullYear());
                 const fileInput = ref(null);
                 const schedule = ref({});
                 const remarks = ref([]);
                 const loading = ref(false);
+
+                /* ---------- 多个月份：每个月各存一份，切月份就切表 ---------- */
+                // 本机留全部月份；云端那一行（全站只有一行）把各月份一起装进 schedule_data.__months
+                const MONTH_STORE_KEY = 'pss-months:v1';
+                const MONTH_KEEP = 12; // 只保留最近 12 个月
+                const monthStoreVersion = ref(0); // 存/并进新月份后让下拉里的颜色标记跟着刷新
+                const monthKey = (year, month) => `${Number(year)}-${String(Number(month)).padStart(2, '0')}`;
+                const monthTag = (year, month) => `${year}年${month}月`;
+                const readMonthStore = () => {
+                    try {
+                        const parsed = JSON.parse(localStorage.getItem(MONTH_STORE_KEY) || '{}');
+                        return (parsed && typeof parsed === 'object' && !Array.isArray(parsed)) ? parsed : {};
+                    } catch (_) { return {}; }
+                };
+                const writeMonthStore = (store) => {
+                    try { localStorage.setItem(MONTH_STORE_KEY, JSON.stringify(store)); } catch (_) {}
+                };
+                const monthOrder = (key) => {
+                    const [y, m] = String(key).split('-').map(Number);
+                    return (y * 12) + (m - 1);
+                };
+                // 只留最近 12 个月，超出范围的老月份直接丢掉
+                const pruneMonthStore = (store) => {
+                    const keys = Object.keys(store).filter(key => /^\d{4}-\d{2}$/.test(key));
+                    if (keys.length <= MONTH_KEEP) return store;
+                    const newest = keys.reduce((a, b) => (monthOrder(a) >= monthOrder(b) ? a : b));
+                    const floor = monthOrder(newest) - (MONTH_KEEP - 1);
+                    const kept = {};
+                    keys.forEach(key => { if (monthOrder(key) >= floor) kept[key] = store[key]; });
+                    return kept;
+                };
+                const saveMonthSnapshot = (year, month, snapshot) => {
+                    const store = readMonthStore();
+                    store[monthKey(year, month)] = {
+                        schedule: snapshot.schedule || {},
+                        remarks: Array.isArray(snapshot.remarks) ? snapshot.remarks : [],
+                        savedAt: Date.now()
+                    };
+                    writeMonthStore(pruneMonthStore(store));
+                    monthStoreVersion.value++;
+                };
+                const readMonthSnapshot = (year, month) => {
+                    const entry = readMonthStore()[monthKey(year, month)];
+                    if (!entry || !entry.schedule || typeof entry.schedule !== 'object') return null;
+                    return entry;
+                };
+                const monthCount = () => Object.keys(pruneMonthStore(readMonthStore())).length;
+                // 把表格换成某个月：有档就铺上，没有就清空（绝不留上个月的表）
+                let lastAppliedMonth = '';
+                const applyMonth = (year, month, hint) => {
+                    lastAppliedMonth = monthKey(year, month);
+                    const snap = readMonthSnapshot(year, month);
+                    if (snap) {
+                        schedule.value = snap.schedule;
+                        remarks.value = Array.isArray(snap.remarks) ? snap.remarks : [];
+                        if (hint) cloudStatus.value = hint;
+                        return true;
+                    }
+                    schedule.value = {};
+                    remarks.value = [];
+                    if (hint) cloudStatus.value = hint;
+                    return false;
+                };
+                // 用户自己点月份时走这里：云端刚铺好的那个月不重复提示
+                const switchToMonth = (year, month) => {
+                    if (monthKey(year, month) === lastAppliedMonth) return;
+                    const has = applyMonth(year, month, '');
+                    cloudStatus.value = has
+                        ? `已切到 ${year}年${month}月 的排班（本机共存了 ${monthCount()} 个月）。`
+                        : `${year}年${month}月 还没有排班：选中那个月的 Excel 后点「生成排班表」。`;
+                };
+                // 月份下拉：只用颜色区分有没有排班，不写文字
+                const monthOptions = computed(() => {
+                    monthStoreVersion.value; // 依赖它，存档变化时重算
+                    const store = pruneMonthStore(readMonthStore());
+                    const list = [];
+                    for (let m = 1; m <= 12; m++) {
+                        list.push({ value: m, hasData: !!store[monthKey(selectedYear.value, m)] });
+                    }
+                    return list;
+                });
+                const currentMonthHasData = computed(() => {
+                    const hit = monthOptions.value.find(item => item.value === selectedMonth.value);
+                    return !!(hit && hit.hasData);
+                });
                 // 已下线的主题（如旧的「莫兰迪灰蓝」）存进 localStorage 时回退到默认主题
                 const savedThemeKey = localStorage.getItem('scheduleTheme') || 'ios';
                 const schemeOverride = ref(THEME_PRESETS[savedThemeKey] || savedThemeKey === 'custom' ? savedThemeKey : 'ios');
@@ -1738,6 +1988,10 @@
                 const cloudBusy = ref(false);
                 const cloudStatus = ref('正在连接云端…');
                 const cloudUpdatedAt = ref('');
+                // 最近一次读到的云端那一行，用来在「云端已存月份」里列清单
+                const cloudRecord = ref(null);
+                const cloudMonthsLoading = ref(false);
+                const cloudMonthsPanelOpen = ref(false); // 云端月份弹窗：从「删除云端排班」进来
                 const passwordDialogOpen = ref(false);
                 const cloudPasswordInput = ref(null);
                 const cloudPassword = ref('');
@@ -2087,6 +2341,14 @@
                             console.log(`  ${dateStr}: ${info.content || '(空)'}`);
                         });
                         console.log('============================');
+                        // 生成完立刻给「当前这个月」建档，切到别的月再切回来不会丢
+                        if (Object.keys(schedule.value).length) {
+                            saveMonthSnapshot(selectedYear.value, selectedMonth.value, {
+                                schedule: schedule.value,
+                                remarks: remarks.value
+                            });
+                            cloudStatus.value = `已生成 ${selectedYear.value}年${selectedMonth.value}月 排班，本机共存了 ${monthCount()} 个月。`;
+                        }
                     } catch (error) {
                         alert(`排班表生成失败：${error.message || error}`);
                         schedule.value = {};
@@ -2102,20 +2364,59 @@
                         alert('当前没有排班数据，请先生成排班表。');
                         return;
                     }
-                    if (!confirm('保存后将覆盖云端当前最新排班表，所有访问者都会看到新内容。继续吗？')) return;
+                    if (!confirm('保存后云端当前最新排班表会被覆盖，所有访问者都会看到新内容。继续吗？')) return;
                     cloudBusy.value = true;
                     cloudStatus.value = '正在保存到云端…';
                     try {
                         const sb = await ensureCloudClient();
                         // 写云端前先用当前规则统一内容写法，避免别人看到的还是旧班次名
                         normalizeScheduleContent();
+                        // 先把当前这一个月存进本机档，再把全部月份一起打包写云端（云端仍是一行）
+                        saveMonthSnapshot(selectedYear.value, selectedMonth.value, {
+                            schedule: schedule.value,
+                            remarks: remarks.value
+                        });
+                        // 写之前先读一次云端：别的设备存过的月份照样带上，不会被这次保存冲掉
+                        try {
+                            const { data: cloudRow, error: cloudReadError } = await withTimeout(
+                                sb.from('latest_schedule').select('*').eq('id', CLOUD_ROW_ID).maybeSingle(),
+                                '读取云端月份'
+                            );
+                            if (cloudReadError) throw cloudReadError;
+                            if (cloudRow) {
+                                const cloudMonths = monthsFromRecord(cloudRow);
+                                const currentKey = monthKey(selectedYear.value, selectedMonth.value);
+                                const store = readMonthStore();
+                                Object.keys(cloudMonths).forEach(key => {
+                                    if (key === currentKey) return; // 当前这个月以本次为准
+                                    const entry = cloudMonths[key];
+                                    if (!entry || !entry.schedule || !Object.keys(entry.schedule).length) return;
+                                    store[key] = entry;
+                                });
+                                writeMonthStore(pruneMonthStore(store));
+                            }
+                        } catch (cloudReadError) {
+                            console.warn('保存前合并云端月份失败，仍按本机月份保存：', cloudReadError);
+                        }
+                        const monthStore = pruneMonthStore(readMonthStore());
+                        const monthsPayload = {};
+                        Object.keys(monthStore).sort().forEach(key => {
+                            const entry = monthStore[key];
+                            if (!entry || !entry.schedule || !Object.keys(entry.schedule).length) return;
+                            monthsPayload[key] = {
+                                schedule: entry.schedule,
+                                remarks: Array.isArray(entry.remarks) ? entry.remarks : [],
+                                // 每个月的保存时间，云端清单里直接显示
+                                savedAt: entry.savedAt ? new Date(entry.savedAt).toISOString() : new Date().toISOString()
+                            };
+                        });
                         const payload = {
                             id: CLOUD_ROW_ID,
                             schedule_name: `${selectedYear.value}年${selectedMonth.value}月排班表`,
                             person_name: name.value.trim(),
                             schedule_year: Number(selectedYear.value),
                             schedule_month: Number(selectedMonth.value),
-                            schedule_data: schedule.value,
+                            schedule_data: { __v: 2, __months: monthsPayload },
                             remarks: remarks.value,
                             scheme_override: schemeOverride.value,
                             updated_at: new Date().toISOString()
@@ -2126,7 +2427,9 @@
                         );
                         if (error) throw error;
                         cloudUpdatedAt.value = new Date(payload.updated_at).toLocaleString('zh-CN');
-                        cloudStatus.value = '保存成功：云端最新排班已更新。';
+                        const total = Object.keys(monthsPayload).length;
+                        cloudStatus.value = `保存成功：云端已同步 ${total} 个月（${Object.keys(monthsPayload).sort().join('、')}）。`;
+                        cloudRecord.value = payload;
                         writeCloudCache(payload);
                         cacheShown = true;
                     } catch (error) {
@@ -2164,11 +2467,26 @@
                     cancelPasswordDialog();
                     if (action === 'save') await performSaveCloudSchedule();
                     if (action === 'delete') await performDeleteCloudSchedule();
+                    if (action === 'deletePanel') await showCloudMonthsPanel();
                     if (action === 'rules') openRulesEditor();
                     if (action === 'swap') openSwapHelper();
                 };
                 const saveCloudSchedule = () => openPasswordDialog('save');
                 const deleteCloudSchedule = () => openPasswordDialog('delete');
+                // 「删除云端排班」：先过密码，再打开月份弹窗（清单不裸露在页面上）
+                const openCloudMonthsPanel = () => openPasswordDialog('deletePanel');
+                const showCloudMonthsPanel = async () => {
+                    cloudMonthsPanelOpen.value = true;
+                    await refreshCloudMonths();
+                };
+                const closeCloudMonthsPanel = () => { cloudMonthsPanelOpen.value = false; };
+                // 弹窗里的单月删除：密码已经过了，不再重复要
+                const deleteCloudMonth = (key) => performDeleteCloudMonth(key);
+                // 当前选中的月份在云端有没有
+                const cloudMonthHasCurrent = computed(() => {
+                    const key = monthKey(selectedYear.value, selectedMonth.value);
+                    return cloudMonthList.value.some(item => item.key === key);
+                });
                 const openRulesManager = () => openPasswordDialog('rules');
 
                 /* ---------- 换班助手 ---------- */
@@ -2584,18 +2902,104 @@
                 const clearCloudCache = () => {
                     try { localStorage.removeItem(CLOUD_CACHE_KEY); } catch (_) {}
                 };
+                // 云端那一行可能是新格式（schedule_data.__months 装多个月），也可能是老格式（只含一个月）
+                const monthsFromRecord = (data) => {
+                    const months = {};
+                    const payload = data && data.schedule_data;
+                    if (payload && typeof payload === 'object') {
+                        if (payload.__months && typeof payload.__months === 'object' && !Array.isArray(payload.__months)) {
+                            Object.entries(payload.__months).forEach(([key, value]) => {
+                                if (!/^\d{4}-\d{2}$/.test(key)) return;
+                                if (!value || typeof value !== 'object') return;
+                                if (!value.schedule || typeof value.schedule !== 'object') return;
+                                months[key] = {
+                                    schedule: value.schedule,
+                                    remarks: Array.isArray(value.remarks) ? value.remarks : [],
+                                    savedAt: (value.savedAt && !isNaN(Date.parse(value.savedAt))) ? Date.parse(value.savedAt) : 0
+                                };
+                            });
+                            return months;
+                        }
+                        // 老格式：整份 schedule_data 就是某一个月
+                        const y = Number(data.schedule_year);
+                        const m = Number(data.schedule_month);
+                        if (y > 1970 && m >= 1 && m <= 12) {
+                            months[monthKey(y, m)] = {
+                                schedule: payload,
+                                remarks: Array.isArray(data.remarks) ? data.remarks : [],
+                                savedAt: 0
+                            };
+                        }
+                    }
+                    return months;
+                };
+                // 把云端拿到的月份并进本机档（云端为准），再铺到当前选中的月份上
+                const mergeCloudMonths = (months, updatedAt, hint) => {
+                    const keys = Object.keys(months);
+                    if (keys.length) {
+                        const store = readMonthStore();
+                        keys.forEach(key => {
+                            const entry = months[key];
+                            if (!entry || !entry.schedule || !Object.keys(entry.schedule).length) return;
+                            store[key] = { schedule: entry.schedule, remarks: entry.remarks || [], savedAt: entry.savedAt || Date.now() };
+                        });
+                        writeMonthStore(pruneMonthStore(store));
+                    }
+                    monthStoreVersion.value++;
+                    if (updatedAt) cloudUpdatedAt.value = new Date(updatedAt).toLocaleString('zh-CN');
+                    const filled = applyMonth(selectedYear.value, selectedMonth.value, hint);
+                    return { months: keys.length, filled };
+                };
                 // 云端记录 → 页面状态（缓存和联网两条路径共用）
                 const applyCloudRecord = (data) => {
-                    name.value = data.person_name || '';
+                    cloudRecord.value = data || null;
                     const y = Number(data.schedule_year);
                     const m = Number(data.schedule_month);
                     if (y > 1970) selectedYear.value = y;
                     if (m >= 1 && m <= 12) selectedMonth.value = m;
-                    schedule.value = (data.schedule_data && typeof data.schedule_data === 'object') ? data.schedule_data : {};
-                    remarks.value = Array.isArray(data.remarks) ? data.remarks : [];
                     const scheme = data.scheme_override;
                     schemeOverride.value = (THEME_PRESETS[scheme] || scheme === 'custom') ? scheme : 'ios';
-                    cloudUpdatedAt.value = data.updated_at ? new Date(data.updated_at).toLocaleString('zh-CN') : '';
+                    mergeCloudMonths(monthsFromRecord(data), data.updated_at, '');
+                };
+                // 「云端已存月份」清单：直接由云端那一行算出来，不另外存状态
+                const cloudMonthList = computed(() => {
+                    const record = cloudRecord.value;
+                    if (!record) return [];
+                    const months = monthsFromRecord(record);
+                    const currentKey = monthKey(selectedYear.value, selectedMonth.value);
+                    return Object.keys(months).sort().map(key => {
+                        const [y, m] = key.split('-').map(Number);
+                        const entry = months[key];
+                        return {
+                            key,
+                            year: y,
+                            month: m,
+                            days: Object.keys(entry.schedule || {}).length,
+                            savedAt: entry.savedAt
+                                ? new Date(entry.savedAt).toLocaleString('zh-CN', { month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit' })
+                                : '',
+                            isCurrent: key === currentKey
+                        };
+                    });
+                });
+                // 只刷清单，不动当前正在看的月份
+                const refreshCloudMonths = async () => {
+                    if (cloudMonthsLoading.value || cloudBusy.value) return;
+                    cloudMonthsLoading.value = true;
+                    try {
+                        const sb = await ensureCloudClient();
+                        const { data, error } = await withTimeout(
+                            sb.from('latest_schedule').select('*').eq('id', CLOUD_ROW_ID).maybeSingle(),
+                            '读取云端月份'
+                        );
+                        if (error) throw error;
+                        cloudRecord.value = data || null;
+                        if (data && data.updated_at) cloudUpdatedAt.value = new Date(data.updated_at).toLocaleString('zh-CN');
+                    } catch (error) {
+                        cloudStatus.value = `读取云端月份失败：${error.message || error}`;
+                    } finally {
+                        cloudMonthsLoading.value = false;
+                    }
                 };
                 const applyCachedCloudSchedule = () => {
                     const cached = readCloudCache();
@@ -2633,6 +3037,7 @@
                         if (!data) {
                             cloudStatus.value = '云端目前没有已保存的排班表。';
                             cloudUpdatedAt.value = '';
+                            cloudRecord.value = null;
                             clearCloudCache();
                             cacheShown = false;
                             return;
@@ -2685,7 +3090,7 @@
 
                 // Delete
                 const performDeleteCloudSchedule = async () => {
-                    if (!confirm('确定删除云端当前最新排班表吗？删除后所有访问者都无法再读取。')) return;
+                    if (!confirm('确定删除云端全部排班吗？删除后所有访问者都无法再读取。')) return;
                     cloudBusy.value = true;
                     cloudStatus.value = '正在删除云端排班…';
                     try {
@@ -2697,10 +3102,92 @@
                         if (error) throw error;
                         cloudUpdatedAt.value = '';
                         cloudStatus.value = '云端排班已删除。当前页面本地排班不会被清除。';
+                        cloudRecord.value = null;
+                        cloudMonthsPanelOpen.value = false;
                         clearCloudCache();
                         cacheShown = false;
                     } catch (error) {
                         console.error('云端删除失败：', error);
+                        cloudStatus.value = `删除失败：${error.message || error}`;
+                        alert(cloudStatus.value);
+                    } finally {
+                        cloudBusy.value = false;
+                    }
+                };
+
+                // 只删云端某一个月：把那一行里的这个月份去掉，其余的照旧写回
+                const performDeleteCloudMonth = async (key) => {
+                    if (!/^\d{4}-\d{2}$/.test(key || '')) return;
+                    const [ty, tm] = key.split('-').map(Number);
+                    if (!confirm(`确定删除云端的 ${ty}年${tm}月 吗？其他月份不受影响，本机这张表也不会被清掉。`)) return;
+                    cloudBusy.value = true;
+                    cloudStatus.value = `正在删除云端 ${ty}年${tm}月…`;
+                    try {
+                        const sb = await ensureCloudClient();
+                        // 先读最新，避免拿着过期清单去把别的月份盖掉
+                        const { data: row, error: readError } = await withTimeout(
+                            sb.from('latest_schedule').select('*').eq('id', CLOUD_ROW_ID).maybeSingle(),
+                            '读取云端月份'
+                        );
+                        if (readError) throw readError;
+                        const months = monthsFromRecord(row);
+                        if (!months[key]) {
+                            cloudRecord.value = row || null;
+                            cloudStatus.value = `云端已经没有 ${ty}年${tm}月 了，清单已刷新。`;
+                            return;
+                        }
+                        delete months[key];
+                        const restKeys = Object.keys(months).sort();
+                        if (!restKeys.length) {
+                            // 就剩这一个月，删完等于清空整行
+                            const { error: deleteError } = await withTimeout(
+                                sb.from('latest_schedule').delete().eq('id', CLOUD_ROW_ID),
+                                '删除云端排班'
+                            );
+                            if (deleteError) throw deleteError;
+                            cloudRecord.value = null;
+                            cloudUpdatedAt.value = '';
+                            cloudStatus.value = `已删除云端 ${ty}年${tm}月，云端已经没有排班了。本机那张表还在。`;
+                            clearCloudCache();
+                            cacheShown = false;
+                            return;
+                        }
+                        const rest = {};
+                        restKeys.forEach(k => {
+                            const entry = months[k];
+                            rest[k] = {
+                                schedule: entry.schedule,
+                                remarks: Array.isArray(entry.remarks) ? entry.remarks : [],
+                                savedAt: entry.savedAt ? new Date(entry.savedAt).toISOString() : new Date().toISOString()
+                            };
+                        });
+                        // 被删的如果正好是云端「当前月」，指针挪到剩下的最新一个月
+                        let keepKey = monthKey(Number(row.schedule_year), Number(row.schedule_month));
+                        if (!rest[keepKey]) keepKey = restKeys[restKeys.length - 1];
+                        const [ky, km] = keepKey.split('-').map(Number);
+                        const payload = {
+                            id: CLOUD_ROW_ID,
+                            schedule_name: `${ky}年${km}月排班表`,
+                            person_name: (row && row.person_name) || name.value.trim(),
+                            schedule_year: ky,
+                            schedule_month: km,
+                            schedule_data: { __v: 2, __months: rest },
+                            remarks: rest[keepKey].remarks,
+                            scheme_override: (row && row.scheme_override) || schemeOverride.value,
+                            updated_at: new Date().toISOString()
+                        };
+                        const { error: writeError } = await withTimeout(
+                            sb.from('latest_schedule').upsert(payload, { onConflict: 'id' }),
+                            '更新云端排班'
+                        );
+                        if (writeError) throw writeError;
+                        cloudRecord.value = payload;
+                        cloudUpdatedAt.value = new Date(payload.updated_at).toLocaleString('zh-CN');
+                        cloudStatus.value = `已删除云端 ${ty}年${tm}月；云端还剩 ${restKeys.length} 个月（${restKeys.join('、')}）。本机那张表还在。`;
+                        writeCloudCache(payload);
+                        cacheShown = true;
+                    } catch (error) {
+                        console.error('云端单月删除失败：', error);
                         cloudStatus.value = `删除失败：${error.message || error}`;
                         alert(cloudStatus.value);
                     } finally {
@@ -3151,19 +3638,14 @@
                     ReplaceRules.loadRules();
                     // 节假日数据不阻塞首屏：先渲染农历与节气，联网数据到达后自动补上
                     loadHolidayYear(selectedYear.value);
-                    const savedName = localStorage.getItem('scheduleName');
                     // 先用上次的云端快照渲染（秒出画面），随后后台跟云端对账
-                    applyCachedCloudSchedule();
-                    if (savedName && !cacheShown) {
-                        name.value = savedName;
-                    }
+                    const restored = applyCachedCloudSchedule();
+                    // 没有云端快照时，先铺本机存好的「这个月」
+                    if (!restored) applyMonth(selectedYear.value, selectedMonth.value, '');
                     // 云端同步放后台跑（不 await）：弱网时页面照常可用，状态区会实时反映进度
                     syncFromCloud();
                 });
 
-                watch(name, (newValue) => {
-                    localStorage.setItem('scheduleName', newValue);
-                });
                 watch(schemeOverride, (newValue) => {
                     localStorage.setItem('scheduleTheme', newValue);
                     applyTheme(currentTheme.value);
@@ -3175,9 +3657,12 @@
                 watch(selectedYear, (newYear) => {
                     // 切换年份需要重新取该年度的放假与补班数据
                     loadHolidayYear(newYear);
+                    // 年份变了，表格换成「这年 + 当前月」的那份
+                    switchToMonth(newYear, selectedMonth.value);
                 });
-                watch(selectedMonth, () => {
-                    // 主题现在由用户明确选择，不再随月份自动改变。
+                watch(selectedMonth, (newMonth) => {
+                    // 主题现在由用户明确选择，不再随月份自动改变；月份只负责切表格
+                    switchToMonth(selectedYear.value, newMonth);
                 });
 
                 return {
@@ -3187,6 +3672,8 @@
                     selectedMonth,
                     selectedYear,
                     yearOptions,
+                    monthOptions,
+                    currentMonthHasData,
                     fileInput,
                     schedule,
                     remarks,
@@ -3237,6 +3724,15 @@
                     saveCloudSchedule,
                     loadCloudSchedule,
                     deleteCloudSchedule,
+                    deleteCloudMonth,
+                    cloudMonthList,
+                    cloudMonthHasCurrent,
+                    cloudMonthsLoading,
+                    cloudMonthsPanelOpen,
+                    openCloudMonthsPanel,
+                    closeCloudMonthsPanel,
+                    performDeleteCloudSchedule,
+                    refreshCloudMonths,
                     handleFileSelect,
                     handleDrop,
                     onDragOver,
