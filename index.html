@@ -273,6 +273,8 @@
             font-size: 12.5px;
             line-height: 1.45;
             overflow: hidden;
+            /* 换班标记用绝对定位钉在右下角 */
+            position: relative;
         }
         .schedule-table tr:last-child td { border-bottom: none; }
         .schedule-table td:last-child { border-right: none; }
@@ -538,7 +540,9 @@
             border-bottom: 2px solid var(--btn-text, #fff);
             transform: rotate(-45deg);
         }
-        .swap-body { padding: 0 20px 4px; max-height: 50vh; overflow-y: auto; }
+        .swap-body { padding: 0 20px 4px; }
+        /* 换班助手内容整体一个滚动区：查询结果 + 换班区 + 记录都在里面滚 */
+        .swap-scroll { flex: 1 1 auto; min-height: 0; overflow-y: auto; padding-bottom: 6px; }
         .swap-status { margin: 0 0 10px; color: var(--text-3); font-size: 12.5px; line-height: 1.6; text-align: center; }
         .swap-list { list-style: none; margin: 0 0 10px; padding: 0; display: flex; flex-direction: column; gap: 8px; }
         .swap-group { border: 1px solid var(--line); border-radius: 10px; padding: 8px 10px; background: var(--card); }
@@ -566,6 +570,88 @@
             font-size: 13px;
             line-height: 1.7;
         }
+
+        /* 换班：把我的班和谁换（只改这一天的显示，不动 Excel 与云端排班） */
+        .swap-make {
+            margin: 2px 20px 10px;
+            border: 1px solid var(--line);
+            border-radius: 12px;
+            padding: 10px 12px;
+            background: var(--empty-cell, #FAFBFC);
+        }
+        .swap-make-lead { margin: 0 0 7px; color: var(--text-3); font-size: 12px; }
+        .swap-mine { margin: 0 0 8px; font-size: 13px; line-height: 1.6; color: var(--text); }
+        .swap-mine b { font-weight: 600; }
+        .swap-mine .swap-arrow { color: var(--text-3); margin: 0 4px; }
+        .swap-mine-empty { color: var(--text-3); font-size: 12px; }
+        .swap-pick-row { display: flex; align-items: center; gap: 8px; }
+        .swap-pick {
+            flex: 1 1 auto;
+            min-width: 0;
+            min-height: 38px;
+            padding: 0 8px;
+            border: 1px solid var(--line);
+            border-radius: 10px;
+            background: var(--card);
+            color: var(--text);
+            font-size: 13px;
+            font-family: var(--font);
+        }
+        .swap-pick-row .btn { flex: 0 0 auto; width: auto; padding: 9px 14px; }
+        .swap-warn { margin: 8px 0 0; font-size: 11.5px; line-height: 1.55; color: #8A5A00; }
+        html[data-theme="dark"] .swap-warn { color: #F0C98A; }
+        .swap-line-note { margin: 0 0 8px; font-size: 12px; line-height: 1.55; color: var(--text-3); }
+        .swap-line-status { margin: 6px 0 0; font-size: 12px; color: var(--primary); line-height: 1.55; }
+
+        /* 换班记录 */
+        .swap-log { margin: 0 20px 6px; }
+        .swap-log-head { display: flex; justify-content: space-between; align-items: center; margin: 10px 0 6px; }
+        .swap-log-head strong { font-size: 12.5px; color: var(--text-2); }
+        .swap-log-list {
+            list-style: none;
+            margin: 0;
+            padding: 0;
+            border: 1px solid var(--line);
+            border-radius: 12px;
+            overflow: hidden;
+        }
+        .swap-log-row { display: flex; align-items: center; gap: 8px; padding: 8px 10px; border-top: 1px solid var(--line-soft); }
+        .swap-log-row:first-child { border-top: none; }
+        .swap-log-main { flex: 1 1 auto; min-width: 0; }
+        .swap-log-title { font-size: 13px; font-weight: 600; }
+        .swap-log-meta { margin-top: 2px; font-size: 11.5px; color: var(--text-3); }
+        .swap-log-meta s { color: var(--text-3); }
+        .swap-stale { margin-left: 6px; color: #A16A00; }
+        html[data-theme="dark"] .swap-stale { color: #F0C96A; }
+        .swap-undo {
+            flex: 0 0 auto;
+            width: auto;
+            padding: 5px 10px;
+            font-size: 12px;
+            border: 1px solid var(--line);
+            border-radius: 8px;
+            background: var(--card);
+            color: var(--text-2);
+            font-family: var(--font);
+            cursor: pointer;
+        }
+        .swap-undo:disabled { opacity: .5; }
+        .swap-empty-note { margin: 0; padding: 8px 0; color: var(--text-3); font-size: 12px; }
+
+        /* 日历里被换掉的那天：右下角一个小 ⇄，不占班次位置 */
+        .swap-mark {
+            position: absolute;
+            right: 3px;
+            bottom: 3px;
+            font-size: 9px;
+            line-height: 1.4;
+            padding: 0 3px;
+            border-radius: 4px;
+            color: var(--primary);
+            background: color-mix(in srgb, var(--primary) 14%, transparent);
+        }
+        html[data-theme="dark"] .swap-mark { background: color-mix(in srgb, var(--primary) 26%, transparent); }
+
         .rules-warn {
             margin: 0 20px 10px;
             padding: 8px 10px;
@@ -589,6 +675,10 @@
             .rules-dialog-footer { padding: 8px 14px 16px; }
             .rules-dialog-actions { flex-direction: column; }
             .rules-dialog-actions .btn { width: 100%; }
+            .swap-make, .swap-log { margin-left: 14px; margin-right: 14px; }
+            .swap-pick { min-height: 42px; font-size: 15px; }
+            .swap-pick-row .btn { padding: 9px 12px; font-size: 13px; }
+            .swap-mark { font-size: 8px; right: 2px; bottom: 2px; padding: 0 2px; }
         }
 
         /* 加载提示 */
@@ -1083,6 +1173,13 @@
         .today-date { color: var(--text); font-weight: 600; }
         .today-shift { color: var(--text); font-weight: 600; }
         .today-shift.empty { color: var(--text-3); font-weight: 500; }
+        .today-swap {
+            font-size: 11px;
+            padding: 1px 6px;
+            border-radius: 999px;
+            color: var(--primary);
+            background: color-mix(in srgb, var(--primary) 13%, transparent);
+        }
         .today-lunar { color: var(--text-3); font-size: 11.5px; }
 
         /* 今天摘要条：左栏（日期+排班）固定，右栏天气放不下时慢速横向滚动 */
@@ -1494,6 +1591,7 @@
                 <span v-if="todayInfo.lunarText" class="today-lunar">{{ todayInfo.lunarText }}</span>
                 <span v-if="todayInfo.shiftText" class="today-shift">{{ todayInfo.shiftText }}</span>
                 <span v-else class="today-shift empty">当天暂无排班</span>
+                <span v-if="todayInfo.swapWith" class="today-swap">⇄ 与{{ todayInfo.swapWith }}换班</span>
                 <span v-if="todayInfo.holidayText" class="tag tag-offday">{{ todayInfo.holidayText }}</span>
             </div>
             <div v-if="weatherInfo && weatherInfo.status !== 'failed'" class="today-weather"
@@ -1553,6 +1651,12 @@
                                         </span>
                                     </div>
                                 </div>
+                                <!-- 换班来的班：右下角一个小 ⇄，不占班次位置 -->
+                                <span
+                                    v-if="day.scheduleInfo.swap"
+                                    class="swap-mark"
+                                    :title="'与' + day.scheduleInfo.swap.with + '换班，原来是 ' + (day.scheduleInfo.swap.mine || '空')"
+                                >⇄</span>
                             </template>
                         </td>
                     </tr>
@@ -1686,7 +1790,7 @@
             <button class="btn ghost" @click="openSwapManager" :disabled="swapBusy">
                 换班助手
             </button>
-            <p style="margin:5px 0 0; color:var(--text-3); font-size:12px;">查某一天谁在休息、谁上工或备班，方便找人换班</p>
+            <p style="margin:5px 0 0; color:var(--text-3); font-size:12px;">查某一天谁在休息、谁上工或备班，也能直接和同事换班（不动原排班表）</p>
         </div>
 
         <!-- 换班助手：选日期 → 查询 → 列出其他人当天的班次 -->
@@ -1697,26 +1801,71 @@
                     <p>选一天，查出其他人当天的班：工、休、备1、备、帮（已排除你自己）。</p>
                 </div>
                 <div class="swap-query">
-                    <input class="swap-date" type="date" v-model="swapDate" aria-label="选择日期">
+                    <input class="swap-date" type="date" v-model="swapDate" @change="onSwapDateChange" aria-label="选择日期">
                     <button type="button" class="btn swap-btn" @click="querySwap" :disabled="swapBusy">查询</button>
                 </div>
                 <label class="swap-toggle">
                     <input type="checkbox" v-model="swapShowAll" @change="querySwap">
                     <span>显示当天全部班次（含早/中/晚/夜、数字窗口）</span>
                 </label>
-                <div class="swap-body">
-                    <p v-if="swapStatus" class="swap-status">{{ swapStatus }}</p>
-                    <ul v-if="swapGroups.length" class="swap-list">
-                        <li v-for="group in swapGroups" :key="group.code" class="swap-group">
-                            <div class="swap-group-head">
-                                <span class="swap-code" :class="'code-' + group.key">{{ group.code }}</span>
-                                <span class="swap-group-note">{{ group.hint ? group.hint + ' · ' : '' }}{{ group.items.length }} 人</span>
-                            </div>
-                            <div class="swap-names">
-                                <span v-for="person in group.items" :key="person" class="swap-name">{{ person }}</span>
-                            </div>
-                        </li>
-                    </ul>
+                <div class="swap-scroll">
+                    <div class="swap-body">
+                        <p v-if="swapStatus" class="swap-status">{{ swapStatus }}</p>
+                        <ul v-if="swapGroups.length" class="swap-list">
+                            <li v-for="group in swapGroups" :key="group.code" class="swap-group">
+                                <div class="swap-group-head">
+                                    <span class="swap-code" :class="'code-' + group.key">{{ group.code }}</span>
+                                    <span class="swap-group-note">{{ group.hint ? group.hint + ' · ' : '' }}{{ group.items.length }} 人</span>
+                                </div>
+                                <div class="swap-names">
+                                    <span v-for="person in group.items" :key="person" class="swap-name">{{ person }}</span>
+                                </div>
+                            </li>
+                        </ul>
+                    </div>
+
+                    <!-- 换班：把我的班和谁换；只改这一天显示，不动 Excel 与云端排班 -->
+                    <div class="swap-make">
+                        <p class="swap-make-lead">换班：把我的班和谁换</p>
+                        <p v-if="swapThisDayDone" class="swap-line-note">这天已经有换班记录，想改先在下面撤销那条。</p>
+                        <p v-if="swapMineText" class="swap-mine">
+                            我 {{ swapDateLabel }}：<b>{{ swapMineText }}</b>
+                            <template v-if="swapTargetText"><span class="swap-arrow">→</span><b>{{ swapTargetText }}</b></template>
+                        </p>
+                        <p v-else class="swap-mine swap-mine-empty">{{ swapDateLabel }} 这天我这边还没有排班，也可以手填对方的班来换。</p>
+                        <div class="swap-pick-row">
+                            <select v-if="swapCandidates.length" class="swap-pick" v-model="swapPickPerson" :disabled="swapSaving" aria-label="选择同事">
+                                <option value="">选择同事</option>
+                                <option v-for="item in swapCandidates" :key="item.person" :value="item.person">{{ item.person }} · {{ item.text }}</option>
+                            </select>
+                            <input v-else class="swap-pick" v-model="swapManualText" :disabled="swapSaving" placeholder="对方当天班次，如 休息" aria-label="对方当天班次">
+                            <button type="button" class="btn" @click="confirmSwap" :disabled="swapSaving || !swapTargetText || swapTargetSame">确认换班</button>
+                        </div>
+                        <p v-if="swapTargetSame" class="swap-warn">你俩这天的班一样，换了没有变化。</p>
+                        <p v-if="swapLineStatus" class="swap-line-status">{{ swapLineStatus }}</p>
+                        <p class="swap-warn">只改这一天的显示：Excel 和云端排班数据都不动，随时能撤销。</p>
+                    </div>
+
+                    <!-- 换班记录 -->
+                    <div class="swap-log">
+                        <div class="swap-log-head">
+                            <strong>换班记录（{{ swapLogRows.length }}）</strong>
+                            <span style="color:var(--text-3);font-size:11.5px;">按日期倒序</span>
+                        </div>
+                        <ul v-if="swapLogRows.length" class="swap-log-list">
+                            <li v-for="row in swapLogRows" :key="row.date" class="swap-log-row">
+                                <div class="swap-log-main">
+                                    <div class="swap-log-title">{{ row.label }} · 与{{ row.with }}换班</div>
+                                    <div class="swap-log-meta">
+                                        <s>{{ row.mine }}</s> → {{ row.theirs }}
+                                        <span v-if="row.stale" class="swap-stale">原班已变</span>
+                                    </div>
+                                </div>
+                                <button type="button" class="swap-undo" @click="undoSwap(row.date)" :disabled="swapSaving">撤销</button>
+                            </li>
+                        </ul>
+                        <p v-else class="swap-empty-note">还没有换班记录。</p>
+                    </div>
                 </div>
                 <div class="rules-dialog-footer">
                     <p class="rules-status">{{ swapSource }}</p>
@@ -2014,6 +2163,14 @@
                 const boardSource = ref('');
                 const SWAP_BOARD_KEY = 'staffBoard:v1';
                 const SWAP_BOARD_ROW_ID = 2; // 复用 schedule_rules 表第 2 行存全员班次，免新建表
+                // 换班覆盖层：只改某一天的显示，不动 Excel 与云端排班数据
+                const swapOverlay = ref({}); // { 'YYYY-MM-DD': { with, mineText, theirsText, at } }
+                const swapPickPerson = ref('');
+                const swapManualText = ref('');
+                const swapSaving = ref(false);
+                const swapLineStatus = ref('');
+                const SWAP_OVERLAY_KEY = 'swapOverlay:v1';
+                const SWAP_OVERLAY_PENDING_KEY = 'swapOverlayPending:v1';
                 const SWAP_HINTS = { '工': '上班', '休': '休息', '备': '备班', '备1': '备班1', '备2': '备班2', '帮': '帮班', '早': '早班', '中': '中班', '晚': '晚班', '夜': '夜班' };
                 // null=未探测 / true=云端可读写 / false=云端未授权（退化为本机保存）
                 const rulesCloudOk = ref(null);
@@ -2533,21 +2690,35 @@
                     return touched;
                 };
 
+                // 写 schedule_rules 第 2 行：先读整行再合并，避免「全员班次」和「换班记录」互相冲掉
+                const writeSwapBoardRow = async (patch) => {
+                    const sb = await ensureCloudClient();
+                    const { data, error } = await withTimeout(
+                        sb.from('schedule_rules')
+                            .select('rules').eq('id', SWAP_BOARD_ROW_ID).maybeSingle(),
+                        '读取云端换班数据',
+                        CLOUD_RULES_TIMEOUT_MS
+                    );
+                    if (error) throw error;
+                    const base = (data && data.rules && typeof data.rules === 'object') ? data.rules : {};
+                    const { error: writeError } = await withTimeout(
+                        sb.from('schedule_rules').upsert({
+                            id: SWAP_BOARD_ROW_ID,
+                            rules: { ...base, ...patch },
+                            updated_at: new Date().toISOString()
+                        }, { onConflict: 'id' }),
+                        '同步换班数据到云端',
+                        15000
+                    );
+                    if (writeError) throw writeError;
+                    return true;
+                };
+
                 // 把全员班次同步到云端（复用 schedule_rules 表第 2 行），换设备也能查
                 const pushStaffBoard = async () => {
                     if (!staffBoard.value.people.length) return false;
                     try {
-                        const sb = await ensureCloudClient();
-                        const { error } = await withTimeout(
-                            sb.from('schedule_rules').upsert({
-                                id: SWAP_BOARD_ROW_ID,
-                                rules: staffBoard.value,
-                                updated_at: new Date().toISOString()
-                            }, { onConflict: 'id' }),
-                            '同步全员班次到云端',
-                            15000
-                        );
-                        if (error) throw error;
+                        await writeSwapBoardRow(staffBoard.value);
                         boardSource.value = 'cloud';
                         return true;
                     } catch (error) {
@@ -2578,6 +2749,196 @@
                     }
                     return false;
                 };
+
+                /* ---- 换班记录：本机 + 云端（存在 schedule_rules 第 2 行的 rules.swaps 里） ---- */
+                const loadSwapOverlay = () => {
+                    try {
+                        const raw = localStorage.getItem(SWAP_OVERLAY_KEY);
+                        if (!raw) return;
+                        const parsed = JSON.parse(raw);
+                        if (parsed && typeof parsed === 'object' && !Array.isArray(parsed)) swapOverlay.value = parsed;
+                    } catch (error) {
+                        console.warn('换班记录读取失败：', error);
+                    }
+                };
+
+                const saveSwapOverlay = () => {
+                    try {
+                        localStorage.setItem(SWAP_OVERLAY_KEY, JSON.stringify(swapOverlay.value));
+                    } catch (error) {
+                        console.warn('换班记录保存失败：', error);
+                    }
+                };
+
+                // 云端没写成功时留个记号，下次打开换班助手先把本机这份补推上去
+                const hasSwapPending = () => {
+                    try { return localStorage.getItem(SWAP_OVERLAY_PENDING_KEY) === '1'; } catch (error) { return false; }
+                };
+                const setSwapPending = (flag) => {
+                    try {
+                        if (flag) localStorage.setItem(SWAP_OVERLAY_PENDING_KEY, '1');
+                        else localStorage.removeItem(SWAP_OVERLAY_PENDING_KEY);
+                    } catch (error) { /* 记号丢了也不影响本机数据 */ }
+                };
+
+                const pushSwapOverlay = async () => {
+                    try {
+                        await writeSwapBoardRow({ swaps: swapOverlay.value });
+                        setSwapPending(false);
+                        return true;
+                    } catch (error) {
+                        console.warn('换班记录同步云端失败，只留本机：', error);
+                        setSwapPending(true);
+                        return false;
+                    }
+                };
+
+                // 读云端：以云端为准（这样在另一台设备撤销也能同步过来）；读不到就继续用本机
+                const loadCloudSwapOverlay = async () => {
+                    try {
+                        const sb = await ensureCloudClient();
+                        const { data, error } = await withTimeout(
+                            sb.from('schedule_rules')
+                                .select('rules').eq('id', SWAP_BOARD_ROW_ID).maybeSingle(),
+                            '读取云端换班记录',
+                            CLOUD_RULES_TIMEOUT_MS
+                        );
+                        if (error) throw error;
+                        const swaps = data && data.rules && data.rules.swaps;
+                        if (swaps && typeof swaps === 'object' && !Array.isArray(swaps)) {
+                            swapOverlay.value = swaps;
+                            saveSwapOverlay();
+                            return true;
+                        }
+                        // 云端还没有这个字段：把本机已有的推上去
+                        if (Object.keys(swapOverlay.value).length) return pushSwapOverlay();
+                        return true;
+                    } catch (error) {
+                        console.warn('云端换班记录读取失败：', error);
+                        return false;
+                    }
+                };
+
+                const rulesNow = () => (typeof ReplaceRules !== 'undefined' && ReplaceRules && ReplaceRules.rules) || {};
+
+                const swapDateLabel = computed(() => {
+                    const date = dayjs(swapDate.value, 'YYYY-MM-DD', true);
+                    return date.isValid() ? `${date.month() + 1}月${date.date()}日` : '';
+                });
+
+                // 我那天 Excel 里的原班（不含换班覆盖，否则撤销后原班就找不回来了）
+                const swapMineText = computed(() => {
+                    const date = String(swapDate.value || '').trim();
+                    if (!date) return '';
+                    return resolveRawScheduleEntry(date).content || '';
+                });
+
+                // 当天可选同事：班次不同的排前面（换了才有意义），同班的排后面
+                const swapCandidates = computed(() => {
+                    const date = String(swapDate.value || '').trim();
+                    const map = (staffBoard.value.days || {})[date] || {};
+                    const self = String(name.value || '').replace(/\s+/g, '');
+                    const rules = rulesNow();
+                    const mine = swapMineText.value;
+                    return Object.entries(map)
+                        .map(([person, raw]) => ({
+                            person: String(person).replace(/\s+/g, ''),
+                            raw: String(raw ?? '').trim(),
+                            text: applyRulesToText(String(raw ?? '').trim(), rules)
+                        }))
+                        .filter(item => item.person && item.text && (!self || item.person !== self))
+                        .sort((a, b) => {
+                            const sameA = a.text === mine ? 1 : 0;
+                            const sameB = b.text === mine ? 1 : 0;
+                            if (sameA !== sameB) return sameA - sameB;
+                            return a.person.localeCompare(b.person, 'zh-Hans-CN');
+                        });
+                });
+
+                const swapPicked = computed(() => swapCandidates.value.find(item => item.person === swapPickPerson.value) || null);
+                const swapTargetText = computed(() => {
+                    if (swapPicked.value) return swapPicked.value.text;
+                    return String(swapManualText.value || '').trim();
+                });
+                const swapTargetSame = computed(() => Boolean(swapTargetText.value) && swapTargetText.value === swapMineText.value);
+                const swapThisDayDone = computed(() => Boolean(swapOverlay.value[String(swapDate.value || '').trim()]));
+
+                // 换日期时清掉上一天的选人状态，避免带着别人名字换到另一天
+                const onSwapDateChange = () => {
+                    swapPickPerson.value = '';
+                    swapManualText.value = '';
+                    swapLineStatus.value = '';
+                };
+
+                const confirmSwap = async () => {
+                    const date = String(swapDate.value || '').trim();
+                    if (!date) { swapLineStatus.value = '请先选一个日期。'; return; }
+                    const target = swapTargetText.value;
+                    if (!target) { swapLineStatus.value = '先选同事，或手填对方当天的班次。'; return; }
+                    const mine = swapMineText.value;
+                    if (target === mine) { swapLineStatus.value = '你俩这天的班一样，换了没有变化。'; return; }
+                    if (swapOverlay.value[date]) {
+                        const ok = confirm(`${swapDateLabel.value} 已经有换班记录了。要先撤销那条才能重新换，现在撤销并重新换吗？`);
+                        if (!ok) return;
+                    }
+                    swapSaving.value = true;
+                    swapLineStatus.value = '正在保存…';
+                    const entry = {
+                        with: swapPicked.value ? swapPicked.value.person : '同事',
+                        mineText: mine,
+                        theirsText: target,
+                        theirsRaw: swapPicked.value ? swapPicked.value.raw : '',
+                        at: new Date().toISOString()
+                    };
+                    swapOverlay.value = { ...swapOverlay.value, [date]: entry };
+                    saveSwapOverlay();
+                    const ok = await pushSwapOverlay();
+                    swapLineStatus.value = ok
+                        ? `已换：${swapDateLabel.value} 显示「${target}」，本机和云端都记下了。`
+                        : `已换：${swapDateLabel.value} 显示「${target}」。云端这次没连上，先存在本机，下次打开会自动重推。`;
+                    swapPickPerson.value = '';
+                    swapManualText.value = '';
+                    swapSaving.value = false;
+                    querySwap();
+                };
+
+                const undoSwap = async (date) => {
+                    const key = String(date || '').trim();
+                    const entry = swapOverlay.value[key];
+                    if (!entry) return;
+                    const d = dayjs(key, 'YYYY-MM-DD', true);
+                    const label = d.isValid() ? `${d.month() + 1}月${d.date()}日` : key;
+                    if (!confirm(`撤销 ${label} 与「${entry.with || '同事'}」的换班？撤销后这天恢复 Excel 原始班次。`)) return;
+                    swapSaving.value = true;
+                    const next = { ...swapOverlay.value };
+                    delete next[key];
+                    swapOverlay.value = next;
+                    saveSwapOverlay();
+                    const ok = await pushSwapOverlay();
+                    swapLineStatus.value = ok
+                        ? `${label} 已撤销，恢复 Excel 原始班次。`
+                        : `${label} 已在本机撤销；云端这次没连上，下次打开会自动重推。`;
+                    swapSaving.value = false;
+                };
+
+                // 换班记录列表：按月内日期倒序，原班和现在对不上就提示「原班已变」
+                const swapLogRows = computed(() => {
+                    return Object.entries(swapOverlay.value || {})
+                        .filter(([date]) => /^\d{4}-\d{2}-\d{2}$/.test(date))
+                        .map(([date, entry]) => {
+                            const d = dayjs(date, 'YYYY-MM-DD', true);
+                            const current = resolveRawScheduleEntry(date).content || '';
+                            return {
+                                date,
+                                label: d.isValid() ? `${d.month() + 1}月${d.date()}日` : date,
+                                with: entry.with || '同事',
+                                mine: entry.mineText || '（原来没有班）',
+                                theirs: entry.theirsText || '',
+                                stale: Boolean(current && entry.mineText && current !== entry.mineText)
+                            };
+                        })
+                        .sort((a, b) => (a.date < b.date ? 1 : -1));
+                });
 
                 const swapSource = computed(() => {
                     const people = staffBoard.value.people.length;
@@ -2670,11 +3031,19 @@
                 const openSwapHelper = async () => {
                     swapDate.value = toDateKey(new Date());
                     swapOpen.value = true;
+                    swapPickPerson.value = '';
+                    swapManualText.value = '';
+                    swapLineStatus.value = '';
+                    // 上次没同步上去的换班记录，先把本机这份补推
+                    if (hasSwapPending() && Object.keys(swapOverlay.value).length) {
+                        await pushSwapOverlay();
+                    }
                     if (!Object.keys(staffBoard.value.days).length) {
                         swapStatus.value = '正在读取班次数据…';
                         swapGroups.value = [];
                         await loadCloudStaffBoard();
                     }
+                    loadCloudSwapOverlay();
                     querySwap();
                 };
 
@@ -3246,7 +3615,7 @@
                 };
 
                 // 取某天的排班：优先按原始班次代码换算，老数据退化为前缀识别，改完规则立刻生效
-                const resolveScheduleEntry = (dateStr) => {
+                const resolveRawScheduleEntry = (dateStr) => {
                     const entry = schedule.value[dateStr];
                     if (!entry) return {};
                     const rules = (typeof ReplaceRules !== 'undefined' && ReplaceRules && ReplaceRules.rules) || {};
@@ -3260,6 +3629,24 @@
                     if (typeof entry.content !== 'string' || !entry.content) return entry;
                     const mapped = applyRulesToText(entry.content, rules);
                     return mapped === entry.content ? entry : { ...entry, content: mapped };
+                };
+
+                // 日历上的日内容都从这一处出去：换班就是在这里把这一天换成对方的班，
+                // 原始 schedule、Excel、云端排班数据都不动，撤销即恢复原样。
+                const resolveScheduleEntry = (dateStr) => {
+                    const base = resolveRawScheduleEntry(dateStr);
+                    const override = swapOverlay.value[dateStr];
+                    if (!override || !override.theirsText) return base;
+                    return {
+                        ...base,
+                        code: '',
+                        content: override.theirsText,
+                        swap: {
+                            with: override.with || '同事',
+                            mine: override.mineText || '',
+                            theirs: override.theirsText
+                        }
+                    };
                 };
 
                 // 写回云端前，把表格内容统一换成当前规则下的写法，保证别人看到的一致
@@ -3503,7 +3890,8 @@
                     const weekday = ['周日', '周一', '周二', '周三', '周四', '周五', '周六'][date.day()];
                     const local = CAL ? CAL.getDayInfo(date.toDate()) : null;
                     const holiday = CAL ? CAL.lookupHoliday(holidayDays.value, key) : null;
-                    const content = resolveScheduleEntry(key).content || '';
+                    const entry = resolveScheduleEntry(key);
+                    const content = entry.content || '';
                     const lines = formatScheduleLines(content).map(line => (line.time ? `${line.shift} ${line.time}` : line.shift));
 
                     let holidayText = '';
@@ -3514,6 +3902,7 @@
                         lunarText: local ? [local.lunar, local.solarTerm].filter(Boolean).join(' ') : '',
                         holidayText,
                         shiftText: lines.join(' · '),
+                        swapWith: (entry.swap && entry.swap.with) || '',
                         isOffDay: Boolean(holiday && holiday.isOffDay)
                     };
                 });
@@ -3633,7 +4022,9 @@
                         else if (darkQuery.addListener) darkQuery.addListener(onSchemeChange);
                     } catch (_) {}
                     loadStaffBoard();
+                    loadSwapOverlay(); // 换班记录：先摆上本机那份，云端回来再以云端为准
                     loadCloudStaffBoard(); // 云端那份可能更全（换设备也靠它）
+                    loadCloudSwapOverlay(); // 手机上换的班，打开就带过来
                     // 页面久置跨过零点、或从后台切回时，自动把「今天」挪到新的一天
                     const syncToday = () => {
                         const next = toDateKey(new Date());
@@ -3733,6 +4124,20 @@
                     openSwapManager,
                     closeSwapHelper,
                     querySwap,
+                    swapPickPerson,
+                    swapManualText,
+                    swapSaving,
+                    swapLineStatus,
+                    swapDateLabel,
+                    swapMineText,
+                    swapCandidates,
+                    swapTargetText,
+                    swapTargetSame,
+                    swapThisDayDone,
+                    swapLogRows,
+                    onSwapDateChange,
+                    confirmSwap,
+                    undoSwap,
                     closeRulesEditor,
                     saveCloudRules,
                     saveCloudSchedule,
