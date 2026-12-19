@@ -651,6 +651,45 @@
             background: color-mix(in srgb, var(--primary) 14%, transparent);
         }
         html[data-theme="dark"] .swap-mark { background: color-mix(in srgb, var(--primary) 26%, transparent); }
+        /* ⇄ 的点击热区：视觉不变，四周各多给 8px，手指好按 */
+        .swap-mark { cursor: pointer; touch-action: manipulation; }
+        .swap-mark::after { content: ''; position: absolute; inset: -8px; border-radius: 8px; }
+
+        /* 换班说明气泡：点 ⇄ 或鼠标悬停时浮出，2.6 秒后自动消失 */
+        .swap-tip {
+            position: fixed;
+            z-index: 60;
+            max-width: min(80vw, 280px);
+            padding: 7px 11px;
+            border-radius: 9px;
+            background: rgba(28, 30, 36, .95);
+            color: #fff;
+            font-size: 12px;
+            line-height: 1.55;
+            text-align: center;
+            box-shadow: 0 8px 22px rgba(0, 0, 0, .24);
+            pointer-events: none;
+            transform: translate(-50%, -100%);
+            animation: swap-tip-in .16s ease-out;
+        }
+        .swap-tip.is-below { transform: translate(-50%, 0); }
+        /* 深色主题下纯黑气泡看不见，改成主题色点缀的深蓝灰 */
+        html[data-theme="dark"] .swap-tip {
+            background: color-mix(in srgb, var(--primary) 30%, #101216);
+            border: 1px solid color-mix(in srgb, var(--primary) 55%, transparent);
+            box-shadow: 0 8px 24px rgba(0, 0, 0, .5);
+        }
+        .swap-tip-title { display: block; font-weight: 600; }
+        .swap-tip-detail { display: block; margin-top: 2px; opacity: .78; }
+        @keyframes swap-tip-in {
+            from { opacity: 0; transform: translate(-50%, calc(-100% + 4px)); }
+            to { opacity: 1; }
+        }
+        .swap-tip.is-below { animation-name: swap-tip-in-below; }
+        @keyframes swap-tip-in-below {
+            from { opacity: 0; transform: translate(-50%, -4px); }
+            to { opacity: 1; }
+        }
 
         .rules-warn {
             margin: 0 20px 10px;
@@ -1655,7 +1694,10 @@
                                 <span
                                     v-if="day.scheduleInfo.swap"
                                     class="swap-mark"
-                                    :title="'与' + day.scheduleInfo.swap.with + '换班，原来是 ' + (day.scheduleInfo.swap.mine || '空')"
+                                    role="button"
+                                    :aria-label="`与${day.scheduleInfo.swap.with}换班，点按查看详情`"
+                                    @click.stop="showSwapTip($event, day)"
+                                    @mouseenter="showSwapTip($event, day)"
                                 >⇄</span>
                             </template>
                         </td>
@@ -1972,6 +2014,18 @@
             </section>
         </div>
 
+        <!-- 换班说明气泡：2.6 秒自动消失，不挡点击 -->
+        <div
+            v-if="swapTip"
+            class="swap-tip"
+            :class="{ 'is-below': swapTip.below }"
+            :style="{ left: swapTip.x + 'px', top: swapTip.y + 'px' }"
+            role="status"
+        >
+            <span class="swap-tip-title">{{ swapTip.title }}</span>
+            <span v-if="swapTip.detail" class="swap-tip-detail">{{ swapTip.detail }}</span>
+        </div>
+
         <!-- 加载提示 -->
         <div v-if="loading" class="loading">
             处理中...
@@ -2172,6 +2226,44 @@
                 const SWAP_OVERLAY_KEY = 'swapOverlay:v1';
                 const SWAP_OVERLAY_PENDING_KEY = 'swapOverlayPending:v1';
                 const SWAP_HINTS = { '工': '上班', '休': '休息', '备': '备班', '备1': '备班1', '备2': '备班2', '帮': '帮班', '早': '早班', '中': '中班', '晚': '晚班', '夜': '夜班' };
+                // 日历右下角 ⇄ 的说明气泡：点一下或悬停浮出，2.6 秒自动收起
+                const swapTip = ref(null); // { title, detail, x, y, below }
+                let swapTipTimer = null;
+                const hideSwapTip = () => {
+                    if (swapTipTimer) { clearTimeout(swapTipTimer); swapTipTimer = null; }
+                    swapTip.value = null;
+                };
+                const showSwapTip = (event, day) => {
+                    const swap = day && day.scheduleInfo && day.scheduleInfo.swap;
+                    if (!swap) return;
+                    const el = event && event.currentTarget;
+                    // 挂在整格上而不是小图标上：气泡落在格子正上方，被点的那天本身不被挡住
+                    const cell = el && el.closest ? (el.closest('td') || el) : null;
+                    const vw = window.innerWidth || document.documentElement.clientWidth;
+                    const vh = window.innerHeight || document.documentElement.clientHeight;
+                    const rect = cell ? cell.getBoundingClientRect() : { left: vw / 2, width: 0, top: vh / 2, bottom: vh / 2 };
+                    const month = Number(selectedMonth.value) || 0;
+                    const title = `${month}月${day.date}日 与${swap.with}换班`;
+                    const detail = `原来 ${swap.mine || '空'} → 现在 ${swap.theirs || '空'}`;
+                    const below = rect.top < 96;
+                    swapTip.value = { title, detail, x: rect.left + rect.width / 2, y: below ? rect.bottom + 8 : rect.top - 8, below };
+                    if (swapTipTimer) clearTimeout(swapTipTimer);
+                    // 渲染后按真实气泡宽度把左右夹回屏幕内
+                    Vue.nextTick(() => {
+                        const tip = document.querySelector('.swap-tip');
+                        if (!tip || !swapTip.value) return;
+                        const half = tip.offsetWidth / 2;
+                        const outer = window.innerWidth || vw;
+                        swapTip.value = {
+                            ...swapTip.value,
+                            x: Math.min(Math.max(swapTip.value.x, half + 8), Math.max(half + 8, outer - half - 8))
+                        };
+                    });
+                    swapTipTimer = setTimeout(() => {
+                        swapTip.value = null;
+                        swapTipTimer = null;
+                    }, 2600);
+                };
                 // null=未探测 / true=云端可读写 / false=云端未授权（退化为本机保存）
                 const rulesCloudOk = ref(null);
                 // 日历数据：农历/节气本地计算，法定节假日与调休补班来自在线数据层
@@ -4125,6 +4217,9 @@
                     closeSwapHelper,
                     querySwap,
                     swapPickPerson,
+                    swapTip,
+                    showSwapTip,
+                    hideSwapTip,
                     swapManualText,
                     swapSaving,
                     swapLineStatus,
