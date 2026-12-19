@@ -930,6 +930,15 @@
             line-height: 1.45;
             font-weight: 650;
             white-space: nowrap;
+            touch-action: manipulation;
+        }
+        /* 有对应时间的班次标签可点：加一道虚线提示这里能看时间 */
+        .shift-tag.has-time {
+            cursor: pointer;
+            text-decoration: underline dotted;
+            text-decoration-thickness: 1px;
+            text-underline-offset: 3px;
+            text-decoration-color: color-mix(in srgb, currentColor 40%, transparent);
         }
         /* 班次标签配色由主题双主色派生（见 applyTheme），这里的值只是兜底 */
         .shift-morning { background: var(--shift-morning-bg, #E5F0FF); color: var(--shift-morning-fg, #2463B8); }
@@ -1683,11 +1692,15 @@
                                         :key="lineIndex"
                                         class="schedule-line"
                                     >
-                                        <span class="shift-tag" :class="getShiftClass(line.shift)">{{ line.shift }}</span>
-                                        <span v-if="line.time" class="schedule-time" :title="line.time">
-                                            <span class="time-part">{{ line.timeEnd ? line.timeStart + '~' : line.timeStart }}</span>
-                                            <span v-if="line.timeEnd" class="time-part">{{ line.timeEnd }}</span>
-                                        </span>
+                                        <!-- 班次标签：时间默认不显示，点一下才用气泡给出对应时间 -->
+                                        <span
+                                            class="shift-tag"
+                                            :class="[getShiftClass(line.shift), { 'has-time': !!line.time }]"
+                                            role="button"
+                                            :aria-label="`${line.shift}${line.time ? '，对应时间 ' + line.time : ''}，点按查看`"
+                                            @click.stop="showShiftTip($event, day, line)"
+                                            @mouseenter="showShiftTip($event, day, line)"
+                                        >{{ line.shift }}</span>
                                     </div>
                                 </div>
                                 <!-- 换班来的班：右下角一个小 ⇄，不占班次位置 -->
@@ -2226,27 +2239,25 @@
                 const SWAP_OVERLAY_KEY = 'swapOverlay:v1';
                 const SWAP_OVERLAY_PENDING_KEY = 'swapOverlayPending:v1';
                 const SWAP_HINTS = { '工': '上班', '休': '休息', '备': '备班', '备1': '备班1', '备2': '备班2', '帮': '帮班', '早': '早班', '中': '中班', '晚': '晚班', '夜': '夜班' };
-                // 日历右下角 ⇄ 的说明气泡：点一下或悬停浮出，2.6 秒自动收起
+                // 日历里的小气泡：⇄ 换班说明、班次时间映射共用一套，2.6 秒自动收起
                 const swapTip = ref(null); // { title, detail, x, y, below }
                 let swapTipTimer = null;
                 const hideSwapTip = () => {
                     if (swapTipTimer) { clearTimeout(swapTipTimer); swapTipTimer = null; }
                     swapTip.value = null;
                 };
-                const showSwapTip = (event, day) => {
-                    const swap = day && day.scheduleInfo && day.scheduleInfo.swap;
-                    if (!swap) return;
+                // 通用气泡：挂到被点那一格的正上方，左右夹回屏幕内
+                const showCellTip = (event, title, detail) => {
                     const el = event && event.currentTarget;
-                    // 挂在整格上而不是小图标上：气泡落在格子正上方，被点的那天本身不被挡住
                     const cell = el && el.closest ? (el.closest('td') || el) : null;
                     const vw = window.innerWidth || document.documentElement.clientWidth;
                     const vh = window.innerHeight || document.documentElement.clientHeight;
                     const rect = cell ? cell.getBoundingClientRect() : { left: vw / 2, width: 0, top: vh / 2, bottom: vh / 2 };
-                    const month = Number(selectedMonth.value) || 0;
-                    const title = `${month}月${day.date}日 与${swap.with}换班`;
-                    const detail = `原来 ${swap.mine || '空'} → 现在 ${swap.theirs || '空'}`;
-                    const below = rect.top < 96;
-                    swapTip.value = { title, detail, x: rect.left + rect.width / 2, y: below ? rect.bottom + 8 : rect.top - 8, below };
+                    // 上方放不下（第一行会压到表头）就翻到格子下方
+                    const table = cell && cell.closest ? cell.closest('table') : null;
+                    const tableTop = table ? table.getBoundingClientRect().top : 0;
+                    const below = rect.top - 76 < tableTop;
+                    swapTip.value = { title, detail: detail || '', x: rect.left + rect.width / 2, y: below ? rect.bottom + 8 : rect.top - 8, below };
                     if (swapTipTimer) clearTimeout(swapTipTimer);
                     // 渲染后按真实气泡宽度把左右夹回屏幕内
                     Vue.nextTick(() => {
@@ -2263,6 +2274,27 @@
                         swapTip.value = null;
                         swapTipTimer = null;
                     }, 2600);
+                };
+                const showSwapTip = (event, day) => {
+                    const swap = day && day.scheduleInfo && day.scheduleInfo.swap;
+                    if (!swap) return;
+                    const month = Number(selectedMonth.value) || 0;
+                    showCellTip(
+                        event,
+                        `${month}月${day.date}日 与${swap.with}换班`,
+                        `原来 ${swap.mine || '空'} → 现在 ${swap.theirs || '空'}`
+                    );
+                };
+                // 班次时间映射：早/中/晚/窗口号等标签对应的时间，默认不在格子里显示
+                const showShiftTip = (event, day, line) => {
+                    const tag = String((line && line.shift) || '').trim();
+                    const time = String((line && line.time) || '').trim();
+                    // 没有对应时间的（休息、备1-可休…）不弹气泡，点了只会重复标签本身
+                    if (!tag || !time) return;
+                    // 备注里的「窗口时间」只按数字编号（"1"～"6"）给，中文数字是别的岗位代号，不硬套窗口
+                    const isWindow = /^[0-9]+$/.test(tag);
+                    const label = isWindow ? `${tag} 号窗口` : (SWAP_HINTS[tag] || tag);
+                    showCellTip(event, label, `对应时间 ${time}`);
                 };
                 // null=未探测 / true=云端可读写 / false=云端未授权（退化为本机保存）
                 const rulesCloudOk = ref(null);
@@ -4219,6 +4251,7 @@
                     swapPickPerson,
                     swapTip,
                     showSwapTip,
+                    showShiftTip,
                     hideSwapTip,
                     swapManualText,
                     swapSaving,
