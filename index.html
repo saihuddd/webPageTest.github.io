@@ -4092,10 +4092,29 @@
                 };
 
                 // 「今天」摘要：只在当前查看的月份包含今天时出现，手机端不必扫格子找班
+                // 今天永远是"今天"：不随被翻阅的月份变化，翻月时这条不会消失也不会跳高度
+                const todayEntry = () => {
+                    const key = todayKey.value;
+                    const parts = key.split('-').map(Number);
+                    // 正好在看今天所在的月份：用当前这份（含换班覆盖、规则映射）
+                    if (parts[0] === Number(selectedYear.value) && parts[1] === Number(selectedMonth.value)) {
+                        return resolveScheduleEntry(key);
+                    }
+                    // 在看别的月份：从本机存的其他月份里取今天那一格
+                    monthStoreVersion.value; // 存了新月份要重算
+                    const snap = readMonthSnapshot(parts[0], parts[1]);
+                    const base = (snap && snap.schedule && snap.schedule[key]) || {};
+                    const override = swapOverlay.value[key];
+                    if (!override || !override.theirsText) return base;
+                    return {
+                        ...base,
+                        content: override.theirsText,
+                        swap: { with: override.with || '同事', mine: override.mineText || '', theirs: override.theirsText }
+                    };
+                };
                 const todayInfo = computed(() => {
                     const key = todayKey.value;
                     const parts = key.split('-').map(Number);
-                    if (parts[0] !== Number(selectedYear.value) || parts[1] !== Number(selectedMonth.value)) return null;
 
                     const date = dayjs(key, 'YYYY-MM-DD', true);
                     if (!date.isValid()) return null;
@@ -4103,7 +4122,7 @@
                     const weekday = ['周日', '周一', '周二', '周三', '周四', '周五', '周六'][date.day()];
                     const local = CAL ? CAL.getDayInfo(date.toDate()) : null;
                     const holiday = CAL ? CAL.lookupHoliday(holidayDays.value, key) : null;
-                    const entry = resolveScheduleEntry(key);
+                    const entry = todayEntry();
                     const content = entry.content || '';
                     const lines = formatScheduleLines(content).map(line => (line.time ? `${line.shift} ${line.time}` : line.shift));
 
