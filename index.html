@@ -932,14 +932,8 @@
             white-space: nowrap;
             touch-action: manipulation;
         }
-        /* 有对应时间的班次标签可点：加一道虚线提示这里能看时间 */
-        .shift-tag.has-time {
-            cursor: pointer;
-            text-decoration: underline dotted;
-            text-decoration-thickness: 1px;
-            text-underline-offset: 3px;
-            text-decoration-color: color-mix(in srgb, currentColor 40%, transparent);
-        }
+        /* 有对应时间的班次可点：整格都能点（见 td 上的 onCellClick），标签本身不再加下划线 */
+        .shift-tag.has-time { cursor: pointer; }
         /* 班次标签配色由主题双主色派生（见 applyTheme），这里的值只是兜底 */
         .shift-morning { background: var(--shift-morning-bg, #E5F0FF); color: var(--shift-morning-fg, #2463B8); }
         .shift-noon { background: var(--shift-noon-bg, #F0E9FF); color: var(--shift-noon-fg, #7650B5); }
@@ -1164,9 +1158,15 @@
             line-height: 1.5;
             white-space: nowrap;
         }
-        .tag-offday { background: var(--tag-offday-bg); color: var(--tag-offday-fg); }
+        /* 节气与节日属于日历信息（不可点），不做胶囊，胶囊只留给班次；补班仍保留底色 */
+        .tag-offday, .tag-term {
+            background: transparent;
+            padding: 0;
+            letter-spacing: 0;
+        }
+        .tag-offday { color: var(--tag-offday-fg); }
         .tag-workday { background: var(--tag-workday-bg); color: var(--tag-workday-fg); }
-        .tag-term { background: var(--tag-term-bg); color: var(--tag-term-fg); }
+        .tag-term { color: var(--tag-term-fg); }
         .lunar { display: flex; align-items: center; gap: 4px; flex-wrap: wrap; }
 
         /* ===== 今天：主色描边 + 极淡主色底 + 圆形日期徽章，不改变表格结构与行高 ===== */
@@ -1676,6 +1676,7 @@
                         <td v-for="(day, dayIndex) in week" :key="dayIndex"
                             :class="{ 'is-today': day && day.isToday, 'is-weekend': day && dayIndex > 4 }"
                             :style="getCellStyle(day)"
+                            @click="onCellClick($event, day)"
                         >
                             <template v-if="day">
                                 <div class="date" :style="(day.offDayName || day.festival) ? { color: currentScheme.FONT_COLOR_HOLIDAY } : null">
@@ -2299,6 +2300,15 @@
                     const label = isWindow ? `${tag} 号窗口` : (SWAP_HINTS[tag] || tag);
                     showCellTip(event, label, `对应时间 ${time}`);
                 };
+                // 整格可点：格子里有带时间的班次就弹时间，没有就退到换班说明
+                const onCellClick = (event, day) => {
+                    if (!day || !day.scheduleInfo) { hideSwapTip(); return; }
+                    const lines = formatScheduleLines(day.scheduleInfo.content);
+                    const withTime = lines.find(line => String((line && line.time) || '').trim());
+                    if (withTime) { showShiftTip(event, day, withTime); return; }
+                    if (day.scheduleInfo.swap) { showSwapTip(event, day); return; }
+                    hideSwapTip();
+                };
                 // null=未探测 / true=云端可读写 / false=云端未授权（退化为本机保存）
                 const rulesCloudOk = ref(null);
                 // 日历数据：农历/节气本地计算，法定节假日与调休补班来自在线数据层
@@ -2445,17 +2455,21 @@
                         let diff = ((target - semantic + 540) % 360) - 180;
                         return semantic + diff * t;
                     };
-                    const slot = (hue, sat, level) => (dark
-                        ? { bg: hslCss(hue, Math.min(64, sat * 0.55 + 24), 62, 0.26), fg: hslCss(hue, Math.min(78, sat * 0.5 + 40), 80) }
+                    const slot = (hue, sat, level) => {
+                        const isNight = level === 'night';
+                        return dark
+                        ? { bg: hslCss(hue, Math.min(64, sat * 0.55 + 24), 62, isNight ? 0.34 : 0.26), fg: hslCss(hue, Math.min(78, sat * 0.5 + 40), 80) }
                         : {
-                            bg: hslCss(hue, Math.min(62, sat * 0.5 + 32), level === 'deep' ? 91 : 93),
-                            fg: hslCss(hue, Math.min(74, sat * 0.7 + 28), level === 'deep' ? 28 : 32)
-                        });
+                            bg: hslCss(hue, Math.min(62, sat * 0.5 + 32), isNight ? 85 : (level === 'deep' ? 91 : 93)),
+                            fg: hslCss(hue, Math.min(74, sat * 0.7 + 28), isNight ? 21 : (level === 'deep' ? 28 : 32))
+                        };
+                    };
                     const themeHue = main.h;
                     const morning = slot(mixHue(208, themeHue, 0.25), 52);
                     const noon = slot(mixHue(272, themeHue, 0.25), 42);
                     const evening = slot(mixHue(28, themeHue, 0.3), 58);
-                    const night = slot(mixHue(238, themeHue, 0.25), 44, 'deep');
+                    // 夜班压深一档：和中班（淡紫）拉开，也符合"越晚越深"的直觉
+                    const night = slot(mixHue(232, themeHue, 0.16), 50, 'night');
                     const rest = slot(mixHue(152, themeHue, 0.12), 42);
                     const standby = slot(mixHue(soft.h, themeHue, 0.15), 12);
                     const fallback = slot(themeHue, Math.max(6, main.s * 0.3), 'deep');
@@ -4301,7 +4315,8 @@
                     getCellStyle,
                     getShiftClass,
                     compactHolidayName,
-                    formatScheduleLines
+                    formatScheduleLines,
+                    onCellClick
                 };
             }
         }).mount('#app');
