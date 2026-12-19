@@ -224,6 +224,52 @@
             color: var(--primary, #3F6BF0);
             border-color: color-mix(in srgb, var(--primary, #3F6BF0) 34%, var(--line));
         }
+        /* 月份快切：日历上一行的左右箭头，整行不占高度，点一下就翻月 */
+        .month-nav {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 6px;
+            margin: 12px 0 0;
+        }
+        .mn-btn {
+            width: 34px;
+            height: 34px;
+            padding: 0;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            border: 1px solid var(--line);
+            border-radius: 999px;
+            background: var(--card);
+            color: var(--text-2);
+            cursor: pointer;
+            touch-action: manipulation;
+            -webkit-tap-highlight-color: transparent;
+            transition: background-color .15s, color .15s, border-color .15s;
+        }
+        .mn-btn svg {
+            width: 18px;
+            height: 18px;
+            fill: none;
+            stroke: currentColor;
+            stroke-width: 2;
+            stroke-linecap: round;
+            stroke-linejoin: round;
+        }
+        .mn-btn:hover { color: var(--primary); border-color: color-mix(in srgb, var(--primary) 40%, var(--line)); }
+        .mn-btn:active { transform: scale(.94); }
+        .mn-btn:disabled { opacity: .32; cursor: default; }
+        .mn-label {
+            min-width: 104px;
+            text-align: center;
+            font-size: 13.5px;
+            font-weight: 600;
+            color: var(--text);
+            font-variant-numeric: tabular-nums;
+        }
+        .month-nav + .schedule-table { margin-top: 8px; }
+
         /* 没有排班的月份：日历照常出，只在下面标一行，不占整块 */
         .schedule-hint {
             margin: -6px 0 12px;
@@ -1657,6 +1703,17 @@
             <div v-else-if="weatherInfo" class="today-weather empty">{{ weatherInfo.statusText }}</div>
         </div>
 
+        <!-- 月份快切：日历正上方左右箭头，直接翻上/下一个月，不用滚到下面的年月下拉 -->
+        <div class="month-nav">
+            <button type="button" class="mn-btn" :disabled="!canStepMonth(-1)" @click="stepMonth(-1)" aria-label="上一个月">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5 8 12l7 7"></path></svg>
+            </button>
+            <span class="mn-label">{{ selectedYear }}年{{ selectedMonth }}月</span>
+            <button type="button" class="mn-btn" :disabled="!canStepMonth(1)" @click="stepMonth(1)" aria-label="下一个月">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"></path></svg>
+            </button>
+        </div>
+
         <!-- 排班表显示 -->
         <!-- 没有排班的月份也照常出日历：农历、节气、节日是公开信息，不看排班的人也要能查 -->
         <div class="schedule-table">
@@ -1723,7 +1780,7 @@
 
         <!-- 这个月没有排班：日历已经出来了，只补一行说明 -->
         <div v-if="!monthHasShifts" class="schedule-hint">
-            {{ selectedYear }}年{{ selectedMonth }}月还没有排班，日历照常显示
+            {{ selectedYear }}年{{ selectedMonth }}月还没有排班
         </div>
 
         <!-- 日历数据状态：农历与节气本地计算，法定节假日在线获取 -->
@@ -2307,6 +2364,22 @@
                     if (withTime) { showShiftTip(event, day, withTime); return; }
                     if (day.scheduleInfo.swap) { showSwapTip(event, day); return; }
                     hideSwapTip();
+                };
+                // 月份快切：跨年自动进位；超出可选年份范围（前后各 5 年）就禁用对应方向
+                const stepTarget = (delta) => {
+                    let month = Number(selectedMonth.value) + delta;
+                    let year = Number(selectedYear.value);
+                    if (month < 1) { month = 12; year -= 1; }
+                    if (month > 12) { month = 1; year += 1; }
+                    return { year, month };
+                };
+                const canStepMonth = (delta) => yearOptions.value.includes(stepTarget(delta).year);
+                const stepMonth = (delta) => {
+                    const { year, month } = stepTarget(delta);
+                    if (!yearOptions.value.includes(year)) return;
+                    hideSwapTip();
+                    if (year !== Number(selectedYear.value)) selectedYear.value = year;
+                    selectedMonth.value = month;
                 };
                 // null=未探测 / true=云端可读写 / false=云端未授权（退化为本机保存）
                 const rulesCloudOk = ref(null);
@@ -4220,6 +4293,8 @@
                     monthOptions,
                     currentMonthHasData,
                     monthHasShifts,
+                    canStepMonth,
+                    stepMonth,
                     fileInput,
                     schedule,
                     remarks,

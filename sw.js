@@ -2,7 +2,7 @@
  * 策略：页面导航「缓存优先、后台更新」，静态资源「缓存优先 + 后台更新」。
  * 冷启动直接吐缓存 => 首帧不用等网络；新版在后台悄悄换掉，下次打开生效。
  */
-const CACHE = 'pss-v20';
+const CACHE = 'pss-v22';
 // CDN 上的第三方库单独存一份：内容几乎不变，命中后就不再受网络波动影响
 const CDN_CACHE = 'pss-cdn-v1';
 const CDN_HOSTS = ['unpkg.com', 'cdnjs.cloudflare.com', 'cdn.jsdelivr.net'];
