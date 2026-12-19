@@ -2299,6 +2299,9 @@
                 const SWAP_OVERLAY_KEY = 'swapOverlay:v1';
                 const SWAP_OVERLAY_PENDING_KEY = 'swapOverlayPending:v1';
                 const SWAP_HINTS = { '工': '上班', '休': '休息', '备': '备班', '备1': '备班1', '备2': '备班2', '帮': '帮班', '早': '早班', '中': '中班', '晚': '晚班', '夜': '夜班' };
+                // 换班只针对「放假」的班：休息、备1。
+                // 工、备、备2、帮、数字窗口当天都要上班，不列进换班助手
+                const SWAP_ALLOWED = ['休', '备1'];
                 // 日历里的小气泡：⇄ 换班说明、班次时间映射共用一套，2.6 秒自动收起
                 const swapTip = ref(null); // { title, detail, x, y, below }
                 let swapTipTimer = null;
@@ -3205,7 +3208,7 @@
                                 : '还没有全员班次数据：先在本页导入一次含所有人姓名列的 Excel。';
                             return;
                         }
-                        const entries = Object.entries(map)
+                        let entries = Object.entries(map)
                             .map(([person, raw]) => {
                                 const clean = String(person).replace(/\s+/g, '');
                                 const code = swapShowAll.value
@@ -3215,6 +3218,10 @@
                             })
                             .filter(item => item.person && item.code)
                             .filter(item => !self || item.person !== self);
+                        // 默认只留放假的班（休 / 备1）；勾了「显示当天全部班次」才把上班的班次也列出来
+                        if (!swapShowAll.value) {
+                            entries = entries.filter(item => SWAP_ALLOWED.indexOf(item.code) >= 0);
+                        }
                         const codes = [];
                         entries.forEach(item => { if (codes.indexOf(item.code) < 0) codes.push(item.code); });
                         codes.sort((a, b) => swapRank(a) - swapRank(b) || a.localeCompare(b, 'zh-Hans-CN'));
@@ -3234,7 +3241,7 @@
                         } else {
                             swapStatus.value = groups.length
                                 ? `${date} 共 ${entries.length} 人可换班${excluded}`
-                                : `${date} 没有工 / 休 / 备 / 帮的人${excluded}。`;
+                                : `${date} 没有休 / 备1 的人${excluded}。`;
                         }
                     } finally {
                         swapBusy.value = false;
