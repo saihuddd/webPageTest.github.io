@@ -224,17 +224,14 @@
             color: var(--primary, #3F6BF0);
             border-color: color-mix(in srgb, var(--primary, #3F6BF0) 34%, var(--line));
         }
-        /* 没有排班的月份：浅色虚线块 + 一行说明，不做成大空白 */
-        .schedule-empty {
-            margin: 18px 0 10px;
-            padding: 22px 18px;
+        /* 没有排班的月份：日历照常出，只在下面标一行，不占整块 */
+        .schedule-hint {
+            margin: -6px 0 12px;
+            font-size: 12px;
+            color: var(--text-3);
             text-align: center;
-            border: 1px dashed var(--line);
-            border-radius: var(--radius-md);
-            background: var(--card);
+            line-height: 1.6;
         }
-        .schedule-empty strong { display: block; font-size: 14px; color: var(--text); }
-        .schedule-empty p { margin: 6px 0 0; font-size: 12.5px; color: var(--text-3); line-height: 1.6; }
 
         /* 排班表样式 */
         .schedule-table {
@@ -1634,8 +1631,8 @@
         <h1>掌上排班表</h1>
         <p class="subtitle">上传 Excel，一键生成当月排班表</p>
 
-        <!-- 今天摘要：左侧日期/排班固定，右侧天气放不下时慢速滚动 -->
-        <div class="today-bar" v-if="todayInfo && Object.keys(schedule).length">
+        <!-- 今天摘要：左侧日期/排班固定，右侧天气放不下时慢速滚动；没有排班的月份也照常显示 -->
+        <div class="today-bar" v-if="todayInfo">
             <div class="today-fixed">
                 <span class="today-badge">今天</span>
                 <span class="today-date">{{ todayInfo.dateLabel }}</span>
@@ -1661,7 +1658,8 @@
         </div>
 
         <!-- 排班表显示 -->
-        <div v-if="Object.keys(schedule).length > 0" class="schedule-table">
+        <!-- 没有排班的月份也照常出日历：农历、节气、节日是公开信息，不看排班的人也要能查 -->
+        <div class="schedule-table">
             <table>
                 <thead>
                     <tr>
@@ -1723,10 +1721,9 @@
             </table>
         </div>
 
-        <!-- 这个月还没有存档：明确说是哪个月，别让人以为页面坏了 -->
-        <div v-else class="schedule-empty">
-            <strong>{{ selectedYear }}年{{ selectedMonth }}月</strong>
-            <p>这个月还没有排班：选中对应的 Excel 后点「生成排班表」。</p>
+        <!-- 这个月没有排班：日历已经出来了，只补一行说明 -->
+        <div v-if="!monthHasShifts" class="schedule-hint">
+            {{ selectedYear }}年{{ selectedMonth }}月还没有排班，日历照常显示
         </div>
 
         <!-- 日历数据状态：农历与节气本地计算，法定节假日在线获取 -->
@@ -2189,6 +2186,8 @@
                     const hit = monthOptions.value.find(item => item.value === selectedMonth.value);
                     return !!(hit && hit.hasData);
                 });
+                // 这个月有没有班次：只影响日历下面那行提示，日历本身照常出
+                const monthHasShifts = computed(() => Object.values(schedule.value || {}).some(entry => entry && entry.content));
                 // 已下线的主题（如旧的「莫兰迪灰蓝」）存进 localStorage 时回退到默认主题
                 const savedThemeKey = localStorage.getItem('scheduleTheme') || 'ios';
                 const schemeOverride = ref(THEME_PRESETS[savedThemeKey] || savedThemeKey === 'custom' ? savedThemeKey : 'ios');
@@ -4220,6 +4219,7 @@
                     yearOptions,
                     monthOptions,
                     currentMonthHasData,
+                    monthHasShifts,
                     fileInput,
                     schedule,
                     remarks,
