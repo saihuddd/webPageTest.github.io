@@ -1,7 +1,9 @@
 /**
  * 今日天气数据层（Open-Meteo，无需 API Key）
  * - 地点固定为「苏州市三香路1055号 · 苏州大学附属第二医院三香路院区」
- * - 只取当天：当前气温/体感/湿度/风速 + 当日最高最低 + 降水概率
+ * - 只取当天：当前气温/体感/湿度/风速 + 当日最高最低 + 逐小时天气代码
+ * - 提醒只看「现在之后」的逐小时预报：daily.weather_code 是全天最重天气（可能发生在凌晨），
+ *   不能用它来判断接下来会不会下雪下雨，否则会出现「晴 · 今日中雪」这种自相矛盾的说法
  * - 附一条与天气匹配的出行提示（雪/雨/雾/风/冷热/温差）
  * - 30 分钟缓存；断网或接口失败时回退旧缓存，绝不返回看似正常的空数据
  *
@@ -18,7 +20,7 @@
     };
 
     var SOURCE_ID = 'open-meteo';
-    var CACHE_KEY = 'weather-open-meteo:v1';
+    var CACHE_KEY = 'weather-open-meteo:v2';
     var CACHE_TTL = 30 * 60 * 1000;
     var API_URL = 'https://api.open-meteo.com/v1/forecast';
 
@@ -48,6 +50,17 @@
     var SNOW_CODES = [71, 73, 75, 77, 85, 86];
     var RAIN_CODES = [51, 53, 55, 56, 57, 61, 63, 65, 66, 67, 80, 81, 82, 95, 96, 99];
     var FOG_CODES = [45, 48];
+
+    // 需要提醒的代码，以及「谁更值得提醒」的优先级（雪 > 雨/雷 > 雾）
+    var ALERT_RANK = {
+        45: 10, 48: 11,
+        51: 20, 53: 21, 55: 22, 56: 23, 57: 24,
+        61: 25, 63: 26, 65: 27, 66: 28, 67: 29,
+        80: 30, 81: 31, 82: 32, 95: 33, 96: 34, 99: 35,
+        77: 40, 71: 41, 85: 42, 73: 45, 86: 46, 75: 50
+    };
+    // 往后看多少小时
+    var AHEAD_HOURS = 12;
 
     /* ---------- iOS 风格内联图标（emoji 作为兜底） ---------- */
     var SUN = '<circle cx="12" cy="12" r="4.1" fill="var(--wx-sun,#FFB300)"/>'
@@ -151,13 +164,60 @@
         return isNum(code) && WEATHER_TEXT[code] ? code : fallback;
     }
 
-    function buildTips(current, daily) {
+    function anyIn(codes, set) {
+        for (var i = 0; i < codes.length; i += 1) {
+            if (set.indexOf(codes[i]) >= 0) return true;
+        }
+        return false;
+    }
+
+    function hourOf(isoTime) {
+        var matched = typeof isoTime === 'string' ? /T(\d{2}):/.exec(isoTime) : null;
+        return matched ? Number(matched[1]) : null;
+    }
+
+    /**
+     * 从逐小时数据里切出「现在之后」那一段，供提醒使用
+     * - aheadCodes：未来 AHEAD_HOURS 小时的天气代码
+     * - pastSnow：今天已经过去的小时里有没有下过雪（用来解释路上为什么湿）
+     * - worst：未来最值得提醒的代码及其起始小时
+     */
+    function scanHours(hourly, nowIso) {
+        var result = { aheadCodes: [], aheadProb: null, aheadCount: 0, pastSnow: false, worst: null, worstAt: null };
+        if (!hourly || !Array.isArray(hourly.time) || !Array.isArray(hourly.weather_code)) return result;
+        var now = typeof nowIso === 'string' && nowIso ? nowIso : (hourly.time[0] || '');
+        var probs = Array.isArray(hourly.precipitation_probability) ? hourly.precipitation_probability : [];
+        for (var i = 0; i < hourly.time.length; i += 1) {
+            var time = hourly.time[i];
+            var code = hourly.weather_code[i];
+            if (typeof time !== 'string') continue;
+            if (time < now) {
+                if (SNOW_CODES.indexOf(code) >= 0) result.pastSnow = true;
+                continue;
+            }
+            if (result.aheadCount < AHEAD_HOURS) {
+                result.aheadCount += 1;
+                if (isNum(code)) result.aheadCodes.push(code);
+                if (isNum(probs[i])) {
+                    result.aheadProb = result.aheadProb === null ? probs[i] : Math.max(result.aheadProb, probs[i]);
+                }
+            }
+            if (!isNum(code) || ALERT_RANK[code] === undefined) continue;
+            if (result.worst === null || ALERT_RANK[code] > ALERT_RANK[result.worst]) {
+                result.worst = code;
+                result.worstAt = time;
+            }
+        }
+        return result;
+    }
+
+    function buildTips(current, daily, hours) {
         var tips = [];
         var curCode = current.code;
-        var dayCode = daily.code;
-        var hasSnow = SNOW_CODES.indexOf(curCode) >= 0 || SNOW_CODES.indexOf(dayCode) >= 0;
-        var hasRain = RAIN_CODES.indexOf(curCode) >= 0 || RAIN_CODES.indexOf(dayCode) >= 0;
-        var hasFog = FOG_CODES.indexOf(curCode) >= 0 || FOG_CODES.indexOf(dayCode) >= 0;
+        var ahead = (hours && hours.aheadCodes) || [];
+        var hasSnow = SNOW_CODES.indexOf(curCode) >= 0 || anyIn(ahead, SNOW_CODES);
+        var hasRain = RAIN_CODES.indexOf(curCode) >= 0 || anyIn(ahead, RAIN_CODES);
+        var hasFog = FOG_CODES.indexOf(curCode) >= 0 || anyIn(ahead, FOG_CODES);
 
         if (hasSnow) {
             tips.push('雪天路滑，走路骑车都慢一点');
@@ -165,7 +225,11 @@
             tips.push('有雨，出门记得带伞');
         } else if (hasFog) {
             tips.push('有雾，能见度低，注意安全');
-        } else if (isNum(daily.precipProb) && daily.precipProb >= 60) {
+        } else if (hours && hours.pastSnow) {
+            tips.push('早些时候下过雪，路面可能有点滑');
+        } else if (hours && isNum(hours.aheadProb) && hours.aheadProb >= 60) {
+            tips.push('之后降水概率高，带把伞更稳妥');
+        } else if (!hours && isNum(daily.precipProb) && daily.precipProb >= 60) {
             tips.push('今天降水概率高，带把伞更稳妥');
         }
 
@@ -213,15 +277,20 @@
 
         var text = WEATHER_TEXT[current.code] || '';
         var icon = WEATHER_ICON[current.code] || '🌡️';
-        var tips = buildTips(current, today);
+        var hours = scanHours(raw && raw.hourly, cur.time);
+        var tips = buildTips(current, today, hours);
         var range = (today.min !== null && today.max !== null)
             ? (round(today.min) + '~' + round(today.max) + '℃')
             : '';
         var feel = current.feels !== null ? ('体感 ' + tempText(current.feels)) : '';
         // 气温已单独用大号字显示，这里不再重复「3℃」，只保留描述、体感、区间与提示
         var summaryParts = [text, feel, range].filter(Boolean);
-        if (today.code !== current.code && WEATHER_TEXT[today.code]) {
-            summaryParts.push('今日' + WEATHER_TEXT[today.code]);
+        // 只有「接下来真的会下雪/下雨/起雾」才补一句，并带上起始小时；不再用全天最重的代码
+        if (hours.worst !== null && WEATHER_TEXT[hours.worst]) {
+            var atHour = hourOf(hours.worstAt);
+            if (atHour !== null) {
+                summaryParts.push((atHour < 10 ? '0' + atHour : String(atHour)) + '时起有' + WEATHER_TEXT[hours.worst]);
+            }
         }
         summaryParts.push(tips.join(' · '));
 
@@ -281,6 +350,7 @@
             'longitude=' + LOCATION.longitude,
             'current=temperature_2m,relative_humidity_2m,apparent_temperature,weather_code,wind_speed_10m',
             'daily=temperature_2m_max,temperature_2m_min,weather_code,precipitation_probability_max',
+            'hourly=weather_code,precipitation_probability',
             'timezone=Asia%2FShanghai',
             'forecast_days=1'
         ];
