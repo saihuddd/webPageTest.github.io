@@ -1376,6 +1376,12 @@
             text-underline-offset: 2px;
         }
         .calendar-status .link-btn:disabled { opacity: .5; cursor: not-allowed; }
+        /* 收进「更多设置」卡片后：左对齐、与说明文字留出间距 */
+        .settings-card .calendar-status.settings-cal-status {
+            justify-content: flex-start;
+            text-align: left;
+            margin: 10px 0 0;
+        }
 
         /* ===== 主题色卡：一颗圆点左浅右深，点一下换主题 ===== */
         .theme-swatches {
@@ -4039,7 +4045,6 @@
             color: color-mix(in srgb, var(--text) 52%, var(--text-3)) !important;
         }
         html[data-theme] .remarks-fold .fold-count,
-        html[data-theme] .cloud-inline-meta,
         html[data-theme] .more-sub,
         html[data-theme] .settings-tip,
         html[data-theme] .settings-h,
@@ -4192,67 +4197,6 @@ html[data-theme] .remarks.remarks-fold {
     height: 4px;
     border-radius: 50%;
     background: color-mix(in srgb, var(--primary) 54%, transparent);
-}
-
-/* ---------- 2) 云端一行状态：点开就是设置面板 ---------- */
-html[data-theme] .cloud-inline {
-    width: 100%;
-    display: flex;
-    align-items: center;
-    gap: 8px;
-    margin: 14px 0 0;
-    padding: 9px 12px;
-    border-radius: 14px;
-    cursor: pointer;
-    font: inherit;
-    text-align: left;
-    color: var(--text-2);
-    background-color: var(--l1-fill);
-    border: 1px solid var(--cell-edge);
-    box-shadow: inset 0 1px 0 var(--cell-edge-top), 0 6px 16px -14px rgba(16, 24, 40, .45);
-    -webkit-backdrop-filter: blur(12px) saturate(160%);
-    backdrop-filter: blur(12px) saturate(160%);
-    transition: transform .16s var(--lg-ease-2), background-color .2s;
-}
-html[data-theme] .cloud-inline:active { transform: scale(.994); }
-.cloud-inline-dot {
-    flex: none;
-    width: 7px;
-    height: 7px;
-    border-radius: 50%;
-    background: #2FB344;
-    box-shadow: 0 0 0 3px color-mix(in srgb, #2FB344 15%, transparent);
-}
-html[data-theme] .cloud-inline.is-bad .cloud-inline-dot {
-    background: #E5484D;
-    box-shadow: 0 0 0 3px color-mix(in srgb, #E5484D 15%, transparent);
-}
-.cloud-inline-text {
-    flex: none;
-    font-size: 12px;
-    font-weight: 600;
-    color: var(--text);
-}
-html[data-theme] .cloud-inline.is-bad .cloud-inline-text {
-    color: #C0392B;
-}
-.cloud-inline-meta {
-    margin-left: auto;
-    min-width: 0;
-    font-size: 11px;
-    color: var(--text-3);
-    white-space: nowrap;
-    overflow: hidden;
-    text-overflow: ellipsis;
-}
-.cloud-inline-chev {
-    flex: none;
-    width: 13px;
-    height: 13px;
-    stroke: var(--text-3);
-    stroke-width: 2;
-    fill: none;
-    stroke-linecap: round;
 }
 
 /* ---------- 3) 生成排班表：跟选文件待在同一张卡里 ---------- */
@@ -4416,11 +4360,9 @@ html[data-theme] .settings-sheet .day-sheet-ok {
 /* ---------- 6) 降级 ---------- */
 @media (prefers-reduced-motion: reduce) {
     .remarks-fold .fold-chev { transition: none !important; }
-    html[data-theme] .cloud-inline:active,
     html[data-theme] .more-entry:active { transform: none !important; }
 }
 @media (prefers-reduced-transparency: reduce) {
-    html[data-theme] .cloud-inline,
     html[data-theme] .more-entry {
         -webkit-backdrop-filter: none !important;
         backdrop-filter: none !important;
@@ -4428,7 +4370,6 @@ html[data-theme] .settings-sheet .day-sheet-ok {
     }
 }
 @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
-    html[data-theme] .cloud-inline,
     html[data-theme] .more-entry {
         background-color: color-mix(in srgb, var(--card) 97%, transparent);
     }
@@ -4853,13 +4794,6 @@ html[data-theme="dark"] .schedule-table td .day-extra .tag-term {
             {{ selectedYear }}年{{ selectedMonth }}月还没有排班
         </div>
 
-        <!-- 日历数据状态：农历与节气本地计算，法定节假日在线获取 -->
-        <div class="calendar-status" v-if="calStatusText">
-            <span class="dot" :class="calStatusKind"></span>
-            <span>{{ calStatusText }}</span>
-            <button type="button" class="link-btn" @click="refreshHolidayData" :disabled="calBusy">重新获取</button>
-        </div>
-
         <!-- 备注：窗口时间明细，日常看班用不到，默认折成一行，点开才展开 -->
         <div class="remarks remarks-fold" :class="{ 'is-open': remarksOpen }" v-if="remarks.length">
             <button type="button" class="fold-head" @click="toggleRemarks" :aria-expanded="remarksOpen">
@@ -4872,15 +4806,6 @@ html[data-theme="dark"] .schedule-table td .day-extra .tag-term {
                 <li v-for="(item, index) in remarks" :key="index">{{ item }}</li>
             </ul>
         </div>
-
-        <!-- 云端一行状态：日常只看这一行，点开是「更多设置」里的完整云端说明与操作 -->
-        <button type="button" class="cloud-inline" :class="{ 'is-bad': cloudStatusIsProblem }" @click="openSettings">
-            <span class="cloud-inline-dot"></span>
-            <span class="cloud-inline-text">{{ cloudStatusIsProblem ? '云端连接异常' : '云端可读写' }}</span>
-            <span class="cloud-inline-meta" v-if="cloudUpdatedAt">更新于 {{ cloudUpdatedAt }}</span>
-            <span class="cloud-inline-meta" v-else>点开看详情</span>
-            <svg class="ico ico-xs cloud-inline-chev" viewBox="0 0 24 24"><path d="M9.5 6.6 16 12l-6.5 5.4"/></svg>
-        </button>
 
         <!-- 云端与功能入口：只留高频三张卡（保存覆盖 / 导入 Excel / 换班助手），其余收进「更多设置」 -->
         <section class="bento" aria-label="云端排班与功能入口">
@@ -5228,6 +5153,25 @@ html[data-theme="dark"] .schedule-table td .day-extra .tag-term {
                             </select>
                         </div>
                         <p class="settings-tip">日常翻月用日历上方的左右箭头就行，这里适合直接跳到某个月。</p>
+                    </section>
+
+                    <!-- 节假日数据：农历节气本地算，法定节假日在线获取，状态与手动刷新收进设置 -->
+                    <section class="settings-group">
+                        <h3 class="settings-h">节假日数据</h3>
+                        <article class="bento-card settings-card">
+                            <div class="bento-head">
+                                <span class="bento-ico" aria-hidden="true">
+                                    <svg class="ico" viewBox="0 0 24 24"><rect x="4" y="5.5" width="16" height="15" rx="2.5"/><path d="M8 3.5v4M16 3.5v4M4 10h16"/></svg>
+                                </span>
+                                <h2 class="bento-title">法定节假日与节气</h2>
+                            </div>
+                            <p class="bento-desc">农历与节气在本地计算；法定节假日、调休安排在线获取，可手动重新拉取。</p>
+                            <div class="calendar-status settings-cal-status" v-if="calStatusText">
+                                <span class="dot" :class="calStatusKind"></span>
+                                <span>{{ calStatusText }}</span>
+                                <button type="button" class="link-btn" @click="refreshHolidayData" :disabled="calBusy">重新获取</button>
+                            </div>
+                        </article>
                     </section>
 
                     <!-- 云端：完整状态与说明 -->
