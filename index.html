@@ -903,6 +903,8 @@
             input, select { width: auto; padding: 6px 8px; font-size: 12px; }
             .btn { width: auto; padding: 6px 12px; font-size: 12px; }
             .schedule-table { margin: 6px -10px; width: calc(100% + 20px); }
+            /* 横屏日历往外扩 10px，箭头跟着外扩，仍然贴住日历两侧 */
+            .month-nav { padding-left: 17px; padding-right: 17px; }
             .schedule-table th { padding: 5px 2px; font-size: 11px; }
             .schedule-table td { padding: 4px 2px; min-height: 46px; font-size: 9.5px; }
             .date { font-size: 11px; }
@@ -1718,10 +1720,13 @@
             opacity: .85;
         }
 
-        /* ========== 月份快切：圆形玻璃按钮，标题居中不跳动 ========== */
+        /* ========== 月份快切：左右箭头贴住日历两侧，标题居中不跳动 ========== */
         .month-nav {
+            justify-content: space-between;
             gap: 12px;
             margin: 12px 0 0;
+            /* 和日历首末格左/右边缘对齐：格间距 5px + 表格 2px 内缩 */
+            padding: 0 7px;
             min-height: 44px;
         }
         .mn-btn {
