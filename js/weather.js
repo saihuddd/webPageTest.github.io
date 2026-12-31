@@ -307,6 +307,7 @@
             text: text,
             icon: icon,
             iconSvg: buildIconSvg(current.code),
+            code: current.code,
             max: today.max,
             min: today.min,
             precipProb: today.precipProb,

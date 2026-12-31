@@ -1725,19 +1725,6 @@
             border: 1px solid color-mix(in srgb, var(--primary) 18%, transparent);
         }
         .wx-temp { font-size: 15px; }
-        .wx-refresh {
-            flex: none;
-            display: inline-flex;
-            align-items: center;
-            justify-content: center;
-            width: 20px;
-            height: 20px;
-            margin-left: 2px;
-            border-radius: 999px;
-            color: var(--text-3);
-            background: color-mix(in srgb, var(--card) 40%, transparent);
-            opacity: .85;
-        }
 
         /* ========== 月份快切：左右箭头贴住日历两侧，标题居中不跳动 ========== */
         .month-nav {
@@ -2541,7 +2528,6 @@
         .wx-icon .wx-svg { width: 26px; height: 26px; }
         .wx-temp { font-size: 17px; font-weight: 700; color: var(--text); letter-spacing: .2px; }
         .wx-scroll { font-size: 12.5px; }
-        .wx-refresh { width: 22px; height: 22px; }
 
         /* 3) 月份快切：当前月份也做成玻璃胶囊 */
         .mn-label {
@@ -3686,18 +3672,10 @@
         }
         html[data-theme] .wx-scroll {
             font-size: 12px !important;
-            -webkit-mask-image: linear-gradient(90deg, #000 0%, #000 86%, transparent 100%);
-            mask-image: linear-gradient(90deg, #000 0%, #000 86%, transparent 100%);
+            padding-right: 10px !important;
+            -webkit-mask-image: linear-gradient(90deg, #000 0%, #000 90%, transparent 100%);
+            mask-image: linear-gradient(90deg, #000 0%, #000 90%, transparent 100%);
         }
-        html[data-theme] .wx-refresh {
-            width: 22px !important;
-            height: 22px !important;
-            margin-left: 2px !important;
-            border-radius: 999px !important;
-            border: 1px solid var(--hair) !important;
-            background: color-mix(in srgb, var(--card) 44%, transparent) !important;
-        }
-
         /* ---------- 3) 月份切换：整月淡入上浮，不做抖动的位移动画 ---------- */
         html[data-theme] .schedule-table {
             animation: lgMonthIn .30s var(--lg-ease-2) both !important;
@@ -4334,6 +4312,19 @@ html[data-theme] .settings-sheet {
     line-height: 1.55;
     color: var(--text-3);
 }
+/* 天气图标署名：QWeather Icons 采用 CC BY 4.0，要求标注来源 */
+.settings-credit {
+    margin: 14px 2px 2px;
+    font-size: 10.5px;
+    line-height: 1.6;
+    text-align: center;
+    color: var(--text-3);
+}
+.settings-credit a {
+    color: inherit;
+    text-decoration: underline;
+    text-underline-offset: 2px;
+}
 html[data-theme] .settings-monthrow {
     padding: 7px 10px !important;
     flex-direction: row !important;
@@ -4580,7 +4571,150 @@ html[data-theme="dark"] .schedule-table td .day-extra .day-extra-fest {
 html[data-theme="dark"] .schedule-table td .day-extra .tag-term {
     color: color-mix(in srgb, var(--tag-term-fg) 82%, var(--text)) !important;
 }
-</style>
+        /* ===== 天气×昼夜氛围背景（轻粒子，仅天气有效时启用） ===== */
+        .wx-atmos { position: fixed; inset: 0; z-index: -1; pointer-events: none; overflow: hidden; }
+        .wx-tint, .wx-glow, .wx-particles { position: absolute; inset: 0; }
+        .wx-tint, .wx-glow { opacity: 0; transition: opacity .8s ease; }
+        html[data-wx] .wx-tint, html[data-wx] .wx-glow { opacity: 1; }
+
+        /* 昼夜底色（浅色主题） */
+        html[data-wx][data-period="dawn"] .wx-tint { background: linear-gradient(180deg, rgba(255,213,178,.34), rgba(233,222,242,.20) 55%, rgba(224,232,244,.12)); }
+        html[data-wx][data-period="day"] .wx-tint { background: linear-gradient(180deg, rgba(255,255,255,.10), rgba(255,255,255,0) 60%); }
+        html[data-wx][data-period="dusk"] .wx-tint { background: linear-gradient(180deg, rgba(226,196,224,.34), rgba(178,190,222,.30) 55%, rgba(150,168,202,.22)); }
+        html[data-wx][data-period="night"] .wx-tint { background: linear-gradient(180deg, rgba(40,54,84,.50), rgba(28,38,64,.62)); }
+
+        /* 深色主题：昼夜只做轻微冷暖，不压成纯黑 */
+        html[data-theme="dark"][data-wx][data-period="dawn"] .wx-tint { background: linear-gradient(180deg, rgba(120,86,70,.22), rgba(60,52,78,.18)); }
+        html[data-theme="dark"][data-wx][data-period="day"] .wx-tint { background: linear-gradient(180deg, rgba(255,255,255,.04), transparent 60%); }
+        html[data-theme="dark"][data-wx][data-period="dusk"] .wx-tint { background: linear-gradient(180deg, rgba(96,70,96,.24), rgba(48,58,84,.22)); }
+        html[data-theme="dark"][data-wx][data-period="night"] .wx-tint { background: linear-gradient(180deg, rgba(8,12,22,.34), rgba(6,9,17,.46)); }
+
+        /* 天气光 */
+        html[data-wx="clear"] .wx-glow { background: radial-gradient(46% 34% at 86% 2%, rgba(255,205,128,.42), transparent 70%), radial-gradient(40% 30% at 8% 8%, rgba(255,236,200,.22), transparent 72%); }
+        html[data-wx="partly"] .wx-glow { background: radial-gradient(44% 32% at 84% 4%, rgba(206,224,250,.34), transparent 70%), radial-gradient(38% 28% at 10% 10%, rgba(255,255,255,.18), transparent 72%); }
+        html[data-wx="overcast"] .wx-glow { background: radial-gradient(50% 36% at 50% 0%, rgba(158,172,192,.26), transparent 72%), radial-gradient(40% 30% at 12% 12%, rgba(180,190,206,.18), transparent 72%); }
+        html[data-wx="fog"] .wx-glow { background: radial-gradient(56% 40% at 50% 8%, rgba(214,220,228,.34), transparent 74%), radial-gradient(46% 34% at 88% 40%, rgba(206,214,224,.22), transparent 74%); }
+        html[data-wx="rain"] .wx-glow { background: radial-gradient(50% 36% at 50% 0%, rgba(112,140,182,.30), transparent 72%), radial-gradient(42% 32% at 88% 12%, rgba(96,124,168,.20), transparent 72%); }
+        html[data-wx="snow"] .wx-glow { background: radial-gradient(52% 38% at 50% 0%, rgba(255,255,255,.38), transparent 74%), radial-gradient(40% 30% at 12% 14%, rgba(232,240,252,.24), transparent 74%); }
+
+        /* 夜间/黄昏浅色主题：标题反白，玻璃面提为实色浅卡，保证农历/班次可读。
+           深色主题（data-theme=dark）不覆盖，沿用原有深色玻璃。 */
+        html[data-wx][data-period="night"]:not([data-theme="dark"]) h1 { color: #f2f6ff !important; }
+        html[data-wx][data-period="night"]:not([data-theme="dark"]) #app > .subtitle { color: #d7e0f2 !important; }
+        html[data-wx][data-period="night"]:not([data-theme="dark"]) {
+            --glass-card: #f6f8fc;
+            --glass-card-soft: #f0f3f9;
+            --glass-bg: #f6f8fc;
+        }
+        html[data-wx][data-period="night"]:not([data-theme="dark"]) .schedule-table {
+            background-color: #f6f8fc !important;
+        }
+        html[data-wx][data-period="dusk"]:not([data-theme="dark"]) h1 { color: #2b2440 !important; }
+        html[data-wx][data-period="dusk"]:not([data-theme="dark"]) {
+            --glass-card: rgba(255,255,255,.82);
+            --glass-card-soft: rgba(255,255,255,.74);
+            --glass-bg: rgba(255,255,255,.82);
+        }
+        html[data-wx][data-period="dusk"]:not([data-theme="dark"]) .schedule-table {
+            background-color: rgba(255,255,255,.82) !important;
+        }
+
+        /* 天气模式下弱化主题光斑，避免与天气光叠加发脏 */
+        html[data-wx] body::after { opacity: .34; }
+
+        /* 轻粒子：仅对应天气出现 */
+        .wx-particles .p { position: absolute; inset: -12%; display: none; pointer-events: none; }
+        html[data-wx="rain"] .p-rain { display: block; }
+        html[data-wx="snow"] .p-snow { display: block; }
+        html[data-wx="fog"] .p-fog { display: block; }
+
+        .p-rain {
+            background-image: repeating-linear-gradient(108deg, rgba(255,255,255,0) 0 9px, rgba(255,255,255,.34) 9px 10px, rgba(255,255,255,0) 10px 20px);
+            background-size: 100% 220px;
+            animation: wx-rain .62s linear infinite;
+            opacity: .5;
+        }
+        @keyframes wx-rain { from { background-position: 0 0; } to { background-position: 0 220px; } }
+
+        .p-snow {
+            background-image:
+                radial-gradient(circle, rgba(255,255,255,.95) 0 1.5px, transparent 2.2px),
+                radial-gradient(circle, rgba(255,255,255,.7) 0 1.1px, transparent 1.8px);
+            background-size: 120px 120px, 190px 190px;
+            background-position: 0 0, 60px 40px;
+            animation: wx-snow 11s linear infinite;
+            opacity: .8;
+        }
+        @keyframes wx-snow {
+            0% { background-position: 0 0, 60px 40px; }
+            50% { background-position: 12px 60px, 70px 135px; }
+            100% { background-position: 0 120px, 60px 230px; }
+        }
+
+        .p-fog {
+            background:
+                radial-gradient(42% 26% at 22% 30%, rgba(255,255,255,.5), transparent 70%),
+                radial-gradient(46% 28% at 72% 58%, rgba(255,255,255,.42), transparent 72%),
+                radial-gradient(38% 22% at 48% 82%, rgba(255,255,255,.34), transparent 72%);
+            filter: blur(26px);
+            animation: wx-fog 28s ease-in-out infinite alternate;
+            opacity: .55;
+        }
+        @keyframes wx-fog { from { transform: translate3d(-2%, 0, 0); } to { transform: translate3d(2%, -1.5%, 0); } }
+
+        @media (prefers-reduced-motion: reduce) {
+            .wx-tint, .wx-glow { transition: none; }
+            .wx-particles { display: none !important; }
+        }
+
+        /* ---------- 天气图标：QWeather Icons 内联版，默认「裸图标」不带底圆 ---------- */
+        html[data-theme] .today-weather .today-hero.today-hero {
+            width: 38px !important;
+            height: 38px !important;
+            margin: 0 0 0 2px !important;
+            background: none !important;
+            border: 0 !important;
+            box-shadow: none !important;
+            /* 关键：透明底上残留的 backdrop-filter 仍会对背景做一次模糊，
+               在图标后面糊出一圈浅色圆盘，裸图标必须彻底关掉 */
+            backdrop-filter: none !important;
+            -webkit-backdrop-filter: none !important;
+        }
+        /* 天气行是圆角容器且 overflow:hidden，图标贴左贴底时会被 12px 圆角啃掉一角，
+           这里给左侧补一点内边距，让图标完整落在容器里 */
+        html[data-theme] .today-weather {
+            padding-left: 8px !important;
+        }
+        html[data-theme] .today-weather .today-hero.today-hero .hero-svg,
+        html[data-theme] .today-weather .today-hero.today-hero .hero-svg svg {
+            width: 38px !important;
+            height: 38px !important;
+            filter: drop-shadow(0 3px 6px rgba(16, 24, 40, .16));
+        }
+        html[data-theme="dark"] .today-weather .today-hero.today-hero .hero-svg,
+        html[data-theme="dark"] .today-weather .today-hero.today-hero .hero-svg svg {
+            filter: drop-shadow(0 3px 7px rgba(0, 0, 0, .42));
+        }
+        /* 备选：玻璃徽章（根节点加 data-wxicon="badge" 即切换，方便对比） */
+        html[data-wxicon="badge"][data-theme] .today-weather .today-hero.today-hero {
+            width: 44px !important;
+            height: 44px !important;
+            background:
+                radial-gradient(circle at 34% 20%, rgba(255, 255, 255, 1) 0%, rgba(255, 255, 255, .45) 44%, rgba(255, 255, 255, 0) 68%),
+                color-mix(in srgb, var(--primary) 12%, rgba(255, 255, 255, .80)) !important;
+            border: 1px solid rgba(255, 255, 255, .98) !important;
+            box-shadow:
+                0 10px 24px -14px color-mix(in srgb, var(--primary) 78%, transparent),
+                0 2px 7px -3px rgba(16, 24, 40, .14),
+                inset 0 1px 0 rgba(255, 255, 255, 1) !important;
+        }
+        html[data-wxicon="badge"][data-theme] .today-weather .today-hero.today-hero .hero-svg,
+        html[data-wxicon="badge"][data-theme] .today-weather .today-hero.today-hero .hero-svg svg {
+            width: 30px !important;
+            height: 30px !important;
+            filter: drop-shadow(0 2px 4px rgba(16, 24, 40, .16));
+        }
+    </style>
 </head>
 <body>
     <!-- Vue 挂载前的占位：与 iOS 启动图同款版式，等待期间也不露原始模板 -->
@@ -4689,6 +4823,16 @@ html[data-theme="dark"] .schedule-table td .day-extra .tag-term {
         });
     })();
     </script>
+    <!-- 天气×昼夜氛围层：色调、天气光、轻粒子 -->
+    <div class="wx-atmos" aria-hidden="true">
+        <div class="wx-tint"></div>
+        <div class="wx-glow"></div>
+        <div class="wx-particles">
+            <span class="p p-rain"></span>
+            <span class="p p-snow"></span>
+            <span class="p p-fog"></span>
+        </div>
+    </div>
     <div id="app" class="container" v-cloak>
         <h1>掌上排班表</h1>
         <p class="subtitle">上传 Excel，一键生成当月排班表</p>
@@ -4708,7 +4852,8 @@ html[data-theme="dark"] .schedule-table td .day-extra .tag-term {
             <div v-if="weatherInfo && weatherInfo.status !== 'failed'" class="today-weather"
                  @click="loadWeather(true)" :title="`${weatherInfo.label}｜点击刷新天气`">
                 <span class="today-hero" aria-hidden="true">
-                    <span v-if="weatherInfo.iconSvg" class="hero-svg" v-html="weatherInfo.iconSvg"></span>
+                    <span v-if="wxIconSvg" class="hero-svg" v-html="wxIconSvg"></span>
+                    <span v-else-if="weatherInfo.iconSvg" class="hero-svg" v-html="weatherInfo.iconSvg"></span>
                     <span v-else class="hero-emoji">{{ weatherInfo.icon }}</span>
                 </span>
                 <span class="wx-temp">{{ weatherInfo.tempText }}</span>
@@ -4718,7 +4863,6 @@ html[data-theme="dark"] .schedule-table td .day-extra .tag-term {
                         <span v-if="wxMarquee" class="wx-chunk" aria-hidden="true">{{ weatherInfo.summary }}</span>
                     </div>
                 </div>
-                <span class="wx-refresh" aria-hidden="true"><svg class="ico ico-xs" viewBox="0 0 24 24"><path d="M20 12a8 8 0 1 1-2.3-5.6"/><path d="M20 4.6V9h-4.4"/></svg></span>
             </div>
             <div v-else-if="weatherInfo" class="today-weather empty">{{ weatherInfo.statusText }}</div>
         </div>
@@ -5282,6 +5426,10 @@ html[data-theme="dark"] .schedule-table td .day-extra .tag-term {
                             <button type="button" class="btn ghost theme-reset" @click="resetCustomColors">恢复默认</button>
                         </div>
                     </section>
+
+                    <p class="settings-credit">
+                        天气图标来自 <a href="https://icons.qweather.com/" target="_blank" rel="noopener">QWeather Icons</a>（CC BY 4.0）
+                    </p>
                 </div>
 
                 <button type="button" class="btn ghost day-sheet-ok" @click="closeSettings">完成</button>
@@ -5303,6 +5451,7 @@ html[data-theme="dark"] .schedule-table td .day-extra .tag-term {
     <script src="https://cdn.jsdelivr.net/npm/solarlunar@3.1.0/dist/solarlunar.min.js"></script>
     <!-- 自定义模块 -->
     <script src="js/chineseCalendar.js"></script>
+    <script src="js/wx-qw.js"></script>
     <script src="js/weather.js"></script>
     <script src="js/replaceRules.js"></script>
     <script src="js/excelProcessor.js"></script>
@@ -7486,6 +7635,61 @@ html[data-theme="dark"] .schedule-table td .day-extra .tag-term {
                 const wxMarquee = ref(false);
                 const wxDuration = ref('16s');
                 const wxScrollRef = ref(null);
+                // 天气图标：QWeather Icons（CC BY 4.0）内联库
+                // 先把 Open-Meteo 的 WMO 码映射成和风天气码，再按码取图；晴/少云/晴间多云分昼夜
+                const wxPeriod = ref('day');
+                const WX_QW_CODE = {
+                    0:  { day: 100, night: 150 },   // 晴
+                    1:  { day: 102, night: 152 },   // 少云
+                    2:  { day: 103, night: 153 },   // 晴间多云
+                    3:  104,                         // 阴
+                    45: 501, 48: 501,                // 雾
+                    51: 309, 53: 305, 55: 306,       // 毛毛雨 / 小雨 / 中雨
+                    56: 313, 57: 313,                // 冻雨
+                    61: 305, 63: 306, 65: 307,       // 小雨 / 中雨 / 大雨
+                    66: 313, 67: 313,                // 冻雨
+                    71: 400, 73: 401, 75: 402, 77: 499,  // 小雪 / 中雪 / 大雪 / 雪
+                    80: 300, 81: 301, 82: 310,       // 阵雨 / 强阵雨 / 暴雨
+                    85: 407, 86: 403,                // 阵雪 / 暴雪
+                    95: 302, 96: 304, 99: 303        // 雷阵雨 / 雷雨冰雹 / 强雷阵雨
+                };
+                // 按天气类别给渐变：晴暖橙、夜间月牙冷白、云灰蓝、雨蓝、雷紫、雪浅蓝、雾霾沙黄、冷热橙红
+                const WX_QW_TONE = {
+                    sun:     ['#FFC46B', '#EE8A34'],
+                    moon:    ['#D3E6F9', '#7A9EC4'],
+                    cloud:   ['#C7D5E7', '#7C90AD'],
+                    rain:    ['#9CC4E8', '#4A78AC'],
+                    thunder: ['#C6B6F2', '#5B47AE'],
+                    snow:    ['#F2F9FF', '#7CA6C8'],
+                    dust:    ['#E6D6B7', '#958367'],
+                    temp:    ['#F2A98F', '#C0654F']
+                };
+                const wxToneOf = (q) => {
+                    if (q === 100 || q === 102 || q === 103) return 'sun';
+                    if (q === 150 || q === 152 || q === 153) return 'moon';
+                    if (q >= 101 && q <= 104) return 'cloud';
+                    if (q >= 300 && q <= 399) return (q === 302 || q === 303 || q === 304) ? 'thunder' : 'rain';
+                    if (q >= 400 && q <= 499) return 'snow';
+                    if (q >= 500 && q <= 515) return 'dust';
+                    return 'temp';
+                };
+                const wxIconSvg = computed(() => {
+                    const store = (typeof window !== 'undefined') ? window.WX_QW : null;
+                    const info = weatherInfo.value;
+                    if (!store || !info || typeof info.code !== 'number') return '';
+                    const pick = WX_QW_CODE[info.code];
+                    if (!pick) return '';
+                    const nightNow = wxPeriod.value === 'night' || wxPeriod.value === 'dusk';
+                    const q = (typeof pick === 'object') ? pick[nightNow ? 'night' : 'day'] : pick;
+                    const body = store[String(q)];
+                    if (!body) return '';
+                    const tone = WX_QW_TONE[wxToneOf(q)] || WX_QW_TONE.cloud;
+                    return '<svg class="wx-svg" viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" focusable="false">'
+                        + '<defs><linearGradient id="wxqg" x1="0" y1="0" x2="0.3" y2="1">'
+                        + '<stop offset="0" stop-color="' + tone[0] + '"/>'
+                        + '<stop offset="1" stop-color="' + tone[1] + '"/></linearGradient></defs>'
+                        + '<g fill="url(#wxqg)">' + body + '</g></svg>';
+                });
 
                 // 手机端（尤其 iOS Safari）对 CSS animation 支持不稳，这里用 requestAnimationFrame
                 // 逐帧写 transform 做慢速滚动。循环常驻、每 400ms 复测一次宽度，避免「首次进入时测错了就再也不动」。
@@ -7576,6 +7780,42 @@ html[data-theme="dark"] .schedule-table td .day-extra .tag-term {
                     syncWeatherMarquee();
                 };
 
+                // ===== 天气×昼夜氛围背景（仅在天气有效时启用，失败回退原背景） =====
+                const wxCategory = (code) => {
+                    if (code === 0) return 'clear';
+                    if (code === 1 || code === 2) return 'partly';
+                    if (code === 3) return 'overcast';
+                    if (code === 45 || code === 48) return 'fog';
+                    if ((code >= 51 && code <= 67) || (code >= 80 && code <= 82) || (code >= 95 && code <= 99)) return 'rain';
+                    if ((code >= 71 && code <= 77) || code === 85 || code === 86) return 'snow';
+                    return 'unknown';
+                };
+                // 天气氛围层（tint / glow / 轻粒子 + 夜间配色）暂缓上线：代码保留，改成 true 即开启
+                const WX_ATMOS_ON = false;
+                const applyWxAtmos = () => {
+                    const root = document.documentElement;
+                    if (!WX_ATMOS_ON) { root.removeAttribute('data-wx'); return; }
+                    const w = weatherInfo.value;
+                    if (w && w.status !== 'failed' && typeof w.code === 'number') {
+                        const cat = wxCategory(w.code);
+                        if (cat === 'unknown') root.removeAttribute('data-wx');
+                        else root.setAttribute('data-wx', cat);
+                    } else {
+                        root.removeAttribute('data-wx');
+                    }
+                };
+                const applyPeriod = () => {
+                    const h = new Date().getHours();
+                    const p = h >= 5 && h < 8 ? 'dawn'
+                        : h >= 8 && h < 17 ? 'day'
+                        : h >= 17 && h < 20 ? 'dusk' : 'night';
+                    wxPeriod.value = p;
+                    // data-period 只服务氛围层配色；图标的昼夜切换用上面的 wxPeriod，两者互不影响
+                    if (WX_ATMOS_ON) document.documentElement.setAttribute('data-period', p);
+                    else document.documentElement.removeAttribute('data-period');
+                };
+                watch(weatherInfo, applyWxAtmos);
+
                 onMounted(async () => {
                     try {
                         const savedCustom = JSON.parse(localStorage.getItem('scheduleCustomColors') || 'null');
@@ -7603,6 +7843,8 @@ html[data-theme="dark"] .schedule-table td .day-extra .tag-term {
                         if (next !== todayKey.value) todayKey.value = next;
                     };
                     setInterval(syncToday, 60 * 1000);
+                    applyPeriod();
+                    setInterval(applyPeriod, 10 * 60 * 1000);
                     document.addEventListener('visibilitychange', () => { if (!document.hidden) syncToday(); });
                     // 天气：先渲染缓存，再后台刷新；窗口尺寸变化时重新判断是否需要滚动
                     loadWeather(false);
@@ -7742,6 +7984,7 @@ html[data-theme="dark"] .schedule-table td .day-extra .tag-term {
                     refreshHolidayData,
                     todayInfo,
                     weatherInfo,
+                    wxIconSvg,
                     wxMarquee,
                     wxDuration,
                     wxScrollRef,
