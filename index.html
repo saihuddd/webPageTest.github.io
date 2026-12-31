@@ -2,11 +2,12 @@
 <html lang="zh-CN">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
     <title>掌上排班表</title>
     <!-- PWA：可添加到主屏，独立图标 + 全屏打开 -->
     <link rel="manifest" href="manifest.webmanifest">
-    <link rel="apple-touch-icon" sizes="180x180" href="icons/apple-touch-icon-180.png">
+    <link rel="apple-touch-icon" href="icons/apple-touch-icon-180.png">
+    <link rel="icon" href="icons/apple-touch-icon-180.png">
     <!-- iOS 主屏启动图：纯色底 + 标题 + 一行说明，按机型精确匹配；深色版在前，浅色版兜底 -->
     <link rel="apple-touch-startup-image" href="icons/splash/dark-se2.png" media="(device-width: 375px) and (device-height: 667px) and (-webkit-device-pixel-ratio: 2) and (orientation: portrait) and (prefers-color-scheme: dark)">
     <link rel="apple-touch-startup-image" href="icons/splash/dark-xr.png" media="(device-width: 414px) and (device-height: 896px) and (-webkit-device-pixel-ratio: 2) and (orientation: portrait) and (prefers-color-scheme: dark)">
@@ -27,7 +28,6 @@
     <link rel="apple-touch-startup-image" href="icons/splash/light-p16pro.png" media="(device-width: 402px) and (device-height: 874px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)">
     <link rel="apple-touch-startup-image" href="icons/splash/light-p16max.png" media="(device-width: 440px) and (device-height: 956px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)">
 
-    <link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
     <meta name="theme-color" content="#F2F5F9">
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="mobile-web-app-capable" content="yes">
@@ -475,6 +475,10 @@
             margin: 0 20px;
             padding: 8px 10px;
             max-height: 46vh;
+            /* 弹窗是 flex 纵向布局：让列表可以被压缩，短屏（iPhone SE 之类）时
+               不会把「添加一行」和底部按钮挤出弹窗被裁掉 */
+            flex: 1 1 auto;
+            min-height: 0;
             overflow: auto;
             border: 1px solid var(--line);
             border-radius: 12px;
@@ -745,8 +749,20 @@
             line-height: 1.55;
         }
         html[data-theme="dark"] .rules-warn { border-color: #6B5220; background: #2A2313; color: #F0C98A; }
+        /* iPhone Safari 的 100vh 是「展开地址栏时的高度」，弹窗按 vh 算会超出真实可见区，
+           下半截按钮点不到；这里统一改用 dvh（动态视口），并允许遮罩自己滚动兜底 */
+        @supports (height: 1dvh) {
+            .rules-overlay,
+            .password-overlay,
+            .cm-overlay { overflow: auto; }
+            .rules-dialog,
+            .password-dialog,
+            .cm-dialog,
+            .swap-dialog { max-height: min(86dvh, 820px); }
+            .rules-rows { max-height: min(46dvh, 420px); }
+        }
         @media (max-width: 600px) {
-            .rules-dialog { max-height: 90vh; }
+            .rules-dialog { max-height: min(86vh, 820px); max-height: min(86dvh, 820px); }
             .rules-row-head { padding: 0 14px 5px; }
             .rules-rows { margin: 0 14px; padding: 6px 8px; max-height: 50vh; }
             .rules-row { gap: 6px; }
@@ -776,6 +792,7 @@
             font-size: 14px;
             letter-spacing: 1px;
             z-index: 9999;
+            -webkit-backdrop-filter: blur(4px);
             backdrop-filter: blur(4px);
         }
 
@@ -1564,7 +1581,2854 @@
         #app.app-in { animation: app-in .3s ease both; }
         @keyframes app-in { from { opacity: 0; } to { opacity: 1; } }
 
+            /* ============================================================
+           2026 Liquid Glass 视觉层
+           只覆盖样式 / 图标 / 卡片布局，不改任何业务逻辑、数据结构与接口
+           ============================================================ */
+        :root {
+            --r-xl: 26px;
+            --r-lg: 20px;
+            --r-md: 16px;
+            --r-sm: 12px;
+            --r-xs: 10px;
+
+            --glass-bg: rgba(255, 255, 255, .11);
+            --glass-bg-strong: rgba(255, 255, 255, .28);
+            --glass-line: color-mix(in srgb, #FFFFFF 60%, var(--line));
+            --glass-hi: inset 0 1px 0 color-mix(in srgb, #FFFFFF 70%, transparent);
+            --glass-shadow: 0 1px 2px rgba(17, 24, 39, .04), 0 16px 34px -20px rgba(17, 24, 39, .22);
+            --tile-shadow: 0 1px 2px rgba(17, 24, 39, .035), 0 10px 22px -16px rgba(17, 24, 39, .18);
+            --muted: color-mix(in srgb, var(--text-3) 82%, var(--text));
+            --danger-fg: #C0392B;
+            --ok-fg: #207A46;
+            --ease: cubic-bezier(.22, .61, .36, 1);
+            --tap: .985;
+        }
+        html[data-theme="dark"] {
+            --glass-bg: color-mix(in srgb, var(--card) 46%, transparent);
+            --glass-bg-strong: color-mix(in srgb, var(--card) 58%, transparent);
+            --glass-line: rgba(255, 255, 255, .11);
+            --glass-hi: inset 0 1px 0 rgba(255, 255, 255, .07);
+            --glass-shadow: 0 1px 2px rgba(0, 0, 0, .26), 0 18px 40px -22px rgba(0, 0, 0, .62);
+            --tile-shadow: 0 1px 2px rgba(0, 0, 0, .22), 0 12px 26px -18px rgba(0, 0, 0, .58);
+            --danger-fg: #FF9EA2;
+            --ok-fg: #7BE38F;
+        }
+
+        /* 兜底：不支持 backdrop-filter 的设备（老 WebView）用高不透明度实色，避免文字压在花背景上 */
+        @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+            :root { --glass-bg: color-mix(in srgb, var(--card) 95%, transparent); --glass-bg-strong: var(--card); }
+        }
+
+        /* ========== 画布：层叠上下文，让玻璃卡片有东西可模糊 ========== */
+        body {
+            position: relative;
+            isolation: isolate;
+            background-image: none;
+            padding: 22px;
+        }
+        body::before {
+            content: '';
+            position: fixed;
+            inset: -8% -8% -8% -8%;
+            z-index: -1;
+            pointer-events: none;
+            background:
+                radial-gradient(42% 34% at 12% 4%, color-mix(in srgb, var(--primary) 16%, transparent) 0%, transparent 72%),
+                radial-gradient(40% 36% at 88% 10%, color-mix(in srgb, var(--glow, #E9F0FF) 92%, transparent) 0%, transparent 74%),
+                radial-gradient(58% 40% at 62% 98%, color-mix(in srgb, var(--primary) 9%, transparent) 0%, transparent 76%);
+        }
+        html[data-theme="dark"] body::before {
+            background:
+                radial-gradient(42% 34% at 14% 6%, color-mix(in srgb, var(--primary) 14%, transparent) 0%, transparent 72%),
+                radial-gradient(38% 34% at 86% 12%, color-mix(in srgb, var(--glow, #29364A) 70%, transparent) 0%, transparent 76%),
+                radial-gradient(56% 38% at 58% 98%, color-mix(in srgb, var(--primary) 10%, transparent) 0%, transparent 78%);
+        }
+
+        .container {
+            padding: 24px 24px 22px;
+            border-radius: 28px;
+            border: 1px solid var(--glass-line);
+            background: color-mix(in srgb, var(--card) 54%, transparent);
+            box-shadow: var(--glass-shadow), var(--glass-hi);
+            backdrop-filter: blur(26px) saturate(155%);
+            -webkit-backdrop-filter: blur(26px) saturate(155%);
+        }
+
+        h1 { font-size: 21px; font-weight: 700; letter-spacing: .4px; margin: 2px 0 6px; }
+        .subtitle { font-size: 12.5px; margin: 0 0 18px; letter-spacing: .2px; }
+
+        /* ========== 通用：线性图标 ========== */
+        .ico {
+            width: 18px;
+            height: 18px;
+            flex: none;
+            fill: none;
+            stroke: currentColor;
+            stroke-width: 2;
+            stroke-linecap: round;
+            stroke-linejoin: round;
+        }
+        .ico-sm { width: 15px; height: 15px; }
+        .ico-xs { width: 13px; height: 13px; }
+
+        /* ========== 顶部今日状态卡：半透明磨砂玻璃 ========== */
+        .today-bar {
+            margin: 14px 0 0;
+            padding: 12px 14px;
+            gap: 6px 8px;
+            border: 1px solid var(--glass-line);
+            border-left: 1px solid var(--glass-line);
+            border-radius: var(--r-lg);
+            background: var(--glass-bg);
+            box-shadow: var(--glass-shadow), var(--glass-hi);
+            backdrop-filter: blur(18px) saturate(165%);
+            -webkit-backdrop-filter: blur(18px) saturate(165%);
+            font-size: 12.5px;
+            animation: glassRise .34s var(--ease) both;
+        }
+        .today-badge {
+            padding: 2px 8px;
+            background: var(--primary);
+            color: var(--btn-text, #fff);
+            box-shadow: 0 2px 6px color-mix(in srgb, var(--primary) 30%, transparent);
+            letter-spacing: .4px;
+        }
+        .today-date { font-size: 13.5px; font-weight: 650; letter-spacing: .2px; }
+        .today-shift { font-weight: 650; }
+        .today-lunar { font-size: 11px; }
+        .today-swap {
+            font-size: 11px;
+            padding: 2px 7px;
+            background: color-mix(in srgb, var(--primary) 13%, transparent);
+            border: 1px solid color-mix(in srgb, var(--primary) 18%, transparent);
+        }
+        .wx-temp { font-size: 15px; }
+        .wx-refresh {
+            flex: none;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            width: 20px;
+            height: 20px;
+            margin-left: 2px;
+            border-radius: 999px;
+            color: var(--text-3);
+            background: color-mix(in srgb, var(--card) 40%, transparent);
+            opacity: .85;
+        }
+
+        /* ========== 月份快切：圆形玻璃按钮，标题居中不跳动 ========== */
+        .month-nav {
+            gap: 12px;
+            margin: 12px 0 0;
+            min-height: 44px;
+        }
+        .mn-btn {
+            width: 40px;
+            height: 40px;
+            border: 1px solid var(--glass-line);
+            background: var(--glass-bg);
+            color: var(--text-2);
+            box-shadow: var(--tile-shadow), var(--glass-hi);
+            backdrop-filter: blur(12px) saturate(150%);
+            -webkit-backdrop-filter: blur(12px) saturate(150%);
+            transition: background-color .16s, color .16s, border-color .16s, transform .12s var(--ease);
+        }
+        .mn-btn:hover {
+            color: var(--primary);
+            border-color: color-mix(in srgb, var(--primary) 32%, var(--glass-line));
+            background: color-mix(in srgb, var(--primary) 8%, var(--glass-bg));
+        }
+        .mn-btn:active { transform: scale(.94); }
+        .mn-btn:disabled { opacity: .3; }
+        .mn-label {
+            min-width: 118px;
+            font-size: 15px;
+            font-weight: 650;
+            letter-spacing: .3px;
+            font-variant-numeric: tabular-nums;
+        }
+
+        /* ========== 日历：玻璃面板 + 胶囊班次 + 今日描边 ========== */
+        .schedule-table {
+            border: 1px solid var(--glass-line);
+            border-radius: var(--r-lg);
+            background: var(--glass-bg-strong);
+            box-shadow: var(--tile-shadow), var(--glass-hi);
+            animation: tableIn .26s var(--ease) both;
+        }
+        .schedule-table table { background: transparent; }
+        .schedule-table th {
+            background: color-mix(in srgb, var(--table-head) 78%, transparent);
+            border-bottom: 1px solid var(--line);
+            border-right: 1px solid color-mix(in srgb, var(--line-soft) 70%, transparent);
+            color: var(--text-3);
+            letter-spacing: .8px;
+        }
+        .schedule-table th.weekend { color: var(--text-3); }
+        .schedule-table td {
+            background: transparent;
+            border-right: 1px solid color-mix(in srgb, var(--line-soft) 88%, transparent);
+            border-bottom: 1px solid color-mix(in srgb, var(--line-soft) 88%, transparent);
+        }
+        .schedule-table td.is-weekend { background: color-mix(in srgb, var(--weekend-bg, var(--card)) 78%, transparent); }
+        .schedule-table tr.is-today-row td { background: color-mix(in srgb, var(--today-row-bg, var(--card)) 76%, transparent); }
+        .schedule-table td:empty { background: transparent; }
+
+        /* 今天：主题色描边 + 淡色填充，明显但不抢眼 */
+        .schedule-table td.is-today {
+            background: color-mix(in srgb, var(--today-ring) 9%, transparent);
+            box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--today-ring) 58%, transparent);
+        }
+
+        .date { font-size: 15px; font-weight: 700; }
+        .date-num { font-weight: 700; }
+        .today-chip {
+            background: var(--today-ring);
+            color: var(--btn-text, #fff);
+            box-shadow: 0 2px 6px color-mix(in srgb, var(--today-ring) 34%, transparent);
+        }
+        .lunar { font-size: 10.5px; letter-spacing: .15px; }
+        .schedule { color: var(--text-2); }
+
+        /* 班次：低饱和胶囊 + 小图标（图标用 mask，跟随文字色） */
+        .shift-tag {
+            display: inline-flex;
+            align-items: center;
+            gap: 2px;
+            padding: 2px 6px 2px 5px;
+            border-radius: 999px;
+            font-size: 11px;
+            font-weight: 600;
+            letter-spacing: .2px;
+            overflow: visible;
+            box-shadow: inset 0 0 0 1px color-mix(in srgb, currentColor 12%, transparent);
+        }
+        .shift-tag::before {
+            content: '';
+            width: 10px;
+            height: 10px;
+            flex: 0 0 10px;
+            align-self: center;
+            background-color: currentColor;
+            opacity: .9;
+            -webkit-mask-repeat: no-repeat;
+            mask-repeat: no-repeat;
+            -webkit-mask-position: center;
+            mask-position: center;
+            -webkit-mask-size: 10px 10px;
+            mask-size: 10px 10px;
+        }
+        @supports not ((-webkit-mask-image: url(#m)) or (mask-image: url(#m))) {
+            .shift-tag::before { display: none; }
+        }
+        .shift-morning {
+            background: color-mix(in srgb, var(--shift-morning-bg, #E5F0FF) 76%, var(--card));
+            color: var(--shift-morning-fg, #2463B8);
+        }
+        .shift-noon {
+            background: color-mix(in srgb, var(--shift-noon-bg, #F0E9FF) 76%, var(--card));
+            color: var(--shift-noon-fg, #7650B5);
+        }
+        .shift-evening {
+            background: color-mix(in srgb, var(--shift-evening-bg, #FFF0E3) 76%, var(--card));
+            color: var(--shift-evening-fg, #B96527);
+        }
+        .shift-night {
+            background: color-mix(in srgb, var(--shift-night-bg, #E8ECFF) 82%, var(--card));
+            color: var(--shift-night-fg, #4C5EAE);
+        }
+        .shift-rest {
+            background: color-mix(in srgb, var(--shift-rest-bg, #E4F5EB) 74%, var(--card));
+            color: var(--shift-rest-fg, #287A50);
+        }
+        .shift-standby {
+            background: color-mix(in srgb, var(--shift-standby-bg, #EEF0F3) 70%, var(--card));
+            color: var(--shift-standby-fg, #626873);
+        }
+        .shift-default {
+            background: color-mix(in srgb, var(--shift-default-bg, #F1F3F5) 74%, var(--card));
+            color: var(--shift-default-fg, #505762);
+        }
+        .shift-morning::before {
+            -webkit-mask-image: url("data:image/svg+xml;charset=utf-8,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%2012%2012'%3E%3Cg%20fill='black'%3E%3Cpath%20d='M2.1%208.2a3.9%203.9%200%200%201%207.8%200z'/%3E%3Crect%20x='1.1'%20y='8.2'%20width='9.8'%20height='1.4'%20rx='.7'/%3E%3C/g%3E%3C/svg%3E");
+            mask-image: url("data:image/svg+xml;charset=utf-8,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%2012%2012'%3E%3Cg%20fill='black'%3E%3Cpath%20d='M2.1%208.2a3.9%203.9%200%200%201%207.8%200z'/%3E%3Crect%20x='1.1'%20y='8.2'%20width='9.8'%20height='1.4'%20rx='.7'/%3E%3C/g%3E%3C/svg%3E");
+        }
+        .shift-noon::before {
+            -webkit-mask-image: url("data:image/svg+xml;charset=utf-8,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%2012%2012'%3E%3Ccircle%20cx='6'%20cy='6'%20r='2.3'%20fill='black'/%3E%3Ccircle%20cx='6'%20cy='6'%20r='3.9'%20fill='none'%20stroke='black'%20stroke-width='1'/%3E%3C/svg%3E");
+            mask-image: url("data:image/svg+xml;charset=utf-8,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%2012%2012'%3E%3Ccircle%20cx='6'%20cy='6'%20r='2.3'%20fill='black'/%3E%3Ccircle%20cx='6'%20cy='6'%20r='3.9'%20fill='none'%20stroke='black'%20stroke-width='1'/%3E%3C/svg%3E");
+        }
+        .shift-evening::before {
+            -webkit-mask-image: url("data:image/svg+xml;charset=utf-8,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%2012%2012'%3E%3Cg%20fill='black'%3E%3Cpath%20d='M2.1%207.8a3.9%203.9%200%200%200%207.8%200z'/%3E%3Crect%20x='1.1'%20y='7.2'%20width='9.8'%20height='1.4'%20rx='.7'/%3E%3C/g%3E%3C/svg%3E");
+            mask-image: url("data:image/svg+xml;charset=utf-8,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%2012%2012'%3E%3Cg%20fill='black'%3E%3Cpath%20d='M2.1%207.8a3.9%203.9%200%200%200%207.8%200z'/%3E%3Crect%20x='1.1'%20y='7.2'%20width='9.8'%20height='1.4'%20rx='.7'/%3E%3C/g%3E%3C/svg%3E");
+        }
+        .shift-night::before {
+            -webkit-mask-image: url("data:image/svg+xml;charset=utf-8,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%2012%2012'%3E%3Cg%20fill='none'%20stroke='black'%20stroke-width='1.7'%20stroke-linecap='round'%20stroke-linejoin='round'%3E%3Cpath%20d='M7.9%202.4a4%204%200%201%200%201.8%205.6%204.3%204.3%200%200%201-1.8-5.6z'/%3E%3C/g%3E%3C/svg%3E");
+            mask-image: url("data:image/svg+xml;charset=utf-8,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%2012%2012'%3E%3Cg%20fill='none'%20stroke='black'%20stroke-width='1.7'%20stroke-linecap='round'%20stroke-linejoin='round'%3E%3Cpath%20d='M7.9%202.4a4%204%200%201%200%201.8%205.6%204.3%204.3%200%200%201-1.8-5.6z'/%3E%3C/g%3E%3C/svg%3E");
+        }
+        .shift-rest::before {
+            -webkit-mask-image: url("data:image/svg+xml;charset=utf-8,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%2012%2012'%3E%3Cg%20fill='none'%20stroke='black'%20stroke-width='1.8'%20stroke-linecap='round'%20stroke-linejoin='round'%3E%3Cpath%20d='M3.5%204h5L3.5%208h5'/%3E%3C/g%3E%3C/svg%3E");
+            mask-image: url("data:image/svg+xml;charset=utf-8,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%2012%2012'%3E%3Cg%20fill='none'%20stroke='black'%20stroke-width='1.8'%20stroke-linecap='round'%20stroke-linejoin='round'%3E%3Cpath%20d='M3.5%204h5L3.5%208h5'/%3E%3C/g%3E%3C/svg%3E");
+        }
+        .shift-standby::before {
+            -webkit-mask-image: url("data:image/svg+xml;charset=utf-8,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%2012%2012'%3E%3Ccircle%20cx='6'%20cy='6'%20r='2.6'%20fill='none'%20stroke='black'%20stroke-width='1.4'/%3E%3Ccircle%20cx='6'%20cy='6'%20r='.85'%20fill='black'/%3E%3C/svg%3E");
+            mask-image: url("data:image/svg+xml;charset=utf-8,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%2012%2012'%3E%3Ccircle%20cx='6'%20cy='6'%20r='2.6'%20fill='none'%20stroke='black'%20stroke-width='1.4'/%3E%3Ccircle%20cx='6'%20cy='6'%20r='.85'%20fill='black'/%3E%3C/svg%3E");
+        }
+        .shift-standby::before { opacity: .8; }
+        /* 数字窗口、帮班这类没有时段概念的班次不挂图标，保持胶囊干净 */
+        .shift-default::before { display: none; }
+        .shift-default { padding-left: 7px; }
+
+        /* 换班标记：右下角小角标 */
+        .swap-mark {
+            right: 4px;
+            bottom: 4px;
+            padding: 0 3px;
+            font-size: 9px;
+            line-height: 1.5;
+            border-radius: 999px;
+            border: 1px solid color-mix(in srgb, var(--primary) 26%, transparent);
+            background: color-mix(in srgb, var(--primary) 14%, var(--card));
+            color: var(--primary);
+            box-shadow: 0 1px 2px rgba(17, 24, 39, .07);
+            -webkit-backdrop-filter: blur(6px);
+            backdrop-filter: blur(6px);
+        }
+        html[data-theme="dark"] .swap-mark {
+            background: color-mix(in srgb, var(--primary) 22%, var(--card));
+            border-color: color-mix(in srgb, var(--primary) 32%, transparent);
+        }
+
+        /* ========== 备注 / 主题色卡 / 状态行 ========== */
+        .remarks {
+            border: 1px solid var(--glass-line);
+            background: var(--glass-bg);
+            border-radius: var(--r-md);
+            box-shadow: var(--tile-shadow);
+            backdrop-filter: blur(14px);
+            -webkit-backdrop-filter: blur(14px);
+        }
+        .theme-swatches {
+            border: 1px solid var(--glass-line);
+            background: var(--glass-bg);
+            border-radius: var(--r-md);
+            box-shadow: var(--tile-shadow), var(--glass-hi);
+            backdrop-filter: blur(14px) saturate(150%);
+            -webkit-backdrop-filter: blur(14px) saturate(150%);
+        }
+        .theme-swatch {
+            border-color: var(--glass-line);
+            background: var(--glass-bg-strong);
+            box-shadow: 0 1px 2px rgba(17, 24, 39, .04);
+            transition: border-color .16s, box-shadow .16s, transform .12s var(--ease);
+        }
+        .theme-swatch:hover { transform: translateY(-1px); }
+        .theme-swatch.active {
+            border-color: var(--primary);
+            box-shadow: 0 0 0 2px color-mix(in srgb, var(--primary) 20%, transparent);
+        }
+        .theme-auto-hint { background: color-mix(in srgb, var(--line-soft) 80%, transparent); }
+        .theme-customizer {
+            border: 1px solid var(--glass-line);
+            background: var(--glass-bg);
+            border-radius: var(--r-md);
+            box-shadow: var(--tile-shadow);
+        }
+        .calendar-status { margin: 2px 0 12px; }
+
+        /* ========== 按钮层级：主实底 / 次 tonal / 危险浅红 / 轻文字 ========== */
+        .btn {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 7px;
+            min-height: 44px;
+            padding: 0 18px;
+            border-radius: var(--r-sm);
+            border: 1px solid color-mix(in srgb, var(--primary-dark) 72%, transparent);
+            /* 用主题色的深色档做底，保证各主题下白字/深字都有足够对比 */
+            background: var(--primary-dark);
+            color: var(--btn-text, #fff);
+            font-family: var(--font);
+            font-size: 14px;
+            font-weight: 650;
+            letter-spacing: .2px;
+            box-shadow: 0 1px 2px color-mix(in srgb, var(--primary) 22%, transparent),
+                        0 10px 20px -12px color-mix(in srgb, var(--primary) 62%, transparent);
+            transition: background-color .18s, color .18s, border-color .18s,
+                        box-shadow .18s, transform .12s var(--ease);
+        }
+        .btn:hover { background: color-mix(in srgb, var(--primary-dark) 86%, #000); }
+        .btn:active { transform: scale(var(--tap)); }
+        .btn:focus-visible {
+            outline: none;
+            box-shadow: 0 0 0 3px color-mix(in srgb, var(--primary) 26%, transparent);
+        }
+        .btn:disabled { opacity: .45; box-shadow: none; transform: none; }
+        .btn.tonal {
+            /* 浅底主题色 + 文字往正文色里靠一点，八套主题下都不会糊 */
+            background: color-mix(in srgb, var(--primary) 14%, var(--card));
+            color: color-mix(in srgb, var(--primary-dark) 55%, var(--text));
+            border-color: color-mix(in srgb, var(--primary) 26%, transparent);
+            box-shadow: none;
+        }
+        .btn.tonal:hover {
+            background: color-mix(in srgb, var(--primary) 22%, var(--card));
+            color: color-mix(in srgb, var(--primary-dark) 62%, var(--text));
+        }
+        .btn.danger {
+            background: color-mix(in srgb, #E5484D 9%, var(--card));
+            color: var(--danger-fg);
+            border-color: color-mix(in srgb, #E5484D 20%, transparent);
+            box-shadow: none;
+        }
+        .btn.danger:hover { background: color-mix(in srgb, #E5484D 15%, var(--card)); }
+        .btn.ghost {
+            background: var(--glass-bg-strong);
+            color: var(--text-2);
+            border: 1px solid var(--glass-line);
+            box-shadow: var(--tile-shadow);
+        }
+        .btn.ghost:hover { background: var(--card); color: var(--text); }
+
+        input, select {
+            border-radius: var(--r-sm);
+            border-color: var(--glass-line);
+            background-color: var(--glass-bg-strong);
+            min-height: 44px;
+        }
+        .name-fixed {
+            border-radius: var(--r-sm);
+            border-color: var(--glass-line);
+            background: var(--glass-bg-strong);
+        }
+
+        /* ========== Bento：云端排班与功能入口 ========== */
+        .bento {
+            display: grid;
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            gap: 10px;
+            margin: 14px 0 0;
+        }
+        .bento-span-2 { grid-column: span 2; }
+        @media (min-width: 900px) {
+            /* 宽屏也保持两列，六张卡刚好三行，不会在右下角留空洞 */
+            .bento { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
+            .bento-span-2 { grid-column: auto; }
+        }
+
+        .bento-card {
+            position: relative;
+            padding: 14px;
+            border: 1px solid var(--glass-line);
+            border-radius: var(--r-lg);
+            background: var(--glass-bg);
+            color: var(--text);
+            box-shadow: var(--glass-shadow), var(--glass-hi);
+            backdrop-filter: blur(18px) saturate(155%);
+            -webkit-backdrop-filter: blur(18px) saturate(155%);
+            animation: glassRise .34s var(--ease) both;
+        }
+        .bento-card:nth-child(2) { animation-delay: .04s; }
+        .bento-card:nth-child(3) { animation-delay: .08s; }
+        .bento-card:nth-child(n+4) { animation-delay: .12s; }
+
+        .bento-head {
+            display: flex;
+            align-items: center;
+            gap: 9px;
+            margin-bottom: 9px;
+            margin-bottom: 8px;
+        }
+        .bento-ico {
+            width: 28px;
+            height: 28px;
+            flex: none;
+            display: grid;
+            place-items: center;
+            border-radius: 9px;
+            background: color-mix(in srgb, var(--primary) 12%, transparent);
+            color: var(--primary);
+        }
+        .bento-title {
+            margin: 0;
+            font-size: 14px;
+            font-weight: 650;
+            letter-spacing: .2px;
+            color: var(--text);
+        }
+        .bento-state {
+            margin-left: auto;
+            padding: 2px 8px;
+            border-radius: 999px;
+            font-size: 11px;
+            font-weight: 600;
+            white-space: nowrap;
+            color: var(--ok-fg);
+            background: color-mix(in srgb, #2FB344 12%, transparent);
+            border: 1px solid color-mix(in srgb, #2FB344 18%, transparent);
+        }
+        .bento-state.is-bad {
+            color: var(--danger-fg);
+            background: color-mix(in srgb, #E5484D 12%, transparent);
+            border-color: color-mix(in srgb, #E5484D 20%, transparent);
+        }
+        .bento-desc {
+            margin: 0 0 9px;
+            font-size: 12px;
+            line-height: 1.6;
+            color: var(--muted);
+        }
+        .cloud-status {
+            margin: 0;
+            font-size: 12px;
+            line-height: 1.55;
+            color: var(--text-2);
+        }
+        .bento-meta {
+            display: flex;
+            align-items: center;
+            gap: 5px;
+            margin: 7px 0 0;
+            font-size: 11.5px;
+            color: var(--muted);
+        }
+        .bento-tag {
+            margin-left: auto;
+            padding: 1px 7px;
+            border-radius: 999px;
+            font-size: 10.5px;
+            color: var(--text-3);
+            background: color-mix(in srgb, var(--line-soft) 74%, transparent);
+            white-space: nowrap;
+        }
+
+        /* 功能卡按钮化：整张卡可点，按压有反馈 */
+        .tile {
+            display: flex;
+            align-items: center;
+            gap: 11px;
+            width: 100%;
+            min-height: 66px;
+            text-align: left;
+            font-family: var(--font);
+            cursor: pointer;
+            transition: transform .13s var(--ease), background-color .18s, box-shadow .18s;
+        }
+        .tile:active { transform: scale(var(--tap)); }
+        .tile:disabled { cursor: not-allowed; transform: none; }
+        .tile:disabled,
+        .btn:disabled {
+            opacity: 1;
+            box-shadow: none;
+        }
+        .btn:disabled {
+            background: color-mix(in srgb, var(--primary) 16%, var(--card));
+            color: color-mix(in srgb, var(--text) 55%, transparent);
+            border-color: color-mix(in srgb, var(--line) 60%, transparent);
+        }
+        .tile-primary:disabled {
+            background: color-mix(in srgb, var(--primary) 14%, var(--card));
+            border-color: color-mix(in srgb, var(--line) 60%, transparent);
+            box-shadow: none;
+        }
+        .tile-primary:disabled .tile-title { color: color-mix(in srgb, var(--text) 62%, transparent); }
+        .tile-primary:disabled .tile-sub,
+        .tile-primary:disabled .tile-sub * { color: color-mix(in srgb, var(--text) 46%, transparent); }
+        .tile-primary:disabled .tile-ico {
+            background: color-mix(in srgb, var(--text) 7%, transparent);
+            color: color-mix(in srgb, var(--text) 45%, transparent);
+        }
+        .tile-primary:disabled .tile-chevron { color: color-mix(in srgb, var(--text) 32%, transparent); }
+        .tile:focus-visible {
+            outline: none;
+            box-shadow: 0 0 0 3px color-mix(in srgb, var(--primary) 24%, transparent);
+        }
+        .tile-ico {
+            width: 34px;
+            height: 34px;
+            flex: none;
+            display: grid;
+            place-items: center;
+            border-radius: 11px;
+            background: color-mix(in srgb, var(--primary) 12%, transparent);
+            color: var(--primary);
+        }
+        .tile-text {
+            display: flex;
+            flex-direction: column;
+            gap: 3px;
+            min-width: 0;
+        }
+        .tile-title {
+            font-size: 13.5px;
+            font-weight: 650;
+            letter-spacing: .2px;
+            color: var(--text);
+        }
+        .tile-sub {
+            font-size: 11.5px;
+            line-height: 1.45;
+            color: var(--muted);
+        }
+        .tile-chevron { margin-left: auto; color: var(--text-3); flex: none; opacity: .7; }
+
+        .tile-primary {
+            color: var(--btn-text, #fff);
+            background: var(--primary-dark);
+            border-color: color-mix(in srgb, var(--primary-dark) 62%, transparent);
+            box-shadow: 0 2px 6px color-mix(in srgb, var(--primary-dark) 26%, transparent),
+                        0 18px 32px -20px color-mix(in srgb, var(--primary-dark) 62%, transparent),
+                        var(--glass-hi);
+        }
+        .tile-primary .tile-title { color: var(--btn-text, #fff); }
+        .tile-primary .tile-sub { color: color-mix(in srgb, var(--btn-text, #fff) 80%, transparent); }
+        .tile-primary .tile-ico {
+            background: color-mix(in srgb, #FFFFFF 24%, transparent);
+            color: var(--btn-text, #fff);
+        }
+        .tile-primary .tile-chevron { color: color-mix(in srgb, var(--btn-text, #fff) 74%, transparent); }
+        .tile-primary .cloud-save-target,
+        .tile-primary .cloud-save-target * { color: inherit; }
+        .tile-primary .cloud-save-target strong { color: color-mix(in srgb, var(--btn-text, #fff) 92%, transparent); }
+        .tile-primary .tile-sub, .tile-primary .tile-sub * { color: color-mix(in srgb, var(--btn-text, #fff) 82%, transparent); }
+
+        .tile-danger {
+            color: var(--danger-fg);
+            background: color-mix(in srgb, #E5484D 7%, var(--glass-bg));
+            border-color: color-mix(in srgb, #E5484D 20%, var(--glass-line));
+        }
+        .tile-danger .tile-ico {
+            background: color-mix(in srgb, #E5484D 12%, transparent);
+            color: var(--danger-fg);
+        }
+        .tile-danger .tile-title { color: var(--danger-fg); }
+        .tile-danger .tile-sub { color: color-mix(in srgb, var(--danger-fg) 78%, var(--text-3)); }
+
+        .cloud-save-target {
+            margin: 0;
+            font-size: 11.5px;
+            line-height: 1.5;
+            color: var(--text-3);
+        }
+
+        /* Excel 导入卡：拖拽区仍是原来的 .upload-area */
+        .tile-drop { display: block; padding: 12px; }
+        .tile-drop .bento-head { margin-bottom: 10px; }
+        .tile-drop .upload-area {
+            margin: 0;
+            padding: 16px 12px;
+            border: 1.5px dashed color-mix(in srgb, var(--primary) 22%, var(--line));
+            border-radius: var(--r-md);
+            background: color-mix(in srgb, var(--upload-bg) 74%, transparent);
+            transition: border-color .2s, background .2s;
+        }
+        .tile-drop .upload-area:hover {
+            border-color: color-mix(in srgb, var(--primary) 40%, var(--line));
+            background: color-mix(in srgb, var(--primary) 5%, var(--upload-bg));
+        }
+        .tile-drop .upload-area p { margin: 8px 0 0; font-size: 12px; color: var(--text-3); }
+
+        /* ========== 弹窗：玻璃 + 遮罩 ========== */
+        .password-overlay,
+        .rules-overlay {
+            background: color-mix(in srgb, #0B1020 36%, transparent);
+            backdrop-filter: blur(16px) saturate(130%);
+            -webkit-backdrop-filter: blur(16px) saturate(130%);
+        }
+        .password-dialog,
+        .rules-dialog {
+            border: 1px solid var(--glass-line);
+            border-radius: 22px;
+            background: var(--glass-bg-strong);
+            box-shadow: 0 30px 70px -32px rgba(0, 0, 0, .5), var(--glass-hi);
+            backdrop-filter: blur(24px) saturate(150%);
+            -webkit-backdrop-filter: blur(24px) saturate(150%);
+        }
+        .swap-tip {
+            border-radius: var(--r-sm);
+            box-shadow: 0 10px 26px -16px rgba(0, 0, 0, .35);
+        }
+
+        /* ========== 动效：只做卡片入场、按钮按压、翻月淡入 ========== */
+        @keyframes glassRise {
+            from { opacity: 0; transform: translateY(6px); }
+            to { opacity: 1; transform: none; }
+        }
+        @keyframes tableIn {
+            from { opacity: .55; transform: translateY(4px); }
+            to { opacity: 1; transform: none; }
+        }
+        @media (prefers-reduced-motion: reduce) {
+            .bento-card, .today-bar, .schedule-table { animation: none !important; }
+            .btn, .tile, .mn-btn, .theme-swatch { transition: none !important; }
+            .btn:active, .tile:active, .mn-btn:active, .theme-swatch:hover { transform: none !important; }
+        }
+
+        /* ========== 窄屏：保留原有几何尺寸，只把容器让给玻璃卡片 ========== */
+        @media (max-width: 768px) {
+            body { padding: 0; background-image: none; }
+            .container {
+                padding: 18px 12px 22px;
+                background: transparent;
+                border: 0;
+                border-radius: 0;
+                box-shadow: none;
+                backdrop-filter: none;
+                -webkit-backdrop-filter: none;
+            }
+            .today-bar { padding: 11px 12px; border-radius: 18px; }
+            .month-nav { margin-top: 12px; gap: 10px; }
+            .mn-btn { width: 40px; height: 40px; }
+            .schedule-table { border-radius: 16px; }
+            .input-group {
+                padding: 12px;
+                background: var(--glass-bg);
+                border: 1px solid var(--glass-line);
+                border-radius: var(--r-lg);
+                box-shadow: var(--tile-shadow), var(--glass-hi);
+                backdrop-filter: blur(16px) saturate(150%);
+                -webkit-backdrop-filter: blur(16px) saturate(150%);
+            }
+            .input-group .name-fixed,
+            .input-group select { background: var(--glass-bg-strong); border-color: var(--glass-line); }
+            .bento { gap: 10px; }
+            .bento-card { padding: 13px; border-radius: 18px; }
+            .tile { min-height: 62px; }
+            .remarks { border-radius: 16px; }
+            .shift-tag { gap: 2px; padding: 1px 5px 1px 4px; font-size: 10px; }
+            .shift-tag::before { width: 8px; height: 8px; flex-basis: 8px; -webkit-mask-size: 8px 8px; mask-size: 8px 8px; }
+            .swap-mark { font-size: 8px; right: 2px; bottom: 2px; }
+            .btn { min-height: 44px; border-radius: 13px; }
+        }
+        @media (max-width: 430px) {
+            /* 手机端整卡可点，右侧箭头省掉，给小字留出宽度 */
+            .tile-chevron { display: none; }
+            .tile { gap: 10px; }
+            /* 手机端：规则/换班两张入口卡改为整行，避免说明文字被挤成三行 */
+            .bento .tile:not(.bento-span-2) { grid-column: span 2; }
+        }
+        @media (max-width: 380px) {
+            /* 极窄屏：再压一档字号与内距 */
+            .shift-tag { font-size: 9px; padding: 1px 4px 1px 3px; }
+            .shift-tag::before { width: 7px; height: 7px; flex-basis: 7px; -webkit-mask-size: 7px 7px; mask-size: 7px 7px; }
+            .mn-label { min-width: 108px; font-size: 14px; }
+        }
+        /* 兜底：老系统（iOS < 16.2 / 旧微信内核）不支持 color-mix 时，退回原来的实色外观 */
+        @supports not (color: color-mix(in srgb, #000 50%, #fff)) {
+            :root { --muted: var(--text-3); }
+            .container,
+            .today-bar,
+            .bento-card,
+            .remarks,
+            .theme-swatches,
+            .theme-customizer,
+            .input-group,
+            .schedule-table { background: var(--card); border-color: var(--line); }
+            .bento-ico,
+            .tile-ico { background: var(--card); color: var(--primary); }
+            .tile-primary { background: var(--primary-dark); }
+            .tile-danger { background: var(--card); }
+            .tile-danger .tile-title { color: #C0392B; }
+            .bento-state { background: transparent; border-color: var(--line); color: var(--ok-fg); }
+            .bento-tag { background: var(--line-soft); }
+            .mn-btn { background: var(--card); border-color: var(--line); }
+            .swap-mark { background: var(--card); color: var(--primary); border-color: var(--line); }
+            .btn.tonal { background: var(--card); color: var(--primary); border-color: var(--line); }
+            .btn.danger { background: #FDECEC; color: #C0392B; border-color: #F3C9C9; }
+            .schedule-table td { background: var(--card); }
+            .schedule-table td.is-weekend { background: var(--weekend-bg, var(--card)); }
+            .schedule-table td.is-today { background: var(--today-bg, var(--card)); }
+            .shift-tag::before { display: none; }
+        }
+
+
+        /* ============ Liquid Glass 真实折射层（gentpan/liquidglass） ============ */
+        :root{
+          --lg-tint: color-mix(in srgb, var(--card) 66%, transparent);
+          --lg-edge: rgba(255,255,255,.62);
+          --lg-highlight: rgba(255,255,255,.88);
+        }
+        html[data-theme="dark"]{
+          --lg-tint: color-mix(in srgb, var(--card) 72%, transparent);
+          --lg-edge: rgba(255,255,255,.18);
+          --lg-highlight: rgba(255,255,255,.28);
+        }
+        body::after{
+          content:""; position:fixed; inset:0; z-index:-1; pointer-events:none;
+          background:
+            radial-gradient(circle 280px at 8% 12%, color-mix(in srgb,var(--primary) 55%,transparent),transparent 72%),
+            radial-gradient(circle 240px at 92% 22%, color-mix(in srgb,var(--shift-morning-fg,#2463B8) 42%,transparent),transparent 72%),
+            radial-gradient(circle 300px at 18% 72%, color-mix(in srgb,var(--shift-noon-fg,#7650B5) 38%,transparent),transparent 74%),
+            radial-gradient(circle 260px at 96% 86%, color-mix(in srgb,var(--shift-evening-fg,#B96527) 42%,transparent),transparent 74%);
+          filter:blur(18px) saturate(130%);
+          opacity:.72;
+        }
+        .lg-surface{
+          position:relative;
+          isolation:isolate;
+          background-color:color-mix(in srgb,var(--card) 82%,transparent) !important;
+          background-image:linear-gradient(180deg,rgba(255,255,255,.22),rgba(255,255,255,.02) 52%,rgba(255,255,255,0)) !important;
+          border:1px solid var(--lg-edge) !important;
+          box-shadow:0 18px 42px -24px rgba(15,23,42,.34), inset 0 1px 0 var(--lg-highlight) !important;
+          -webkit-backdrop-filter:blur(18px) saturate(170%);
+          backdrop-filter:blur(18px) saturate(170%);
+        }
+        .lg-surface > *{position:relative;z-index:2}
+        .lg-surface::after{
+          content:""; position:absolute; inset:0; z-index:1; border-radius:inherit; pointer-events:none;
+          box-shadow:inset 0 1px 0 rgba(255,255,255,.55), inset 0 -1px 0 rgba(255,255,255,.08);
+        }
+        html[data-theme="dark"] .lg-surface{
+          background-image:linear-gradient(180deg,rgba(255,255,255,.11),rgba(255,255,255,.02) 52%,rgba(255,255,255,0)) !important;
+        }
+        .lg-surface::before{
+          content:""; position:absolute; inset:0; z-index:0; border-radius:inherit; pointer-events:none;
+          background:linear-gradient(135deg,rgba(255,255,255,.16),transparent 34%,transparent 70%,rgba(255,255,255,.05));
+          mix-blend-mode:screen; opacity:.55;
+        }
+        .lg-fallback{
+          -webkit-backdrop-filter:blur(18px) saturate(170%);
+          backdrop-filter:blur(18px) saturate(170%);
+        }
+        /* 真实折射由 liquid-glass.js 内联写入；这里不再强制关闭模糊，
+           否则引擎不可用（iOS/降级）时整块玻璃就没有磨砂感了 */
+        .lg-fallback{
+          background-color:var(--lg-tint) !important;
+        }
+        .lg-ready .lg-surface::before{opacity:.42}
+        /* 气泡本身是 position:fixed 的浮层，玻璃层不能把它改成 relative，
+           否则 top/left 会按文档流计算，气泡跑到页面下方看不见 */
+        .lg-surface.swap-tip{
+          position:fixed;
+        }
+        .lg-surface.lg-soft{
+          background-color:color-mix(in srgb,var(--card) 58%,transparent) !important;
+          border-radius:999px !important;
+        }
+        .lg-surface.lg-dialog{
+          background-color:color-mix(in srgb,var(--card) 82%,transparent) !important;
+          border-radius:28px !important;
+        }
+        .lg-surface.lg-primary{
+          background-color:color-mix(in srgb,var(--primary-dark) 82%,transparent) !important;
+          border-color:rgba(255,255,255,.42) !important;
+          color:var(--btn-text,#fff) !important;
+        }
+        .lg-surface.lg-danger{
+          background-color:color-mix(in srgb,#E5484D 18%,var(--card) 70%,transparent) !important;
+          border-color:color-mix(in srgb,#E5484D 30%,rgba(255,255,255,.58)) !important;
+        }
+        .lg-surface.lg-tip{
+          background-color:color-mix(in srgb,var(--text) 82%,transparent) !important;
+          color:var(--bg) !important;
+          border-color:rgba(255,255,255,.16) !important;
+        }
+        @media (max-width:560px){
+          .lg-surface{border-radius:20px}
+          .lg-surface.lg-dialog{border-radius:24px}
+        }
+        @media (prefers-reduced-motion:reduce){
+          .lg-surface{transition:none !important}
+        }
     </style>
+<style>
+        /* ============ 第二轮视觉：向 Liquid Glass 参考再靠一档 ============ */
+
+        /* 1) 画布：外层大面板退成透明，让卡片直接浮在柔光背景上 */
+        body {
+            padding: 18px 15px 26px;
+            /* 关键：body 不能自己铺底色，否则负 z-index 的光斑层会被盖住 */
+            background-color: transparent !important;
+            background-image: none !important;
+        }
+        body::before {
+            inset: -16%;
+            background:
+                radial-gradient(58% 44% at 2% -10%, color-mix(in srgb, var(--primary) 46%, transparent) 0%, transparent 78%),
+                radial-gradient(46% 38% at 104% -6%, color-mix(in srgb, var(--shift-morning-fg, #2463B8) 26%, transparent) 0%, transparent 78%),
+                radial-gradient(50% 40% at -12% 48%, color-mix(in srgb, var(--shift-noon-fg, #7650B5) 20%, transparent) 0%, transparent 78%),
+                radial-gradient(54% 40% at 106% 64%, color-mix(in srgb, var(--shift-evening-fg, #B96527) 22%, transparent) 0%, transparent 78%),
+                radial-gradient(62% 42% at 50% 112%, color-mix(in srgb, var(--primary) 30%, transparent) 0%, transparent 80%);
+        }
+        html[data-theme="dark"] body::before {
+            background-color: color-mix(in srgb, var(--primary) 6%, transparent);
+            background-image:
+                radial-gradient(58% 44% at 2% -10%, color-mix(in srgb, var(--primary) 22%, transparent) 0%, transparent 68%),
+                radial-gradient(46% 38% at 104% -6%, color-mix(in srgb, var(--shift-morning-fg, #2463B8) 26%, transparent) 0%, transparent 68%),
+                radial-gradient(50% 40% at -12% 48%, color-mix(in srgb, var(--shift-noon-fg, #7650B5) 22%, transparent) 0%, transparent 70%),
+                radial-gradient(54% 40% at 106% 64%, color-mix(in srgb, var(--shift-evening-fg, #B96527) 20%, transparent) 0%, transparent 68%),
+                radial-gradient(62% 42% at 50% 112%, color-mix(in srgb, var(--primary) 14%, transparent) 0%, transparent 72%);
+        }
+        .container {
+            padding: 8px 2px 4px;
+            border: 0;
+            border-radius: 0;
+            background: transparent;
+            box-shadow: none;
+            -webkit-backdrop-filter: none;
+            backdrop-filter: none;
+        }
+
+        /* 今日卡：左侧大天气图标跨两行（参考图的构图） */
+        .today-bar {
+            display: grid;
+            grid-template-columns: auto minmax(0, 1fr);
+            column-gap: 13px;
+            align-items: start;
+        }
+        .today-hero {
+            grid-row: 1 / span 2;
+            grid-column: 1;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            width: 44px;
+            height: 44px;
+            margin-top: 1px;
+            border-radius: 999px;
+            background: radial-gradient(circle at 50% 40%, color-mix(in srgb, var(--primary) 16%, transparent), color-mix(in srgb, var(--primary) 6%, transparent) 70%, transparent 75%);
+        }
+        .today-hero .hero-svg, .today-hero .hero-svg svg { width: 30px; height: 30px; display: block; overflow: visible; }
+        .hero-emoji { font-size: 27px; line-height: 1; }
+        .today-fixed { grid-column: 2; }
+        .today-weather { grid-column: 2; flex: 1 1 auto; }
+
+        /* 2) 今日状态卡：日期行与天气行上下两段，中间一条细分隔线 */
+        .today-bar {
+            border-radius: 22px;
+            padding: 13px 15px 12px;
+            gap: 0;
+        }
+        .today-fixed { flex: 1 1 auto; flex-wrap: wrap; gap: 6px 7px; }
+        .today-weather {
+            flex: 1 1 100%;
+            margin-top: 13px;
+            padding-top: 12px;
+            border-top: 1px solid color-mix(in srgb, var(--glass-line) 86%, transparent);
+            gap: 7px;
+        }
+        .today-bar { background: color-mix(in srgb, var(--card) 88%, transparent); border-radius: 24px; }
+        .today-date { font-size: 16.5px; font-weight: 700; letter-spacing: .1px; }
+        .today-shift { font-size: 13.5px; }
+        .today-badge { padding: 3px 9px; font-size: 11.5px; }
+        .wx-icon { font-size: 22px; }
+        .wx-icon .wx-svg { width: 26px; height: 26px; }
+        .wx-temp { font-size: 17px; font-weight: 700; color: var(--text); letter-spacing: .2px; }
+        .wx-scroll { font-size: 12.5px; }
+        .wx-refresh { width: 22px; height: 22px; }
+
+        /* 3) 月份快切：当前月份也做成玻璃胶囊 */
+        .mn-label {
+            padding: 8px 18px;
+            border-radius: 999px;
+            border: 1px solid var(--glass-line);
+            background: var(--glass-bg);
+            box-shadow: var(--glass-hi);
+            -webkit-backdrop-filter: blur(10px) saturate(140%);
+            backdrop-filter: blur(10px) saturate(140%);
+            font-size: 15.5px;
+        }
+
+        /* 4) 日历：整块面板 → 一格一张玻璃卡，格与格之间留缝 */
+        .schedule-table {
+            padding: 2px 0 0;
+            border: 0;
+            background: transparent;
+            box-shadow: none;
+        }
+        .schedule-table table {
+            border-collapse: separate !important;
+            border-spacing: 5px;
+        }
+        .schedule-table tr { height: 72px; }
+        .schedule-table th {
+            border: 0 !important;
+            background: transparent !important;
+            padding: 5px 2px 4px !important;
+            font-size: 11px;
+            font-weight: 600;
+        }
+        .schedule-table td {
+            border: 1px solid var(--glass-line) !important;
+            border-radius: 13px;
+            background: color-mix(in srgb, var(--card) 88%, transparent);
+            box-shadow: 0 1px 2px rgba(17, 24, 39, .05), 0 6px 14px -8px rgba(17, 24, 39, .16);
+            vertical-align: top;
+        }
+        .schedule-table td:empty {
+            border-color: transparent !important;
+            background: transparent !important;
+            box-shadow: none !important;
+        }
+        .schedule-table td.is-weekend {
+            background: color-mix(in srgb, var(--weekend-bg, var(--card)) 92%, transparent);
+        }
+        /* 参考图里只有今天那一格带蓝圈，整行不再铺底色 */
+        .schedule-table tr.is-today-row td { background: color-mix(in srgb, var(--card) 70%, transparent); }
+        .schedule-table tr.is-today-row td.is-weekend {
+            background: color-mix(in srgb, var(--weekend-bg, var(--card)) 92%, transparent);
+        }
+        .schedule-table td.is-today {
+            background: color-mix(in srgb, var(--today-ring) 13%, transparent) !important;
+            border-color: color-mix(in srgb, var(--today-ring) 52%, transparent) !important;
+            box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--today-ring) 40%, transparent), 0 3px 10px color-mix(in srgb, var(--today-ring) 16%, transparent);
+        }
+        .today-chip { box-shadow: 0 2px 7px color-mix(in srgb, var(--today-ring) 38%, transparent); }
+        .date { font-size: 17px; letter-spacing: .2px; }
+        .date-num { font-size: 17px; }
+        .lunar { font-size: 10px; }
+
+        /* 手机端：格缝收窄，给 7 列留出内容宽度 */
+        @media (max-width: 560px) {
+            .schedule-table { padding: 6px; }
+            .schedule-table table { border-spacing: 3px; }
+            .schedule-table td { border-radius: 12px; padding-top: 4px !important; }
+            .schedule-table tr { height: 68px; }
+            .date { font-size: 17px; letter-spacing: .2px; }
+        .date-num { font-size: 17px; }
+        .lunar { font-size: 10px; }
+            .today-bar { padding: 12px 13px 11px; }
+        }
+
+        /* 深色：卡片底色更实一点，避免和光斑糊在一起 */
+        html[data-theme="dark"] .schedule-table td {
+            background: color-mix(in srgb, var(--card) 82%, transparent);
+        }
+
+        /* ============ 第三轮：真正的玻璃质感（背景更彩 + 卡片更透 + 边缘高光） ============ */
+        :root {
+            --glass-card: rgba(255, 255, 255, .11);
+            --glass-card-soft: rgba(255, 255, 255, .09);
+            --glass-edge: rgba(255, 255, 255, .30);
+            --glass-edge-strong: rgba(255, 255, 255, .38);
+            --glass-drop: 0 12px 34px -18px rgba(16, 24, 40, .30);
+        }
+        html[data-theme="dark"] {
+            --glass-card: color-mix(in srgb, var(--card) 46%, transparent);
+            --glass-card-soft: color-mix(in srgb, var(--card) 52%, transparent);
+            --glass-edge: rgba(255, 255, 255, .14);
+            --glass-edge-strong: rgba(255, 255, 255, .20);
+            --glass-drop: 0 14px 34px -18px rgba(0, 0, 0, .55);
+        }
+
+        /* 背景：几团有边界的彩色光斑（有边界，玻璃才有"糊掉它"的效果） */
+        body::before {
+            background-color: color-mix(in srgb, var(--primary) 5%, transparent);
+            background-image:
+                radial-gradient(circle 240px at 10% 4%, color-mix(in srgb, var(--primary) 46%, transparent) 0%, color-mix(in srgb, var(--primary) 10%, transparent) 58%, transparent 100%),
+                radial-gradient(circle 210px at 92% 2%, color-mix(in srgb, var(--shift-morning-fg, #2463B8) 40%, transparent) 0%, color-mix(in srgb, var(--shift-morning-fg, #2463B8) 8%, transparent) 60%, transparent 100%),
+                radial-gradient(circle 230px at 100% 30%, color-mix(in srgb, var(--shift-noon-fg, #7650B5) 34%, transparent) 0%, transparent 100%),
+                radial-gradient(circle 200px at 2% 36%, color-mix(in srgb, var(--shift-noon-fg, #7650B5) 30%, transparent) 0%, transparent 100%),
+                radial-gradient(circle 250px at 104% 58%, color-mix(in srgb, var(--shift-evening-fg, #B96527) 34%, transparent) 0%, transparent 100%),
+                radial-gradient(circle 280px at 46% 88%, color-mix(in srgb, var(--primary) 30%, transparent) 0%, transparent 100%),
+                radial-gradient(circle 220px at 14% 100%, color-mix(in srgb, var(--shift-evening-fg, #B96527) 26%, transparent) 0%, transparent 100%);
+            background-repeat: no-repeat;
+        }
+        html[data-theme="dark"] body::before {
+            background-color: color-mix(in srgb, var(--primary) 4%, transparent);
+            background-image:
+                radial-gradient(circle 240px at 10% 4%, color-mix(in srgb, var(--primary) 30%, transparent) 0%, transparent 100%),
+                radial-gradient(circle 210px at 92% 2%, color-mix(in srgb, var(--shift-morning-fg, #2463B8) 46%, transparent) 0%, transparent 100%),
+                radial-gradient(circle 230px at 100% 30%, color-mix(in srgb, var(--shift-noon-fg, #7650B5) 40%, transparent) 0%, transparent 100%),
+                radial-gradient(circle 200px at 2% 36%, color-mix(in srgb, var(--shift-noon-fg, #7650B5) 36%, transparent) 0%, transparent 100%),
+                radial-gradient(circle 250px at 104% 58%, color-mix(in srgb, var(--shift-evening-fg, #B96527) 32%, transparent) 0%, transparent 100%),
+                radial-gradient(circle 280px at 46% 88%, color-mix(in srgb, var(--primary) 26%, transparent) 0%, transparent 100%);
+            background-repeat: no-repeat;
+        }
+        /* 一张统一的"玻璃片"配方 */
+        .today-bar,
+        .bento-card,
+        .tile,
+        .remarks,
+        .theme-customizer,
+        .cloud-months-panel {
+            background: var(--glass-card) !important;
+            background-image: linear-gradient(180deg, rgba(255, 255, 255, .38), rgba(255, 255, 255, .04) 46%, rgba(255, 255, 255, 0) 100%) !important;
+            border: 1px solid var(--glass-edge) !important;
+            box-shadow: var(--glass-drop), inset 0 1px 0 var(--glass-edge-strong) !important;
+            -webkit-backdrop-filter: blur(20px) saturate(180%);
+            backdrop-filter: blur(20px) saturate(180%);
+        }
+        html[data-theme="dark"] .today-bar,
+        html[data-theme="dark"] .bento-card,
+        html[data-theme="dark"] .tile,
+        html[data-theme="dark"] .remarks,
+        html[data-theme="dark"] .theme-customizer,
+        html[data-theme="dark"] .cloud-months-panel {
+            background-image: linear-gradient(180deg, rgba(255, 255, 255, .10), rgba(255, 255, 255, .02) 46%, rgba(255, 255, 255, 0) 100%) !important;
+        }
+
+        /* 月份胶囊、圆形按钮同步玻璃配方 */
+        .mn-label, .mn-btn {
+            background: var(--glass-card-soft) !important;
+            border: 1px solid var(--glass-edge) !important;
+            box-shadow: 0 6px 18px -12px rgba(16, 24, 40, .28), inset 0 1px 0 var(--glass-edge-strong) !important;
+            -webkit-backdrop-filter: blur(18px) saturate(175%);
+            backdrop-filter: blur(18px) saturate(175%);
+        }
+
+        /* 日历格子：半透明玻璃片（不做重度模糊，35 格同时模糊会拖帧） */
+        .schedule-table td {
+            background: var(--glass-card) !important;
+            background-image: linear-gradient(180deg, rgba(255, 255, 255, .34), rgba(255, 255, 255, .02) 52%, rgba(255, 255, 255, 0) 100%) !important;
+            border: 1px solid var(--glass-edge) !important;
+            box-shadow: 0 8px 20px -14px rgba(16, 24, 40, .30), inset 0 1px 0 var(--glass-edge) !important;
+        }
+        html[data-theme="dark"] .schedule-table td {
+            background: var(--glass-card) !important;
+            background-image: linear-gradient(180deg, rgba(255, 255, 255, .10), rgba(255, 255, 255, 0) 60%) !important;
+        }
+        html[data-theme] .schedule-table td.is-weekend {
+            background: color-mix(in srgb, var(--primary) 7%, var(--glass-card)) !important;
+        }
+        html[data-theme] .schedule-table td.is-today {
+            background: color-mix(in srgb, var(--today-ring) 20%, var(--glass-card)) !important;
+            border-color: color-mix(in srgb, var(--today-ring) 62%, transparent) !important;
+            box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--today-ring) 52%, transparent), 0 10px 24px -14px color-mix(in srgb, var(--today-ring) 40%, transparent) !important;
+        }
+        /* 空格子（含空白天/被 v-if 跳过的位置）不铺玻璃：白空格里会带注释节点，:empty 匹配不到，用 :has 判断有没有日期 */
+        html[data-theme] .schedule-table td:not(:has(.date)) {
+            background: transparent !important;
+            background-image: none !important;
+            border-color: transparent !important;
+            box-shadow: none !important;
+        }
+
+        /* ============ 第四轮：真正的玻璃（背景可见 + 卡片更透 + 边缘高光） ============ */
+
+        /* 1) 关键修复：html 自带底色会盖住 z-index:-1 的光斑层，必须先让出画布 */
+        html { background-color: transparent !important; }
+
+        /* 2) 光斑层：同时承担整页底色，色块更大更饱和，玻璃才"有东西可模糊" */
+        body::before {
+            inset: -12% !important;
+            background-color: var(--bg) !important;
+            background-image:
+                radial-gradient(58% 40% at -6% 0%, color-mix(in srgb, var(--primary) 58%, transparent) 0%, transparent 72%),
+                radial-gradient(46% 36% at 92% 46%, color-mix(in srgb, var(--shift-evening-fg, #B96527) 26%, transparent) 0%, transparent 74%),
+                radial-gradient(46% 34% at 104% 4%, color-mix(in srgb, var(--shift-morning-fg, #2463B8) 46%, transparent) 0%, transparent 70%),
+                radial-gradient(44% 34% at -10% 58%, color-mix(in srgb, var(--shift-noon-fg, #7650B5) 38%, transparent) 0%, transparent 72%),
+                radial-gradient(50% 38% at 108% 74%, color-mix(in srgb, var(--shift-evening-fg, #B96527) 44%, transparent) 0%, transparent 72%),
+                linear-gradient(166deg,
+                    color-mix(in srgb, var(--primary) 52%, #fff) 0%,
+                    color-mix(in srgb, var(--primary) 24%, #fff) 20%,
+                    color-mix(in srgb, var(--primary) 10%, #F4F8FF) 38%,
+                    color-mix(in srgb, var(--shift-noon-fg, #7650B5) 16%, #F6F4FF) 62%,
+                    color-mix(in srgb, var(--shift-evening-fg, #B96527) 30%, #FFF6F1) 86%,
+                    color-mix(in srgb, var(--shift-evening-fg, #B96527) 42%, #FFEFE6) 100%) !important;
+        }
+        html[data-theme="dark"] body::before {
+            background-color: var(--bg) !important;
+            background-image:
+                radial-gradient(58% 40% at -6% 0%, color-mix(in srgb, var(--primary) 62%, transparent) 0%, transparent 74%),
+                radial-gradient(46% 34% at 104% 4%, color-mix(in srgb, var(--shift-morning-fg, #8FB6FF) 74%, transparent) 0%, transparent 74%),
+                radial-gradient(44% 34% at -10% 58%, color-mix(in srgb, var(--shift-noon-fg, #B49BFF) 58%, transparent) 0%, transparent 76%),
+                radial-gradient(50% 38% at 108% 74%, color-mix(in srgb, var(--shift-evening-fg, #F2A468) 52%, transparent) 0%, transparent 76%),
+                linear-gradient(168deg,
+                    color-mix(in srgb, var(--primary) 40%, var(--bg)) 0%,
+                    color-mix(in srgb, var(--primary) 10%, var(--bg)) 40%,
+                    color-mix(in srgb, var(--shift-noon-fg, #B49BFF) 26%, var(--bg)) 72%,
+                    color-mix(in srgb, var(--shift-evening-fg, #F2A468) 30%, var(--bg)) 100%) !important;
+        }
+
+        /* 3) 玻璃片配方：更透 + 更强边缘高光 + 主题色投影 */
+        :root {
+            --glass-card: color-mix(in srgb, var(--card) 54%, transparent);
+            --glass-card-soft: color-mix(in srgb, var(--card) 50%, transparent);
+            --glass-edge: rgba(255, 255, 255, .60);
+            --glass-edge-strong: rgba(255, 255, 255, .92);
+        }
+        html[data-theme="dark"] {
+            --glass-card: color-mix(in srgb, var(--card) 78%, transparent);
+            --glass-card-soft: color-mix(in srgb, var(--card) 52%, transparent);
+        }
+
+        html[data-theme] .today-bar,
+        html[data-theme] .bento-card,
+        html[data-theme] .tile,
+        html[data-theme] .remarks,
+        html[data-theme] .theme-customizer,
+        html[data-theme] .cloud-months-panel {
+            background-color: var(--glass-card) !important;
+            background-image: linear-gradient(180deg, rgba(255, 255, 255, .46) 0%, rgba(255, 255, 255, .06) 42%, rgba(255, 255, 255, 0) 100%) !important;
+            -webkit-backdrop-filter: blur(26px) saturate(190%) !important;
+            backdrop-filter: blur(26px) saturate(190%) !important;
+            border: 1px solid var(--glass-edge) !important;
+            box-shadow:
+                0 16px 40px -22px rgba(16, 24, 40, .45),
+                0 2px 6px -4px rgba(16, 24, 40, .18),
+                inset 0 1px 0 var(--glass-edge-strong),
+                inset 0 0 0 1px rgba(255, 255, 255, .22) !important;
+        }
+        html[data-theme="dark"] .today-bar,
+        html[data-theme="dark"] .bento-card,
+        html[data-theme="dark"] .tile,
+        html[data-theme="dark"] .remarks,
+        html[data-theme="dark"] .theme-customizer,
+        html[data-theme="dark"] .cloud-months-panel {
+            background-image: linear-gradient(180deg, rgba(255, 255, 255, .13) 0%, rgba(255, 255, 255, .03) 46%, rgba(255, 255, 255, 0) 100%) !important;
+            border-color: rgba(255, 255, 255, .16) !important;
+            box-shadow:
+                0 18px 44px -24px rgba(0, 0, 0, .70),
+                inset 0 1px 0 rgba(255, 255, 255, .22) !important;
+        }
+
+        /* 月份胶囊 */
+        html[data-theme] .mn-label,
+        html[data-theme] .mn-btn {
+            background-color: var(--glass-card-soft) !important;
+            background-image: linear-gradient(180deg, rgba(255, 255, 255, .5) 0%, rgba(255, 255, 255, 0) 60%) !important;
+            -webkit-backdrop-filter: blur(20px) saturate(180%) !important;
+            backdrop-filter: blur(20px) saturate(180%) !important;
+            border: 1px solid var(--glass-edge) !important;
+            box-shadow: 0 8px 22px -14px rgba(16, 24, 40, .34), inset 0 1px 0 var(--glass-edge-strong) !important;
+        }
+
+        /* 4) 日历格子：空隙更大、圆角更大、半透明到能看见背景 */
+        html[data-theme] .schedule-table { border-spacing: 6px 6px !important; }
+        @media (max-width: 430px) {
+            html[data-theme] .schedule-table { border-spacing: 5px 5px !important; }
+        }
+        html[data-theme] .schedule-table td {
+            background-color: var(--glass-card) !important;
+            background-image: linear-gradient(180deg, rgba(255, 255, 255, .40) 0%, rgba(255, 255, 255, .04) 46%, rgba(255, 255, 255, 0) 100%) !important;
+            border: 1px solid var(--glass-edge) !important;
+            border-radius: 15px !important;
+            box-shadow:
+                0 10px 24px -18px rgba(16, 24, 40, .45),
+                inset 0 1px 0 var(--glass-edge-strong) !important;
+        }
+        html[data-theme="dark"] .schedule-table td {
+            background-image: linear-gradient(180deg, rgba(255, 255, 255, .10) 0%, rgba(255, 255, 255, .02) 48%, rgba(255, 255, 255, 0) 100%) !important;
+            border-color: rgba(255, 255, 255, .14) !important;
+            box-shadow: 0 10px 24px -18px rgba(0, 0, 0, .70), inset 0 1px 0 rgba(255, 255, 255, .18) !important;
+        }
+        html[data-theme] .schedule-table td.is-weekend {
+            background-color: color-mix(in srgb, var(--primary) 9%, var(--glass-card)) !important;
+        }
+        html[data-theme] .schedule-table td.is-today {
+            background-color: color-mix(in srgb, var(--today-ring) 22%, var(--glass-card)) !important;
+            border-color: color-mix(in srgb, var(--today-ring) 60%, var(--glass-edge-strong)) !important;
+            box-shadow:
+                0 12px 26px -16px color-mix(in srgb, var(--today-ring) 55%, transparent),
+                inset 0 1px 0 var(--glass-edge-strong) !important;
+        }
+        html[data-theme] .schedule-table td:not(:has(.date)) {
+            background-color: transparent !important;
+            background-image: none !important;
+            border-color: transparent !important;
+            box-shadow: none !important;
+        }
+        /* 表头也跟着透 */
+        html[data-theme] .schedule-table th {
+            background: transparent !important;
+            border: 0 !important;
+            box-shadow: none !important;
+        }
+
+        /* ============ 第五轮：按钮玻璃化 ============ */
+
+        /* 主操作：主题色玻璃（半透明 + 顶部高光 + 亮边），而不是一块实色 */
+        html[data-theme] .btn:not(.ghost):not(.tonal):not(.danger) {
+            background-color: color-mix(in srgb, var(--primary-dark) 78%, transparent) !important;
+            background-image: linear-gradient(180deg, rgba(255, 255, 255, .46) 0%, rgba(255, 255, 255, .14) 34%, rgba(255, 255, 255, .02) 62%, rgba(255, 255, 255, 0) 100%) !important;
+            border: 1px solid rgba(255, 255, 255, .46) !important;
+            color: var(--btn-text, #fff) !important;
+            -webkit-backdrop-filter: blur(18px) saturate(180%) !important;
+            backdrop-filter: blur(18px) saturate(180%) !important;
+            box-shadow:
+                0 12px 26px -14px color-mix(in srgb, var(--primary) 70%, transparent),
+                inset 0 1px 0 rgba(255, 255, 255, .62),
+                inset 0 -1px 0 rgba(0, 0, 0, .06) !important;
+        }
+        html[data-theme] .btn:not(.ghost):not(.tonal):not(.danger):hover {
+            background-color: color-mix(in srgb, var(--primary-dark) 84%, transparent) !important;
+        }
+        html[data-theme] .btn:not(.ghost):not(.tonal):not(.danger):active {
+            background-color: color-mix(in srgb, var(--primary-dark) 78%, transparent) !important;
+            box-shadow: inset 0 2px 6px rgba(0, 0, 0, .16) !important;
+        }
+
+        /* 次操作：白玻璃 */
+        html[data-theme] .btn.ghost {
+            background-color: color-mix(in srgb, var(--card) 46%, transparent) !important;
+            background-image: linear-gradient(180deg, rgba(255, 255, 255, .58) 0%, rgba(255, 255, 255, .10) 50%, rgba(255, 255, 255, 0) 100%) !important;
+            border: 1px solid color-mix(in srgb, currentColor 26%, rgba(255, 255, 255, .70)) !important;
+            -webkit-backdrop-filter: blur(20px) saturate(170%) !important;
+            backdrop-filter: blur(20px) saturate(170%) !important;
+            box-shadow:
+                0 10px 24px -16px rgba(16, 24, 40, .40),
+                inset 0 1px 0 rgba(255, 255, 255, .78) !important;
+        }
+        html[data-theme] .btn.ghost:hover {
+            background-color: color-mix(in srgb, var(--card) 62%, transparent) !important;
+        }
+
+        /* tonal：主题色淡玻璃 */
+        html[data-theme] .btn.tonal {
+            background-color: color-mix(in srgb, var(--primary) 16%, var(--glass-card)) !important;
+            background-image: linear-gradient(180deg, rgba(255, 255, 255, .50) 0%, rgba(255, 255, 255, .06) 52%, rgba(255, 255, 255, 0) 100%) !important;
+            border: 1px solid color-mix(in srgb, var(--primary) 26%, rgba(255, 255, 255, .60)) !important;
+            -webkit-backdrop-filter: blur(18px) saturate(170%) !important;
+            backdrop-filter: blur(18px) saturate(170%) !important;
+            box-shadow: 0 10px 24px -16px rgba(16, 24, 40, .34), inset 0 1px 0 rgba(255, 255, 255, .70) !important;
+        }
+
+        /* 危险操作：红玻璃 */
+        html[data-theme] .btn.danger,
+        html[data-theme] .btn.ghost.cm-danger {
+            background-color: color-mix(in srgb, #E5484D 16%, var(--glass-card)) !important;
+            background-image: linear-gradient(180deg, rgba(255, 255, 255, .46) 0%, rgba(255, 255, 255, 0) 60%) !important;
+            -webkit-backdrop-filter: blur(18px) saturate(170%) !important;
+            backdrop-filter: blur(18px) saturate(170%) !important;
+            box-shadow: 0 10px 24px -16px rgba(229, 72, 77, .40), inset 0 1px 0 rgba(255, 255, 255, .70) !important;
+        }
+
+        /* 主题色卡：小玻璃片 */
+        html[data-theme] .theme-swatch {
+            background-color: color-mix(in srgb, var(--card) 52%, transparent) !important;
+            background-image: linear-gradient(180deg, rgba(255, 255, 255, .55) 0%, rgba(255, 255, 255, .04) 58%, rgba(255, 255, 255, 0) 100%) !important;
+            border: 1px solid rgba(255, 255, 255, .62) !important;
+            -webkit-backdrop-filter: blur(16px) saturate(170%) !important;
+            backdrop-filter: blur(16px) saturate(170%) !important;
+            box-shadow: 0 6px 16px -12px rgba(16, 24, 40, .34), inset 0 1px 0 rgba(255, 255, 255, .74) !important;
+        }
+        html[data-theme] .theme-swatch.active {
+            border-color: color-mix(in srgb, var(--primary) 70%, rgba(255, 255, 255, .60)) !important;
+            box-shadow:
+                0 0 0 2px color-mix(in srgb, var(--primary) 26%, transparent),
+                0 6px 16px -12px rgba(16, 24, 40, .34),
+                inset 0 1px 0 rgba(255, 255, 255, .80) !important;
+        }
+
+        /* 深色：玻璃片改用低亮高光，避免白雾 */
+        html[data-theme="dark"] .btn.ghost {
+            background-color: color-mix(in srgb, var(--card) 66%, transparent) !important;
+            background-image: linear-gradient(180deg, rgba(255, 255, 255, .14) 0%, rgba(255, 255, 255, .02) 52%, rgba(255, 255, 255, 0) 100%) !important;
+            border-color: color-mix(in srgb, currentColor 30%, rgba(255, 255, 255, .18)) !important;
+            box-shadow: 0 12px 26px -18px rgba(0, 0, 0, .75), inset 0 1px 0 rgba(255, 255, 255, .20) !important;
+        }
+        html[data-theme="dark"] .btn:not(.ghost):not(.tonal):not(.danger) {
+            background-image: linear-gradient(180deg, rgba(255, 255, 255, .22) 0%, rgba(255, 255, 255, .04) 48%, rgba(255, 255, 255, 0) 100%) !important;
+            border-color: rgba(255, 255, 255, .26) !important;
+            box-shadow: 0 12px 26px -14px rgba(0, 0, 0, .60), inset 0 1px 0 rgba(255, 255, 255, .34) !important;
+        }
+        html[data-theme="dark"] .btn.tonal {
+            background-color: color-mix(in srgb, var(--primary) 22%, var(--glass-card)) !important;
+            border-color: color-mix(in srgb, var(--primary) 34%, rgba(255, 255, 255, .16)) !important;
+        }
+        html[data-theme="dark"] .theme-swatch {
+            background-color: color-mix(in srgb, var(--card) 72%, transparent) !important;
+            background-image: linear-gradient(180deg, rgba(255, 255, 255, .14) 0%, rgba(255, 255, 255, 0) 60%) !important;
+            border-color: rgba(255, 255, 255, .18) !important;
+            box-shadow: 0 6px 16px -12px rgba(0, 0, 0, .70), inset 0 1px 0 rgba(255, 255, 255, .22) !important;
+        }
+
+        /* 大主操作块（保存/覆盖云端排班）：主题色玻璃，不能变成白片子 */
+        html[data-theme] .tile.tile-primary:not(:disabled) .cloud-save-target,
+        html[data-theme] .tile.tile-primary:not(:disabled) .cloud-save-target strong,
+        html[data-theme] .tile.tile-primary:not(:disabled) .tile-sub {
+            color: rgba(255, 255, 255, .92) !important;
+        }
+        html[data-theme] .tile.tile-primary .tile-sub,
+        html[data-theme] .tile.tile-primary .cloud-save-target {
+            font-size: 12px !important;
+            line-height: 1.5 !important;
+        }
+        html[data-theme] .tile.tile-primary {
+            background-color: color-mix(in srgb, var(--primary-dark) 88%, transparent) !important;
+            background-image: linear-gradient(180deg, rgba(255, 255, 255, .16) 0%, rgba(255, 255, 255, .05) 36%, rgba(255, 255, 255, .01) 64%, rgba(255, 255, 255, 0) 100%) !important;
+            border: 1px solid rgba(255, 255, 255, .28) !important;
+            color: var(--btn-text, #fff) !important;
+            -webkit-backdrop-filter: blur(22px) saturate(180%) !important;
+            backdrop-filter: blur(22px) saturate(180%) !important;
+            box-shadow:
+                0 16px 36px -22px color-mix(in srgb, var(--primary-dark) 78%, transparent),
+                inset 0 1px 0 rgba(255, 255, 255, .42) !important;
+        }
+        html[data-theme] .tile.tile-primary:disabled {
+            background-color: color-mix(in srgb, var(--primary) 14%, var(--glass-card)) !important;
+            background-image: none !important;
+            border-color: rgba(255, 255, 255, .34) !important;
+            box-shadow: none !important;
+        }
+        html[data-theme="dark"] .tile.tile-primary {
+            background-image: linear-gradient(180deg, rgba(255, 255, 255, .20) 0%, rgba(255, 255, 255, .03) 50%, rgba(255, 255, 255, 0) 100%) !important;
+            border-color: rgba(255, 255, 255, .24) !important;
+        }
+
+        /* 危险块：红玻璃（低饱和，不要扎眼） */
+        html[data-theme] .tile.tile-danger .tile-sub { color: color-mix(in srgb, #C0392B 62%, var(--text-3)) !important; }
+        html[data-theme] .tile.tile-danger {
+            background-color: color-mix(in srgb, #E5484D 9%, rgba(255, 255, 255, .60)) !important;
+            background-image: linear-gradient(180deg, rgba(255, 255, 255, .20) 0%, rgba(255, 255, 255, .02) 58%, rgba(255, 255, 255, 0) 100%) !important;
+            border: 1px solid color-mix(in srgb, #E5484D 30%, rgba(255, 255, 255, .40)) !important;
+            -webkit-backdrop-filter: blur(20px) saturate(175%) !important;
+            backdrop-filter: blur(20px) saturate(175%) !important;
+            box-shadow: 0 14px 30px -22px rgba(229, 72, 77, .55), inset 0 1px 0 rgba(255, 255, 255, .62) !important;
+        }
+        html[data-theme="dark"] .tile.tile-danger {
+            background-color: color-mix(in srgb, #E5484D 24%, var(--glass-card)) !important;
+            background-image: linear-gradient(180deg, rgba(255, 255, 255, .12) 0%, rgba(255, 255, 255, 0) 60%) !important;
+            border-color: color-mix(in srgb, #E5484D 34%, rgba(255, 255, 255, .18)) !important;
+        }
+
+        /* 兜底：若某些版本用底部悬浮条承载按钮，也套同一配方 */
+        html[data-theme] .dock,
+        html[data-theme] .action-bar,
+        html[data-theme] .bottom-bar,
+        html[data-theme] .mobile-dock,
+        html[data-theme] .float-bar {
+            background-color: color-mix(in srgb, var(--card) 46%, transparent) !important;
+            background-image: linear-gradient(180deg, rgba(255, 255, 255, .48) 0%, rgba(255, 255, 255, .06) 55%, rgba(255, 255, 255, 0) 100%) !important;
+            border: 1px solid rgba(255, 255, 255, .62) !important;
+            -webkit-backdrop-filter: blur(26px) saturate(185%) !important;
+            backdrop-filter: blur(26px) saturate(185%) !important;
+            box-shadow: 0 18px 40px -24px rgba(16, 24, 40, .50), inset 0 1px 0 rgba(255, 255, 255, .74) !important;
+        }
+    
+        /* ============================================================
+           第六轮：按 Liquid Glass 规范重排材质层级
+           L1 基础玻璃（日历格/备注/色卡）→ L2 高级玻璃（今日卡/Bento/胶囊）
+           → L3 液态玻璃（主操作/弹窗/悬浮气泡）。只改材质，不动几何与逻辑。
+           ============================================================ */
+
+        :root {
+            --lg-ease: cubic-bezier(.32, .72, 0, 1);
+            --lg-r-card: 22px;
+            --lg-r-cell: 14px;
+            --lg-r-dialog: 26px;
+
+            /* 第九轮：白色不透明度整体下调，让底层蓝紫粉透上来；L1 普通 < L2 高级 < L3 悬浮 */
+            --l1-fill: rgba(255, 255, 255, .11);
+            --l1-edge: rgba(255, 255, 255, .30);
+            --l1-hi: rgba(255, 255, 255, .45);
+            --l1-shadow: 0 8px 20px -18px rgba(16, 24, 40, .28);
+
+            --l2-fill: rgba(255, 255, 255, .085);
+            --l2-edge: rgba(255, 255, 255, .30);
+            --l2-hi: rgba(255, 255, 255, .45);
+            --l2-shadow: 0 18px 42px -28px rgba(16, 24, 40, .40), 0 2px 6px -5px rgba(16, 24, 40, .14);
+
+            --l3-fill: rgba(255, 255, 255, .07);
+            --l3-edge: rgba(255, 255, 255, .34);
+            --l3-hi: rgba(255, 255, 255, .45);
+            --l3-shadow: 0 26px 60px -34px rgba(16, 24, 40, .50), 0 3px 10px -6px rgba(16, 24, 40, .16);
+            /* 弹窗要读字，比卡片再实一档；但不再是 88% 的磨砂塑料 */
+            --dlg-fill: rgba(255, 255, 255, .50);
+        }
+        html[data-theme="dark"] {
+            --l1-fill: color-mix(in srgb, var(--card) 46%, transparent);
+            --l1-edge: rgba(255, 255, 255, .12);
+            --l1-hi: rgba(255, 255, 255, .20);
+            --l1-shadow: 0 8px 20px -18px rgba(0, 0, 0, .62);
+
+            --l2-fill: color-mix(in srgb, var(--card) 52%, transparent);
+            --l2-edge: rgba(255, 255, 255, .14);
+            --l2-hi: rgba(255, 255, 255, .22);
+            --l2-shadow: 0 18px 44px -28px rgba(0, 0, 0, .72), 0 2px 6px -5px rgba(0, 0, 0, .44);
+
+            --l3-fill: color-mix(in srgb, var(--card) 58%, transparent);
+            --l3-edge: rgba(255, 255, 255, .16);
+            --l3-hi: rgba(255, 255, 255, .24);
+            --l3-shadow: 0 28px 64px -36px rgba(0, 0, 0, .80), 0 3px 10px -6px rgba(0, 0, 0, .48);
+            --dlg-fill: color-mix(in srgb, var(--card) 74%, transparent);
+        }
+
+        /* ---------- 1) 画布：低饱和蓝紫粉渐层 + 两团环境光，不再抢内容 ---------- */
+        body::before {
+            inset: -10% !important;
+            background-color: var(--bg) !important;
+            background-image:
+                radial-gradient(46% 34% at 4% -4%, color-mix(in srgb, var(--primary) 30%, transparent) 0%, transparent 76%),
+                radial-gradient(40% 30% at 96% 6%, color-mix(in srgb, var(--shift-noon-fg, #7650B5) 24%, transparent) 0%, transparent 78%),
+                radial-gradient(52% 36% at 108% 62%, color-mix(in srgb, var(--shift-evening-fg, #B96527) 26%, transparent) 0%, transparent 80%),
+                radial-gradient(46% 32% at -8% 54%, color-mix(in srgb, var(--shift-morning-fg, #2463B8) 20%, transparent) 0%, transparent 80%),
+                radial-gradient(58% 40% at 44% 106%, color-mix(in srgb, var(--shift-evening-fg, #B96527) 20%, transparent) 0%, transparent 82%),
+                linear-gradient(168deg,
+                    color-mix(in srgb, var(--primary) 34%, var(--bg)) 0%,
+                    color-mix(in srgb, var(--primary) 13%, var(--bg)) 26%,
+                    color-mix(in srgb, var(--shift-noon-fg, #7650B5) 10%, var(--bg)) 54%,
+                    color-mix(in srgb, var(--shift-noon-fg, #7650B5) 8%, var(--bg)) 72%,
+                    color-mix(in srgb, var(--shift-evening-fg, #B96527) 20%, var(--bg)) 100%) !important;
+        }
+        html[data-theme="dark"] body::before {
+            background-color: var(--bg) !important;
+            background-image:
+                radial-gradient(46% 34% at 4% -4%, color-mix(in srgb, var(--primary) 46%, transparent) 0%, transparent 78%),
+                radial-gradient(40% 30% at 96% 6%, color-mix(in srgb, var(--shift-noon-fg, #B49BFF) 42%, transparent) 0%, transparent 78%),
+                radial-gradient(52% 36% at 108% 62%, color-mix(in srgb, var(--shift-evening-fg, #F2A468) 26%, transparent) 0%, transparent 80%),
+                radial-gradient(46% 32% at -8% 54%, color-mix(in srgb, var(--shift-morning-fg, #8FB6FF) 34%, transparent) 0%, transparent 80%),
+                linear-gradient(168deg,
+                    color-mix(in srgb, var(--primary) 34%, var(--bg)) 0%,
+                    color-mix(in srgb, var(--primary) 12%, var(--bg)) 38%,
+                    color-mix(in srgb, var(--shift-noon-fg, #B49BFF) 20%, var(--bg)) 72%,
+                    color-mix(in srgb, var(--shift-evening-fg, #F2A468) 22%, var(--bg)) 100%) !important;
+        }
+
+        /* ---------- 2) 今日卡（L2）：高级玻璃，左上一道柔和高光弧 ---------- */
+        html[data-theme] .today-bar {
+            background-color: var(--l2-fill) !important;
+            background-image:
+                radial-gradient(120% 90% at 8% 0%, rgba(255, 255, 255, .20) 0%, rgba(255, 255, 255, .04) 46%, rgba(255, 255, 255, 0) 72%),
+                linear-gradient(180deg, rgba(255, 255, 255, .12) 0%, rgba(255, 255, 255, .02) 54%, rgba(255, 255, 255, 0) 100%) !important;
+            border: 1px solid var(--l2-edge) !important;
+            border-radius: var(--lg-r-card) !important;
+            box-shadow: var(--l2-shadow), inset 0 1px 0 var(--l2-hi) !important;
+            -webkit-backdrop-filter: blur(20px) saturate(190%) !important;
+            backdrop-filter: blur(20px) saturate(190%) !important;
+        }
+        html[data-theme="dark"] .today-bar {
+            background-image:
+                radial-gradient(120% 90% at 8% 0%, rgba(255, 255, 255, .16) 0%, rgba(255, 255, 255, .03) 50%, rgba(255, 255, 255, 0) 74%),
+                linear-gradient(180deg, rgba(255, 255, 255, .10) 0%, rgba(255, 255, 255, .02) 56%, rgba(255, 255, 255, 0) 100%) !important;
+            border-color: var(--l2-edge) !important;
+        }
+        /* 天气图标：真正的玻璃圆珠，不再是糊掉的色团 */
+        html[data-theme] .today-hero {
+            background:
+                radial-gradient(circle at 34% 26%, rgba(255, 255, 255, .70) 0%, rgba(255, 255, 255, .16) 38%, rgba(255, 255, 255, 0) 62%),
+                radial-gradient(circle at 50% 60%, color-mix(in srgb, var(--primary) 22%, transparent), color-mix(in srgb, var(--primary) 6%, transparent) 72%, transparent 78%) !important;
+            border: 1px solid rgba(255, 255, 255, .40) !important;
+            box-shadow: 0 8px 18px -12px color-mix(in srgb, var(--primary) 55%, transparent), inset 0 1px 0 rgba(255, 255, 255, .52) !important;
+            -webkit-backdrop-filter: blur(10px) saturate(160%);
+            backdrop-filter: blur(10px) saturate(160%);
+        }
+        html[data-theme="dark"] .today-hero {
+            background:
+                radial-gradient(circle at 34% 26%, rgba(255, 255, 255, .34) 0%, rgba(255, 255, 255, .06) 42%, rgba(255, 255, 255, 0) 66%),
+                radial-gradient(circle at 50% 60%, color-mix(in srgb, var(--primary) 26%, transparent), transparent 78%) !important;
+            border-color: rgba(255, 255, 255, .20) !important;
+            box-shadow: 0 10px 22px -14px rgba(0, 0, 0, .70), inset 0 1px 0 rgba(255, 255, 255, .22) !important;
+        }
+        /* 今日徽章与状态字：收紧字距，数字对齐 */
+        html[data-theme] .today-badge {
+            letter-spacing: .2px !important;
+            border: 1px solid rgba(255, 255, 255, .34) !important;
+            box-shadow: 0 4px 12px -6px color-mix(in srgb, var(--primary) 70%, transparent), inset 0 1px 0 rgba(255, 255, 255, .45) !important;
+        }
+        html[data-theme] .today-date,
+        html[data-theme] .today-shift,
+        html[data-theme] .wx-temp { font-variant-numeric: tabular-nums; }
+
+        /* ---------- 3) 月份快切（L2/L3）：胶囊与圆钮同一配方 ---------- */
+        html[data-theme] .mn-label {
+            background-color: var(--l3-fill) !important;
+            background-image:
+                radial-gradient(140% 120% at 50% -20%, rgba(255, 255, 255, .16) 0%, rgba(255, 255, 255, .03) 52%, rgba(255, 255, 255, 0) 78%),
+                linear-gradient(180deg, rgba(255, 255, 255, .10) 0%, rgba(255, 255, 255, 0) 62%) !important;
+            border: 1px solid var(--l2-edge) !important;
+            box-shadow: var(--l2-shadow), inset 0 1px 0 var(--l2-hi) !important;
+            -webkit-backdrop-filter: blur(20px) saturate(180%) !important;
+            backdrop-filter: blur(20px) saturate(180%) !important;
+        }
+        html[data-theme] .mn-btn {
+            background-color: var(--l3-fill) !important;
+            background-image:
+                radial-gradient(120% 120% at 36% 18%, rgba(255, 255, 255, .20) 0%, rgba(255, 255, 255, .03) 58%, rgba(255, 255, 255, 0) 80%) !important;
+            border: 1px solid var(--l2-edge) !important;
+            box-shadow: 0 10px 22px -16px rgba(16, 24, 40, .36), inset 0 1px 0 var(--l3-hi) !important;
+            -webkit-backdrop-filter: blur(22px) saturate(185%) !important;
+            backdrop-filter: blur(22px) saturate(185%) !important;
+            transition: transform .14s var(--lg-ease), background-color .18s, border-color .18s, color .18s !important;
+        }
+        html[data-theme] .mn-btn:active { transform: scale(.93) !important; }
+
+        /* ---------- 4) 日历格（L1）：更透、更薄边、更安静，像一片片玻璃 ---------- */
+        html[data-theme] .schedule-table {
+            border: 0 !important;
+            background: transparent !important;
+            box-shadow: none !important;
+            -webkit-backdrop-filter: none !important;
+            backdrop-filter: none !important;
+        }
+        html[data-theme] .schedule-table td {
+            background-color: var(--l1-fill) !important;
+            background-image:
+                linear-gradient(180deg, rgba(255, 255, 255, .40) 0%, rgba(255, 255, 255, .06) 46%, rgba(255, 255, 255, 0) 100%) !important;
+            border: 1px solid var(--l1-edge) !important;
+            border-radius: var(--lg-r-cell) !important;
+            box-shadow: var(--l1-shadow), inset 0 1px 0 var(--l1-hi) !important;
+        }
+        html[data-theme="dark"] .schedule-table td {
+            background-image: linear-gradient(180deg, rgba(255, 255, 255, .10) 0%, rgba(255, 255, 255, .02) 52%, rgba(255, 255, 255, 0) 100%) !important;
+            border-color: var(--l1-edge) !important;
+        }
+        html[data-theme] .schedule-table td.is-weekend {
+            background-color: color-mix(in srgb, var(--primary) 6%, var(--l1-fill)) !important;
+        }
+        html[data-theme] .schedule-table td.is-today {
+            background-color: color-mix(in srgb, var(--today-ring) 20%, var(--l1-fill)) !important;
+            border-color: color-mix(in srgb, var(--today-ring) 58%, transparent) !important;
+            box-shadow:
+                0 0 0 1px color-mix(in srgb, var(--today-ring) 42%, transparent),
+                0 10px 26px -16px color-mix(in srgb, var(--today-ring) 60%, transparent),
+                inset 0 1px 0 rgba(255, 255, 255, .55) !important;
+        }
+        html[data-theme] .schedule-table td:not(:has(.date)) {
+            background-color: transparent !important;
+            background-image: none !important;
+            border-color: transparent !important;
+            box-shadow: none !important;
+        }
+        /* 表头更克制：小字 + 宽字距，不抢日期 */
+        html[data-theme] .schedule-table th {
+            color: var(--text-3) !important;
+            letter-spacing: 1.2px !important;
+            font-weight: 600 !important;
+        }
+        html[data-theme] .date-num,
+        html[data-theme] .wx-temp,
+        html[data-theme] .mn-label,
+        html[data-theme] .rules-count { font-variant-numeric: tabular-nums; }
+
+        /* ---------- 5) 班次胶囊：低饱和 + 同色系细边 + 顶部微高光 ---------- */
+        html[data-theme] .shift-tag {
+            border: 1px solid color-mix(in srgb, currentColor 18%, transparent) !important;
+            box-shadow: inset 0 1px 0 rgba(255, 255, 255, .55) !important;
+            font-variant-numeric: tabular-nums;
+        }
+        html[data-theme] .shift-tag::after {
+            content: "";
+            position: absolute;
+            inset: 0;
+            border-radius: inherit;
+            pointer-events: none;
+            background: linear-gradient(180deg, rgba(255, 255, 255, .34), rgba(255, 255, 255, 0) 62%);
+            opacity: .8;
+        }
+        html[data-theme="dark"] .shift-tag { box-shadow: inset 0 1px 0 rgba(255, 255, 255, .16) !important; }
+        html[data-theme="dark"] .shift-tag::after { background: linear-gradient(180deg, rgba(255, 255, 255, .12), rgba(255, 255, 255, 0) 64%); }
+
+        /* ---------- 6) Bento 管理卡（L2）：结构与图标统一成玻璃小片 ---------- */
+        html[data-theme] .bento-card,
+        html[data-theme] .cloud-months-panel {
+            background-color: var(--l2-fill) !important;
+            background-image:
+                radial-gradient(120% 90% at 10% 0%, rgba(255, 255, 255, .16) 0%, rgba(255, 255, 255, .03) 50%, rgba(255, 255, 255, 0) 76%),
+                linear-gradient(180deg, rgba(255, 255, 255, .08) 0%, rgba(255, 255, 255, 0) 62%) !important;
+            border: 1px solid var(--l2-edge) !important;
+            border-radius: var(--lg-r-card) !important;
+            box-shadow: var(--l2-shadow), inset 0 1px 0 var(--l2-hi) !important;
+            -webkit-backdrop-filter: blur(20px) saturate(185%) !important;
+            backdrop-filter: blur(20px) saturate(185%) !important;
+        }
+        /* 普通卡片（备注 / 主题色卡 / 自定义色）：比高级卡再实一点点，字更多 */
+        html[data-theme] .remarks,
+        html[data-theme] .theme-swatches,
+        html[data-theme] .theme-customizer {
+            background-color: var(--l1-fill) !important;
+            background-image:
+                radial-gradient(120% 90% at 10% 0%, rgba(255, 255, 255, .14) 0%, rgba(255, 255, 255, .02) 50%, rgba(255, 255, 255, 0) 76%),
+                linear-gradient(180deg, rgba(255, 255, 255, .07) 0%, rgba(255, 255, 255, 0) 62%) !important;
+            border: 1px solid var(--l1-edge) !important;
+            border-radius: var(--lg-r-card) !important;
+            box-shadow: var(--l1-shadow), inset 0 1px 0 var(--l1-hi) !important;
+            -webkit-backdrop-filter: blur(18px) saturate(175%) !important;
+            backdrop-filter: blur(18px) saturate(175%) !important;
+        }
+        html[data-theme="dark"] .bento-card,
+        html[data-theme="dark"] .remarks,
+        html[data-theme="dark"] .theme-customizer,
+        html[data-theme="dark"] .cloud-months-panel {
+            background-image:
+                radial-gradient(120% 90% at 10% 0%, rgba(255, 255, 255, .12) 0%, rgba(255, 255, 255, .02) 54%, rgba(255, 255, 255, 0) 78%),
+                linear-gradient(180deg, rgba(255, 255, 255, .08) 0%, rgba(255, 255, 255, 0) 64%) !important;
+        }
+        html[data-theme] .bento-ico,
+        html[data-theme] .tile-ico {
+            background: linear-gradient(180deg, rgba(255, 255, 255, .70) 0%, rgba(255, 255, 255, .16) 100%),
+                        color-mix(in srgb, var(--primary) 14%, transparent) !important;
+            border: 1px solid color-mix(in srgb, var(--primary) 20%, rgba(255, 255, 255, .60)) !important;
+            box-shadow: inset 0 1px 0 rgba(255, 255, 255, .70), 0 4px 12px -8px color-mix(in srgb, var(--primary) 55%, transparent) !important;
+            border-radius: 10px !important;
+        }
+        html[data-theme="dark"] .bento-ico,
+        html[data-theme="dark"] .tile-ico {
+            background: linear-gradient(180deg, rgba(255, 255, 255, .16) 0%, rgba(255, 255, 255, .02) 100%),
+                        color-mix(in srgb, var(--primary) 24%, transparent) !important;
+            border-color: color-mix(in srgb, var(--primary) 30%, rgba(255, 255, 255, .16)) !important;
+            box-shadow: inset 0 1px 0 rgba(255, 255, 255, .18) !important;
+        }
+
+        /* ---------- 7) 按钮（L2/L3）：主操作带高光弧，按压有回弹 ---------- */
+        html[data-theme] .btn {
+            border-radius: 13px !important;
+            transition: transform .16s var(--lg-ease), background-color .18s, border-color .18s, color .18s, box-shadow .18s !important;
+            font-variant-numeric: tabular-nums;
+        }
+        html[data-theme] .btn:not(.ghost):not(.tonal):not(.danger) {
+            background-image:
+                radial-gradient(120% 130% at 26% 0%, rgba(255, 255, 255, .62) 0%, rgba(255, 255, 255, .12) 44%, rgba(255, 255, 255, 0) 72%),
+                linear-gradient(180deg, rgba(255, 255, 255, .30) 0%, rgba(255, 255, 255, .04) 58%, rgba(255, 255, 255, 0) 100%) !important;
+            box-shadow:
+                0 14px 30px -16px color-mix(in srgb, var(--primary) 72%, transparent),
+                inset 0 1px 0 rgba(255, 255, 255, .68),
+                inset 0 -1px 0 rgba(0, 0, 0, .07) !important;
+        }
+        html[data-theme] .btn:not(.ghost):not(.tonal):not(.danger):active,
+        html[data-theme] .btn.ghost:active,
+        html[data-theme] .btn.tonal:active { transform: scale(.975) !important; }
+        html[data-theme] .btn.ghost {
+            background-image:
+                radial-gradient(120% 120% at 30% 0%, rgba(255, 255, 255, .72) 0%, rgba(255, 255, 255, .12) 52%, rgba(255, 255, 255, 0) 78%),
+                linear-gradient(180deg, rgba(255, 255, 255, .18) 0%, rgba(255, 255, 255, 0) 62%) !important;
+            border-radius: 13px !important;
+        }
+        html[data-theme] .btn:focus-visible,
+        html[data-theme] .mn-btn:focus-visible,
+        html[data-theme] .tile:focus-visible,
+        html[data-theme] .rules-add:focus-visible,
+        html[data-theme] .swap-pick:focus-visible,
+        html[data-theme] .swap-date:focus-visible {
+            outline: none !important;
+            box-shadow: 0 0 0 3px color-mix(in srgb, var(--primary) 34%, transparent) !important;
+        }
+        /* 主操作大块（保存/覆盖）：L3 液态玻璃 */
+        html[data-theme] .tile.tile-primary .cloud-save-target,
+        html[data-theme] .tile.tile-primary .cloud-save-target strong,
+        html[data-theme] .tile.tile-primary .tile-sub {
+            color: rgba(255, 255, 255, .90) !important;
+        }
+        html[data-theme] .tile.tile-primary .tile-sub,
+        html[data-theme] .tile.tile-primary .cloud-save-target {
+            font-size: 12px !important;
+            line-height: 1.5 !important;
+        }
+        html[data-theme] .tile.tile-danger .tile-sub { color: color-mix(in srgb, #C0392B 62%, var(--text-3)) !important; }
+        html[data-theme] .tile.tile-danger {
+            background-image:
+                radial-gradient(130% 120% at 18% 0%, rgba(255, 255, 255, .58) 0%, rgba(255, 255, 255, .10) 46%, rgba(255, 255, 255, 0) 76%),
+                linear-gradient(180deg, rgba(255, 255, 255, .30) 0%, rgba(255, 255, 255, .06) 56%, rgba(255, 255, 255, 0) 100%) !important;
+            border-radius: var(--lg-r-card) !important;
+            box-shadow:
+                0 20px 44px -26px color-mix(in srgb, var(--primary-dark) 82%, transparent),
+                inset 0 1px 0 rgba(255, 255, 255, .62),
+                inset 0 -1px 0 rgba(0, 0, 0, .08) !important;
+            transition: transform .16s var(--lg-ease), background-color .18s, box-shadow .18s !important;
+        }
+        html[data-theme] .tile.tile-primary:active { transform: scale(.985) !important; }
+        html[data-theme] .tile.tile-danger {
+            border-radius: var(--lg-r-card) !important;
+            box-shadow: 0 18px 40px -26px rgba(229, 72, 77, .58), inset 0 1px 0 rgba(255, 255, 255, .62) !important;
+            transition: transform .16s var(--lg-ease), background-color .18s !important;
+        }
+        html[data-theme] .tile.tile-danger:active { transform: scale(.985) !important; }
+        html[data-theme] .tile { border-radius: var(--lg-r-card) !important; transition: transform .16s var(--lg-ease), background-color .18s !important; }
+        html[data-theme] .tile:active { transform: scale(.99) !important; }
+
+        /* ---------- 8) 弹窗（L3）：遮罩轻磨砂 + 弹窗高光弧 + 柔和投影 ---------- */
+        html[data-theme] .password-overlay,
+        html[data-theme] .rules-overlay,
+        html[data-theme] .swap-overlay,
+        html[data-theme] .cm-overlay {
+            background: color-mix(in srgb, #0F172A 34%, transparent) !important;
+            -webkit-backdrop-filter: none !important;
+            backdrop-filter: none !important;
+        }
+        html[data-theme] .lg-surface.lg-dialog,
+        html[data-theme] .rules-dialog,
+        html[data-theme] .cm-dialog {
+            background-color: var(--dlg-fill) !important;
+            background-image:
+                radial-gradient(120% 80% at 10% 0%, rgba(255, 255, 255, .18) 0%, rgba(255, 255, 255, .03) 48%, rgba(255, 255, 255, 0) 74%),
+                linear-gradient(180deg, rgba(255, 255, 255, .06) 0%, rgba(255, 255, 255, 0) 58%) !important;
+            border: 1px solid var(--l3-edge) !important;
+            border-radius: var(--lg-r-dialog) !important;
+            box-shadow: var(--l3-shadow), inset 0 1px 0 rgba(255, 255, 255, .45) !important;
+            -webkit-backdrop-filter: blur(24px) saturate(190%) !important;
+            backdrop-filter: blur(24px) saturate(190%) !important;
+        }
+        html[data-theme="dark"] .lg-surface.lg-dialog,
+        html[data-theme="dark"] .rules-dialog,
+        html[data-theme="dark"] .cm-dialog {
+            background-image:
+                radial-gradient(120% 80% at 10% 0%, rgba(255, 255, 255, .14) 0%, rgba(255, 255, 255, .02) 50%, rgba(255, 255, 255, 0) 76%),
+                linear-gradient(180deg, rgba(255, 255, 255, .08) 0%, rgba(255, 255, 255, 0) 60%) !important;
+            box-shadow: var(--l3-shadow), inset 0 1px 0 rgba(255, 255, 255, .22) !important;
+        }
+        html[data-theme] .rules-dialog-header h3,
+        html[data-theme] .password-dialog h3 { letter-spacing: .2px; }
+
+        /* 输入框：玻璃底 + 内阴影，聚焦有明确环 */
+        html[data-theme] .password-dialog input,
+        html[data-theme] .rules-row input,
+        html[data-theme] .swap-date,
+        html[data-theme] .swap-pick,
+        html[data-theme] .rules-toolbar input {
+            background-color: rgba(255, 255, 255, .34) !important;
+            border: 1px solid color-mix(in srgb, var(--line) 78%, rgba(255, 255, 255, .40)) !important;
+            box-shadow: inset 0 1px 2px rgba(16, 24, 40, .06) !important;
+            transition: box-shadow .16s, border-color .16s !important;
+        }
+        html[data-theme] .password-dialog input:focus,
+        html[data-theme] .rules-row input:focus,
+        html[data-theme] .swap-date:focus,
+        html[data-theme] .swap-pick:focus {
+            border-color: color-mix(in srgb, var(--primary) 60%, transparent) !important;
+            box-shadow: 0 0 0 3px color-mix(in srgb, var(--primary) 22%, transparent), inset 0 1px 2px rgba(16, 24, 40, .05) !important;
+            outline: none !important;
+        }
+        html[data-theme="dark"] .password-dialog input,
+        html[data-theme="dark"] .rules-row input,
+        html[data-theme="dark"] .swap-date,
+        html[data-theme="dark"] .swap-pick {
+            background-color: color-mix(in srgb, var(--card) 62%, transparent) !important;
+            border-color: color-mix(in srgb, #fff 14%, transparent) !important;
+            box-shadow: inset 0 1px 2px rgba(0, 0, 0, .40) !important;
+        }
+
+        /* ---------- 9) 气泡（L3 深色玻璃）：小而清，位置仍由 JS 固定 ---------- */
+        html[data-theme] .swap-tip {
+            background-color: color-mix(in srgb, #0B1220 84%, transparent) !important;
+            background-image: linear-gradient(180deg, rgba(255, 255, 255, .16) 0%, rgba(255, 255, 255, 0) 100%) !important;
+            border: 1px solid rgba(255, 255, 255, .20) !important;
+            border-radius: 12px !important;
+            box-shadow: 0 18px 40px -20px rgba(0, 0, 0, .70), inset 0 1px 0 rgba(255, 255, 255, .26) !important;
+            -webkit-backdrop-filter: blur(14px) saturate(160%);
+            backdrop-filter: blur(14px) saturate(160%);
+            color: #F8FAFC !important;
+        }
+
+        /* ---------- 10) 主题色卡：选中态更明确 ---------- */
+        html[data-theme] .theme-swatch {
+            border-radius: 12px !important;
+            transition: transform .16s var(--lg-ease), box-shadow .18s !important;
+        }
+        html[data-theme] .theme-swatch:active { transform: scale(.95) !important; }
+        html[data-theme] .theme-swatch.active {
+            box-shadow:
+                0 0 0 2px color-mix(in srgb, var(--primary) 40%, transparent),
+                0 6px 16px -10px rgba(16, 24, 40, .40),
+                inset 0 1px 0 rgba(255, 255, 255, .80) !important;
+        }
+
+        /* ---------- 11) 性能与无障碍：移动端降低模糊半径，尊重系统偏好 ---------- */
+        @media (max-width: 560px) {
+            html[data-theme] .today-bar,
+            html[data-theme] .bento-card,
+            html[data-theme] .lg-surface.lg-dialog,
+            html[data-theme] .rules-dialog,
+            html[data-theme] .cm-dialog {
+                -webkit-backdrop-filter: blur(20px) saturate(175%) !important;
+                backdrop-filter: blur(20px) saturate(175%) !important;
+            }
+            html[data-theme] .mn-label,
+            html[data-theme] .mn-btn { -webkit-backdrop-filter: blur(18px) saturate(170%) !important; backdrop-filter: blur(18px) saturate(170%) !important; }
+        }
+        @media (prefers-reduced-motion: reduce) {
+            html[data-theme] .btn,
+            html[data-theme] .tile,
+            html[data-theme] .theme-swatch,
+            html[data-theme] .mn-btn { transition: none !important; }
+            html[data-theme] .btn:active,
+            html[data-theme] .tile:active,
+            html[data-theme] .mn-btn:active,
+            html[data-theme] .theme-swatch:active { transform: none !important; }
+        }
+        @media (prefers-reduced-transparency: reduce) {
+            :root {
+                --l1-fill: color-mix(in srgb, var(--card) 92%, transparent);
+                --l2-fill: color-mix(in srgb, var(--card) 94%, transparent);
+                --l3-fill: color-mix(in srgb, var(--card) 96%, transparent);
+            }
+            html[data-theme] .today-bar,
+            html[data-theme] .bento-card,
+            html[data-theme] .mn-label,
+            html[data-theme] .mn-btn,
+            html[data-theme] .lg-surface.lg-dialog,
+            html[data-theme] .rules-dialog,
+            html[data-theme] .cm-dialog,
+            html[data-theme] .today-hero {
+                -webkit-backdrop-filter: none !important;
+                backdrop-filter: none !important;
+            }
+        }
+        @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+            html[data-theme] .today-bar,
+            html[data-theme] .bento-card,
+            html[data-theme] .mn-label,
+            html[data-theme] .mn-btn,
+            html[data-theme] .lg-surface.lg-dialog,
+            html[data-theme] .rules-dialog,
+            html[data-theme] .cm-dialog,
+            html[data-theme] .swap-tip {
+                background-color: color-mix(in srgb, var(--card) 94%, transparent) !important;
+            }
+        }
+
+        /* ---------- 12) 细节修正：胶囊伪元素定位、表单玻璃、图标投影 ---------- */
+        /* 胶囊加了 inline-flex，必须显式 relative，否则高光层会按祖先定位 */
+        html[data-theme] .shift-tag { position: relative; }
+        html[data-theme] .today-hero .hero-svg { filter: drop-shadow(0 2px 5px rgba(16, 24, 40, .16)); }
+
+        /* 表单区（手机端是卡片）：跟 Bento 同一档 L2，内部输入框降到 L1 */
+        @media (max-width: 768px) {
+            html[data-theme] .input-group {
+                background-color: var(--l2-fill) !important;
+                background-image:
+                    radial-gradient(120% 90% at 10% 0%, rgba(255, 255, 255, .50) 0%, rgba(255, 255, 255, .06) 50%, rgba(255, 255, 255, 0) 76%),
+                    linear-gradient(180deg, rgba(255, 255, 255, .22) 0%, rgba(255, 255, 255, 0) 62%) !important;
+                border: 1px solid var(--l2-edge) !important;
+                border-radius: var(--lg-r-card) !important;
+                box-shadow: var(--l2-shadow), inset 0 1px 0 var(--l2-hi) !important;
+                -webkit-backdrop-filter: blur(18px) saturate(175%) !important;
+                backdrop-filter: blur(18px) saturate(175%) !important;
+            }
+            html[data-theme="dark"] .input-group {
+                background-image:
+                    radial-gradient(120% 90% at 10% 0%, rgba(255, 255, 255, .12) 0%, rgba(255, 255, 255, .02) 52%, rgba(255, 255, 255, 0) 76%),
+                    linear-gradient(180deg, rgba(255, 255, 255, .08) 0%, rgba(255, 255, 255, 0) 62%) !important;
+            }
+        }
+        html[data-theme] .input-group .name-fixed,
+        html[data-theme] .input-group select {
+            background-color: var(--l1-fill) !important;
+            background-image: linear-gradient(180deg, rgba(255, 255, 255, .46) 0%, rgba(255, 255, 255, .04) 58%, rgba(255, 255, 255, 0) 100%) !important;
+            border: 1px solid var(--l1-edge) !important;
+            border-radius: 12px !important;
+            box-shadow: var(--l1-shadow), inset 0 1px 0 var(--l1-hi) !important;
+        }
+        html[data-theme] .input-group select:focus {
+            border-color: color-mix(in srgb, var(--primary) 55%, transparent) !important;
+            box-shadow: 0 0 0 3px color-mix(in srgb, var(--primary) 22%, transparent), inset 0 1px 0 var(--l1-hi) !important;
+        }
+        html[data-theme="dark"] .input-group .name-fixed,
+        html[data-theme="dark"] .input-group select {
+            background-image: linear-gradient(180deg, rgba(255, 255, 255, .12) 0%, rgba(255, 255, 255, 0) 60%) !important;
+        }
+
+        /* ============================================================
+           第七轮：iOS 26 液态玻璃质感精修（第二轮需求）
+           目标：玻璃更通、白边更薄、层级更清楚、排版更精细。
+           只改 CSS 与必要 UI 结构，不触碰排班计算 / 班次规则 / Excel
+           导入导出 / 云端读写 / 接口 / 密码 / 数据格式。
+           ============================================================ */
+
+        :root {
+            --lg-ease-2: cubic-bezier(.22, .61, .36, 1);
+            --cell-edge: rgba(255, 255, 255, .30);
+            --cell-edge-top: rgba(255, 255, 255, .38);
+            --cell-shadow: 0 1px 1px rgba(16, 24, 40, .03), 0 7px 18px -15px rgba(16, 24, 40, .30);
+            --cell-sheen: linear-gradient(180deg, rgba(255, 255, 255, .14) 0%, rgba(255, 255, 255, .03) 42%, rgba(255, 255, 255, 0) 100%);
+            --sheet-fill: rgba(255, 255, 255, .66);
+            --sheet-edge: rgba(255, 255, 255, .34);
+            --hair: color-mix(in srgb, var(--glass-line) 76%, transparent);
+        }
+        html[data-theme="dark"] {
+            --cell-edge: rgba(255, 255, 255, .10);
+            --cell-edge-top: rgba(255, 255, 255, .20);
+            --cell-shadow: 0 1px 1px rgba(0, 0, 0, .34), 0 8px 20px -16px rgba(0, 0, 0, .62);
+            --cell-sheen: linear-gradient(180deg, rgba(255, 255, 255, .07) 0%, rgba(255, 255, 255, .02) 46%, rgba(255, 255, 255, 0) 100%);
+            --sheet-fill: color-mix(in srgb, var(--card) 80%, transparent);
+            --sheet-edge: rgba(255, 255, 255, .18);
+        }
+
+        /* ---------- 1) iPhone 安全区：状态栏不再压住标题 ---------- */
+        body {
+            padding-top: calc(18px + env(safe-area-inset-top, 0px)) !important;
+            padding-right: calc(15px + env(safe-area-inset-right, 0px)) !important;
+            padding-bottom: calc(26px + env(safe-area-inset-bottom, 0px)) !important;
+            padding-left: calc(15px + env(safe-area-inset-left, 0px)) !important;
+        }
+        @media (max-width: 768px) {
+            html[data-theme] .container {
+                padding-top: calc(10px + env(safe-area-inset-top, 0px)) !important;
+                padding-right: calc(4px + env(safe-area-inset-right, 0px)) !important;
+                padding-bottom: calc(14px + env(safe-area-inset-bottom, 0px)) !important;
+                padding-left: calc(4px + env(safe-area-inset-left, 0px)) !important;
+            }
+        }
+        /* 标题区：主标题收紧字距、副标题降到次级层级，两者之间留一口气 */
+        html[data-theme] #app > h1 {
+            margin: 9px 0 5px !important;
+            font-size: 21px !important;
+            font-weight: 700 !important;
+            letter-spacing: .6px !important;
+            line-height: 1.28 !important;
+        }
+        html[data-theme] #app > .subtitle {
+            margin: 0 0 16px !important;
+            font-size: 12.5px !important;
+            font-weight: 500 !important;
+            letter-spacing: .3px !important;
+            color: var(--text-3) !important;
+        }
+
+        /* ---------- 2) 今日卡：日期/星期/农历/班次一组，天气单独第二行 ---------- */
+        html[data-theme] .today-bar {
+            display: flex !important;
+            flex-direction: column !important;
+            align-items: stretch !important;
+            row-gap: 0 !important;
+            padding: 12px 14px 11px !important;
+        }
+        html[data-theme] .today-fixed {
+            display: flex !important;
+            flex-wrap: wrap !important;
+            align-items: center !important;
+            gap: 5px 8px !important;
+            min-width: 0 !important;
+            white-space: normal !important;
+        }
+        html[data-theme] .today-badge {
+            font-size: 11px !important;
+            padding: 2px 8px !important;
+            border-radius: 999px !important;
+        }
+        html[data-theme] .today-date {
+            font-size: 16.5px !important;
+            font-weight: 700 !important;
+            letter-spacing: 0 !important;
+        }
+        html[data-theme] .today-lunar {
+            font-size: 11px !important;
+            color: var(--text-3) !important;
+            font-weight: 500 !important;
+        }
+        html[data-theme] .today-shift {
+            display: inline-flex;
+            align-items: center;
+            padding: 2px 9px !important;
+            border-radius: 999px !important;
+            font-size: 12px !important;
+            font-weight: 650 !important;
+            color: color-mix(in srgb, var(--primary) 76%, var(--text)) !important;
+            background: color-mix(in srgb, var(--primary) 13%, transparent) !important;
+            border: 1px solid color-mix(in srgb, var(--primary) 24%, rgba(255, 255, 255, .45)) !important;
+            box-shadow: inset 0 1px 0 rgba(255, 255, 255, .55) !important;
+        }
+        html[data-theme] .today-shift.empty {
+            padding-left: 0 !important;
+            background: transparent !important;
+            border-color: transparent !important;
+            box-shadow: none !important;
+            color: var(--text-3) !important;
+            font-weight: 500 !important;
+        }
+        html[data-theme] .today-swap {
+            font-size: 11.5px !important;
+            padding: 2px 8px !important;
+            border-radius: 999px !important;
+            color: color-mix(in srgb, var(--shift-noon-fg, #7650B5) 74%, var(--text)) !important;
+            background: color-mix(in srgb, var(--shift-noon-fg, #7650B5) 12%, transparent) !important;
+        }
+        html[data-theme] .today-weather {
+            display: flex !important;
+            align-items: center !important;
+            gap: 8px !important;
+            margin-top: 10px !important;
+            padding-top: 10px !important;
+            border-top: 1px solid var(--hair) !important;
+            min-width: 0 !important;
+            border-radius: 12px;
+            transition: background-color .18s;
+        }
+        html[data-theme] .today-weather:active { background-color: color-mix(in srgb, var(--primary) 7%, transparent) !important; }
+        html[data-theme] .today-weather .today-hero {
+            width: 32px !important;
+            height: 32px !important;
+            margin: 0 !important;
+            flex: 0 0 auto !important;
+            --wx-cloud: color-mix(in srgb, var(--primary) 40%, #93A4BA) !important;
+            --wx-cloud-dark: color-mix(in srgb, var(--primary) 26%, #7E8FA6) !important;
+            background:
+                radial-gradient(circle at 34% 24%, rgba(255, 255, 255, .96) 0%, rgba(255, 255, 255, .30) 40%, rgba(255, 255, 255, 0) 64%),
+                color-mix(in srgb, var(--primary) 20%, transparent) !important;
+            border: 1px solid rgba(255, 255, 255, .72) !important;
+            box-shadow:
+                0 6px 14px -9px color-mix(in srgb, var(--primary) 65%, transparent),
+                inset 0 1px 0 rgba(255, 255, 255, .9) !important;
+        }
+        html[data-theme] .today-weather .today-hero .hero-svg,
+        html[data-theme] .today-weather .today-hero .hero-svg svg {
+            width: 21px !important;
+            height: 21px !important;
+        }
+        html[data-theme] .today-weather .hero-emoji { font-size: 19px !important; }
+        html[data-theme="dark"] .today-weather .today-hero {
+            background:
+                radial-gradient(circle at 34% 24%, rgba(255, 255, 255, .40) 0%, rgba(255, 255, 255, .06) 44%, rgba(255, 255, 255, 0) 66%),
+                color-mix(in srgb, var(--primary) 30%, transparent) !important;
+            border-color: rgba(255, 255, 255, .26) !important;
+            box-shadow: 0 8px 18px -12px rgba(0, 0, 0, .7), inset 0 1px 0 rgba(255, 255, 255, .28) !important;
+        }
+        html[data-theme] .wx-temp {
+            font-size: 16px !important;
+            font-weight: 700 !important;
+            letter-spacing: .2px !important;
+        }
+        html[data-theme] .wx-scroll {
+            font-size: 12px !important;
+            -webkit-mask-image: linear-gradient(90deg, #000 0%, #000 86%, transparent 100%);
+            mask-image: linear-gradient(90deg, #000 0%, #000 86%, transparent 100%);
+        }
+        html[data-theme] .wx-refresh {
+            width: 22px !important;
+            height: 22px !important;
+            margin-left: 2px !important;
+            border-radius: 999px !important;
+            border: 1px solid var(--hair) !important;
+            background: color-mix(in srgb, var(--card) 44%, transparent) !important;
+        }
+
+        /* ---------- 3) 月份切换：整月淡入上浮，不做抖动的位移动画 ---------- */
+        html[data-theme] .schedule-table {
+            animation: lgMonthIn .30s var(--lg-ease-2) both !important;
+        }
+        @keyframes lgMonthIn {
+            from { opacity: .001; transform: translateY(8px) scale(.996); }
+            to { opacity: 1; transform: none; }
+        }
+
+        /* ---------- 4) 日历格：薄边 + 通透 + 日期最突出 ---------- */
+        html[data-theme] .schedule-table td {
+            background-image: var(--cell-sheen) !important;
+            border: 1px solid var(--cell-edge) !important;
+            border-radius: 16px !important;
+            box-shadow: var(--cell-shadow), inset 0 1px 0 var(--cell-edge-top) !important;
+            cursor: pointer;
+            -webkit-tap-highlight-color: transparent;
+            transition: transform .18s var(--lg-ease-2), box-shadow .22s var(--lg-ease-2), background-color .22s;
+        }
+        html[data-theme] .schedule-table td:active { transform: scale(.985); }
+        html[data-theme] .schedule-table td:not(:has(.date)) { cursor: default; }
+        /* 今日：蓝色液态玻璃高亮，而不是一圈生硬的描边 */
+        html[data-theme] .schedule-table td.is-today {
+            background-color: color-mix(in srgb, var(--today-ring) 18%, var(--l1-fill)) !important;
+            background-image:
+                radial-gradient(120% 90% at 50% -18%, rgba(255, 255, 255, .30) 0%, rgba(255, 255, 255, .05) 52%, rgba(255, 255, 255, 0) 78%) !important;
+            border-color: color-mix(in srgb, var(--today-ring) 40%, var(--cell-edge)) !important;
+            box-shadow:
+                0 0 0 1px color-mix(in srgb, var(--today-ring) 28%, transparent),
+                0 10px 24px -18px color-mix(in srgb, var(--today-ring) 66%, transparent),
+                inset 0 1px 0 rgba(255, 255, 255, .78) !important;
+        }
+        /* 日期数字：整格里第一眼就该看到的东西 */
+        html[data-theme] .schedule-table td .date {
+            font-size: clamp(14px, 1.25vw + 11px, 17px) !important;
+            font-weight: 700 !important;
+            letter-spacing: -.2px !important;
+            line-height: 1.12 !important;
+            gap: 3px !important;
+            min-width: 0;
+        }
+        html[data-theme] .schedule-table td .date-num { min-width: 20px; height: 20px; }
+        /* 农历/节气：退到第三层级，只作注释 */
+        html[data-theme] .schedule-table td .lunar {
+            font-size: 10px !important;
+            color: var(--text-3) !important;
+            font-weight: 500 !important;
+            letter-spacing: .1px !important;
+            gap: 3px !important;
+            margin-top: 1px !important;
+            line-height: 1.28 !important;
+        }
+        /* 班次胶囊：统一高度、圆角、内边距、字号，格子再多也不忽大忽小 */
+        html[data-theme] .shift-tag {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            height: 19px !important;
+            padding: 0 7px !important;
+            border-radius: 999px !important;
+            font-size: 11px !important;
+            font-weight: 650 !important;
+            line-height: 1.35 !important;
+            letter-spacing: .1px;
+            max-width: 100%;
+        }
+        /* 有 ⇄ 的格子：胶囊往上让一行，换班标记才不会被压在胶囊下面 */
+        html[data-theme] .schedule-table td:has(.swap-mark) .schedule { margin-bottom: 12px; }
+        /* 换班标记：固定右下角，小而不打扰 */
+        html[data-theme] .swap-mark {
+            right: 3px !important;
+            bottom: 3px !important;
+            font-size: 9px !important;
+            line-height: 13px !important;
+            padding: 0 3px !important;
+            border-radius: 5px !important;
+        }
+        /* 整格现在就是点按区，⇄ 不再靠负 inset 扩热区：那会让 td 产生 4px 假溢出 */
+        html[data-theme] .swap-mark::after { inset: 0 !important; }
+
+        /* ---------- 5) 管理区：同一套 iOS 组件语言 ---------- */
+        html[data-theme] .bento { gap: 12px !important; }
+        html[data-theme] .bento-card { padding: 15px !important; }
+        html[data-theme] .bento-head { gap: 9px !important; margin-bottom: 9px !important; }
+        html[data-theme] .bento-ico,
+        html[data-theme] .tile-ico {
+            width: 34px !important;
+            height: 34px !important;
+            border-radius: 11px !important;
+            flex: none;
+        }
+        html[data-theme] .bento-ico .ico,
+        html[data-theme] .tile-ico .ico { width: 18px; height: 18px; }
+        html[data-theme] .bento-title,
+        html[data-theme] .tile-title {
+            font-size: 14.5px !important;
+            font-weight: 650 !important;
+            letter-spacing: .1px !important;
+        }
+        html[data-theme] .bento-desc,
+        html[data-theme] .tile-sub {
+            font-size: 12px !important;
+            line-height: 1.55 !important;
+            color: var(--text-3) !important;
+        }
+        /* Excel 拖拽区：更细的虚线、更透的底 */
+        html[data-theme] .tile-drop .upload-area {
+            border: 1px dashed color-mix(in srgb, var(--primary) 26%, transparent) !important;
+            border-radius: 15px !important;
+            background: color-mix(in srgb, var(--card) 30%, transparent) !important;
+            padding: 16px 12px !important;
+        }
+        html[data-theme] .tile-drop .upload-area:hover {
+            border-color: color-mix(in srgb, var(--primary) 44%, transparent) !important;
+        }
+        /* 备注：与日历同一档材质、同一套字距 */
+        html[data-theme] .remarks { padding: 14px 15px !important; }
+        html[data-theme] .remarks strong { font-size: 12.5px !important; letter-spacing: .2px; }
+        html[data-theme] .remarks li {
+            font-size: 12px !important;
+            line-height: 1.62 !important;
+            color: var(--text-2) !important;
+        }
+        /* 桌面端：卡片轻微悬浮，触屏不触发 */
+        @media (hover: hover) and (pointer: fine) {
+            html[data-theme] .bento-card {
+                transition: transform .2s var(--lg-ease-2), box-shadow .22s, background-color .22s !important;
+            }
+            html[data-theme] .bento-card:hover { transform: translateY(-2px); }
+            html[data-theme] .schedule-table td:hover {
+                transform: translateY(-1px);
+                box-shadow: 0 12px 22px -16px rgba(16, 24, 40, .4), inset 0 1px 0 var(--cell-edge-top) !important;
+            }
+        }
+
+        /* ---------- 6) 日期详情面板：从底部升起的液态玻璃 ---------- */
+        .day-sheet-overlay {
+            position: fixed;
+            inset: 0;
+            z-index: 9998;
+            display: flex;
+            align-items: flex-end;
+            justify-content: center;
+            padding: 0 10px calc(10px + env(safe-area-inset-bottom, 0px));
+            background: color-mix(in srgb, #0F172A 34%, transparent);
+            -webkit-backdrop-filter: none;
+            backdrop-filter: none;
+            animation: daySheetFade .2s ease both;
+        }
+        html[data-theme] .day-sheet {
+            position: relative;
+            width: 100%;
+            max-width: 460px;
+            max-height: calc(86vh - env(safe-area-inset-bottom, 0px));
+            display: flex;
+            flex-direction: column;
+            padding: 7px 16px 14px;
+            overflow: hidden auto;
+            -webkit-overflow-scrolling: touch;
+            background-color: var(--sheet-fill) !important;
+            background-image:
+                radial-gradient(130% 90% at 14% 0%, rgba(255, 255, 255, .20) 0%, rgba(255, 255, 255, .03) 48%, rgba(255, 255, 255, 0) 76%),
+                linear-gradient(180deg, rgba(255, 255, 255, .06) 0%, rgba(255, 255, 255, 0) 58%) !important;
+            border: 1px solid var(--sheet-edge) !important;
+            border-radius: 24px !important;
+            box-shadow:
+                0 -10px 44px -26px rgba(16, 24, 40, .30),
+                0 26px 60px -34px rgba(16, 24, 40, .48),
+                inset 0 1px 0 rgba(255, 255, 255, .45) !important;
+            -webkit-backdrop-filter: blur(24px) saturate(190%);
+            backdrop-filter: blur(24px) saturate(190%);
+            animation: daySheetIn .30s var(--lg-ease-2) both;
+        }
+        html[data-theme="dark"] .day-sheet-overlay {
+            background: color-mix(in srgb, #050912 42%, transparent);
+        }
+        html[data-theme="dark"] .day-sheet {
+            background-image:
+                radial-gradient(130% 90% at 14% 0%, rgba(255, 255, 255, .16) 0%, rgba(255, 255, 255, .03) 50%, rgba(255, 255, 255, 0) 78%),
+                linear-gradient(180deg, rgba(255, 255, 255, .08) 0%, rgba(255, 255, 255, 0) 60%) !important;
+            box-shadow:
+                0 -10px 46px -26px rgba(0, 0, 0, .62),
+                0 28px 64px -34px rgba(0, 0, 0, .78),
+                inset 0 1px 0 rgba(255, 255, 255, .22) !important;
+        }
+        .day-sheet-grip {
+            width: 36px;
+            height: 4px;
+            margin: 3px auto 7px;
+            border-radius: 999px;
+            background: color-mix(in srgb, var(--text) 20%, transparent);
+            flex: none;
+        }
+        .day-sheet-head {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            padding: 2px 0 8px;
+            flex: none;
+        }
+        .day-sheet-num {
+            font-size: 30px;
+            font-weight: 700;
+            line-height: 1;
+            letter-spacing: -1px;
+            color: var(--text);
+            font-variant-numeric: tabular-nums;
+        }
+        .day-sheet-meta {
+            display: flex;
+            flex-direction: column;
+            gap: 2px;
+            min-width: 0;
+        }
+        .day-sheet-md {
+            font-size: 13px;
+            font-weight: 650;
+            letter-spacing: .1px;
+            color: var(--text);
+        }
+        .day-sheet-week { font-size: 11.5px; color: var(--text-3); }
+        .day-sheet-today {
+            margin-left: 2px;
+            padding: 2px 8px;
+            border-radius: 999px;
+            font-size: 11px;
+            font-weight: 600;
+            color: #fff;
+            background: var(--today-ring);
+            box-shadow: inset 0 1px 0 rgba(255, 255, 255, .55), 0 4px 10px -5px color-mix(in srgb, var(--today-ring) 70%, transparent);
+        }
+        .day-sheet-close {
+            margin-left: auto;
+            width: 30px;
+            height: 30px;
+            flex: none;
+            display: grid;
+            place-items: center;
+            padding: 0;
+            border-radius: 999px;
+            cursor: pointer;
+            color: var(--text-2);
+            background: color-mix(in srgb, var(--card) 40%, transparent);
+            border: 1px solid var(--hair);
+            box-shadow: inset 0 1px 0 rgba(255, 255, 255, .52);
+            -webkit-backdrop-filter: blur(8px);
+            backdrop-filter: blur(8px);
+            transition: transform .16s var(--lg-ease-2), background-color .18s;
+        }
+        .day-sheet-close svg {
+            width: 13px;
+            height: 13px;
+            stroke: currentColor;
+            stroke-width: 2.2;
+            fill: none;
+            stroke-linecap: round;
+        }
+        .day-sheet-close:active { transform: scale(.92); }
+        .day-sheet-chips {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 6px;
+            padding: 0 0 10px;
+            flex: none;
+        }
+        .day-chip {
+            font-size: 11px;
+            font-weight: 600;
+            padding: 2px 8px;
+            border-radius: 7px;
+        }
+        .day-chip.is-offday {
+            color: var(--tag-offday-fg);
+            background: color-mix(in srgb, var(--tag-offday-fg) 12%, transparent);
+        }
+        .day-chip.is-workday { color: var(--tag-workday-fg); background: var(--tag-workday-bg); }
+        .day-sheet-body {
+            flex: 1 1 auto;
+            min-height: 0;
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+        .day-sheet-block { display: flex; flex-direction: column; gap: 7px; }
+        .day-sheet-label {
+            font-size: 11px;
+            font-weight: 600;
+            letter-spacing: .8px;
+            color: var(--text-3);
+        }
+        .day-sheet-rows { display: flex; flex-direction: column; gap: 6px; }
+        .day-sheet-row {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            padding: 9px 11px;
+            border-radius: 13px;
+            background: color-mix(in srgb, var(--card) 40%, transparent);
+            border: 1px solid var(--hair);
+            box-shadow: inset 0 1px 0 rgba(255, 255, 255, .54);
+        }
+        .day-sheet-time {
+            font-size: 12.5px;
+            color: var(--text-2);
+            font-variant-numeric: tabular-nums;
+        }
+        .day-sheet-swap {
+            margin: 0;
+            font-size: 12.5px;
+            line-height: 1.65;
+            color: var(--text-2);
+        }
+        .day-sheet-mono { font-variant-numeric: tabular-nums; color: var(--text); }
+        .day-sheet-empty {
+            margin: 0;
+            padding: 14px 12px;
+            border-radius: 13px;
+            font-size: 12.5px;
+            color: var(--text-3);
+            text-align: center;
+            background: color-mix(in srgb, var(--card) 34%, transparent);
+            border: 1px dashed var(--hair);
+        }
+        .day-sheet-foot { flex: none; padding-top: 12px; }
+        html[data-theme] .day-sheet .day-sheet-ok {
+            width: 100%;
+            background-image: none !important;
+            color: color-mix(in srgb, var(--primary) 86%, var(--text)) !important;
+            background-color: color-mix(in srgb, var(--primary) 12%, var(--card)) !important;
+            border: 1px solid color-mix(in srgb, var(--primary) 26%, transparent) !important;
+            box-shadow: inset 0 1px 0 rgba(255, 255, 255, .55) !important;
+            font-weight: 650 !important;
+        }
+        html[data-theme] .day-sheet .day-sheet-ok:active { transform: scale(.985); }
+        html[data-theme="dark"] .day-sheet .day-sheet-ok {
+            color: color-mix(in srgb, var(--primary) 46%, #FFFFFF) !important;
+            background-color: color-mix(in srgb, var(--primary) 26%, var(--card)) !important;
+            border-color: color-mix(in srgb, var(--primary) 40%, transparent) !important;
+            box-shadow: inset 0 1px 0 rgba(255, 255, 255, .18) !important;
+        }
+        .day-sheet-ok:active { transform: scale(.985); }
+        @keyframes daySheetIn {
+            from { opacity: .001; transform: translateY(30px) scale(.985); }
+            to { opacity: 1; transform: none; }
+        }
+        @keyframes daySheetFade {
+            from { opacity: 0; }
+            to { opacity: 1; }
+        }
+
+        /* ---------- 8) 第九轮：变透之后的可读性补丁 ---------- */
+        /* 玻璃白度从 .44 降到 .16 后，格子里的农历/预览这类小灰字对比会掉，
+           统一把「实时背景上的小字」从纯 --text-3 往 --text 混一点，保证 ≥4.5:1 */
+        html[data-theme] .schedule-table td .lunar {
+            color: color-mix(in srgb, var(--text) 46%, var(--text-3)) !important;
+        }
+        html[data-theme] .remarks-fold .fold-preview {
+            color: color-mix(in srgb, var(--text) 52%, var(--text-3)) !important;
+        }
+        html[data-theme] .remarks-fold .fold-count,
+        html[data-theme] .cloud-inline-meta,
+        html[data-theme] .more-sub,
+        html[data-theme] .settings-tip,
+        html[data-theme] .settings-h,
+        html[data-theme] .bento-desc,
+        html[data-theme] .tile-sub,
+        html[data-theme] .wx-chunk {
+            color: color-mix(in srgb, var(--text) 68%, var(--text-3)) !important;
+        }
+        html[data-theme="dark"] .bento-desc,
+        html[data-theme="dark"] .tile-sub { color: var(--text-3) !important; }
+        html[data-theme="dark"] .schedule-table td .lunar,
+        html[data-theme="dark"] .remarks-fold .fold-preview {
+            color: color-mix(in srgb, var(--text) 62%, var(--text-3)) !important;
+        }
+        /* 红玻璃变透后，红字要压深一点才够读 */
+        html[data-theme] .tile.tile-danger .tile-title { color: #B02A20 !important; }
+        html[data-theme] .tile.tile-danger .tile-sub { color: #8E433B !important; }
+        html[data-theme="dark"] .tile.tile-danger .tile-title { color: #FF9A93 !important; }
+        html[data-theme="dark"] .tile.tile-danger .tile-sub { color: color-mix(in srgb, #FF9A93 72%, #fff) !important; }
+
+        /* ---------- 7) 降级与无障碍 ---------- */
+        @media (max-width: 560px) {
+            html[data-theme] .day-sheet {
+                -webkit-backdrop-filter: blur(20px) saturate(180%) !important;
+                backdrop-filter: blur(20px) saturate(180%) !important;
+            }
+        }
+        @media (prefers-reduced-motion: reduce) {
+            html[data-theme] .schedule-table,
+            .day-sheet,
+            .day-sheet-overlay { animation: none !important; }
+            html[data-theme] .schedule-table td,
+            html[data-theme] .bento-card,
+            html[data-theme] .today-weather,
+            .day-sheet-close { transition: none !important; }
+            html[data-theme] .schedule-table td:hover,
+            html[data-theme] .schedule-table td:active,
+            html[data-theme] .bento-card:hover,
+            .day-sheet-close:active { transform: none !important; }
+        }
+        @media (prefers-reduced-transparency: reduce) {
+            :root {
+                --cell-edge: rgba(255, 255, 255, .42);
+                --sheet-fill: color-mix(in srgb, var(--card) 92%, transparent);
+                --l1-fill: rgba(255, 255, 255, .55);
+                --l2-fill: rgba(255, 255, 255, .50);
+                --l3-fill: rgba(255, 255, 255, .46);
+                --dlg-fill: rgba(255, 255, 255, .70);
+                --glass-bg: rgba(255, 255, 255, .55);
+                --glass-card: rgba(255, 255, 255, .55);
+            }
+            html[data-theme] .day-sheet,
+            .day-sheet-overlay {
+                -webkit-backdrop-filter: none !important;
+                backdrop-filter: none !important;
+            }
+        }
+        @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+            html[data-theme] .day-sheet { background-color: color-mix(in srgb, var(--card) 97%, transparent) !important; }
+            .day-sheet-overlay { background: color-mix(in srgb, #0F172A 52%, transparent); }
+        }
+
+/* ==========================================================================
+   第八轮：信息收纳 —— 备注折叠 / 云端一行状态 / 生成按钮归位 / 更多设置面板
+   （纯收纳与视觉，不改任何排班、云端、规则、Excel 逻辑）
+   ========================================================================== */
+
+/* ---------- 1) 备注：默认折成一行 ---------- */
+html[data-theme] .remarks.remarks-fold {
+    padding: 11px 13px;
+}
+.remarks-fold .fold-head {
+    width: 100%;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 0;
+    margin: 0;
+    background: none;
+    border: 0;
+    box-shadow: none;
+    cursor: pointer;
+    font: inherit;
+    text-align: left;
+    color: var(--text-2);
+    -webkit-tap-highlight-color: transparent;
+}
+.remarks-fold .fold-title {
+    font-size: 12.5px;
+    font-weight: 650;
+    letter-spacing: .2px;
+    color: var(--text);
+    flex: none;
+}
+.remarks-fold .fold-count {
+    flex: none;
+    padding: 1px 7px;
+    border-radius: 999px;
+    font-size: 10.5px;
+    font-weight: 600;
+    color: var(--text-3);
+    background: color-mix(in srgb, var(--text) 6%, transparent);
+    border: 1px solid var(--hair);
+}
+.remarks-fold .fold-preview {
+    flex: 1 1 auto;
+    min-width: 0;
+    font-size: 11.5px;
+    color: var(--text-3);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+.remarks-fold .fold-chev {
+    flex: none;
+    margin-left: auto;
+    width: 15px;
+    height: 15px;
+    stroke: var(--text-3);
+    stroke-width: 2;
+    fill: none;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+    transition: transform .22s var(--lg-ease-2);
+}
+.remarks-fold.is-open .fold-chev { transform: rotate(180deg); }
+.remarks-fold.is-open .fold-preview { display: none; }
+.remarks-fold .remarks-list {
+    margin: 10px 0 0;
+    padding: 0;
+    list-style: none;
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+}
+.remarks-fold .remarks-list li {
+    position: relative;
+    margin: 0;
+    padding-left: 12px;
+    font-size: 12px;
+    line-height: 1.6;
+    color: var(--text-2);
+}
+.remarks-fold .remarks-list li::before {
+    content: "";
+    position: absolute;
+    left: 1px;
+    top: 8px;
+    width: 4px;
+    height: 4px;
+    border-radius: 50%;
+    background: color-mix(in srgb, var(--primary) 54%, transparent);
+}
+
+/* ---------- 2) 云端一行状态：点开就是设置面板 ---------- */
+html[data-theme] .cloud-inline {
+    width: 100%;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin: 14px 0 0;
+    padding: 9px 12px;
+    border-radius: 14px;
+    cursor: pointer;
+    font: inherit;
+    text-align: left;
+    color: var(--text-2);
+    background-color: var(--l1-fill);
+    border: 1px solid var(--cell-edge);
+    box-shadow: inset 0 1px 0 var(--cell-edge-top), 0 6px 16px -14px rgba(16, 24, 40, .45);
+    -webkit-backdrop-filter: blur(12px) saturate(160%);
+    backdrop-filter: blur(12px) saturate(160%);
+    transition: transform .16s var(--lg-ease-2), background-color .2s;
+}
+html[data-theme] .cloud-inline:active { transform: scale(.994); }
+.cloud-inline-dot {
+    flex: none;
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: #2FB344;
+    box-shadow: 0 0 0 3px color-mix(in srgb, #2FB344 15%, transparent);
+}
+html[data-theme] .cloud-inline.is-bad .cloud-inline-dot {
+    background: #E5484D;
+    box-shadow: 0 0 0 3px color-mix(in srgb, #E5484D 15%, transparent);
+}
+.cloud-inline-text {
+    flex: none;
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--text);
+}
+html[data-theme] .cloud-inline.is-bad .cloud-inline-text {
+    color: #C0392B;
+}
+.cloud-inline-meta {
+    margin-left: auto;
+    min-width: 0;
+    font-size: 11px;
+    color: var(--text-3);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+.cloud-inline-chev {
+    flex: none;
+    width: 13px;
+    height: 13px;
+    stroke: var(--text-3);
+    stroke-width: 2;
+    fill: none;
+    stroke-linecap: round;
+}
+
+/* ---------- 3) 生成排班表：跟选文件待在同一张卡里 ---------- */
+html[data-theme] .tile-drop .gen-btn {
+    width: 100%;
+    margin-top: 10px;
+    justify-content: center;
+}
+html[data-theme] .tile-drop .btn.gen-btn[disabled]:disabled {
+    opacity: 1;
+    color: var(--text-3) !important;
+    background-image: none !important;
+    background-color: color-mix(in srgb, var(--text) 4%, transparent) !important;
+    border: 1px dashed color-mix(in srgb, var(--text) 18%, transparent) !important;
+    box-shadow: none !important;
+}
+
+/* ---------- 4) 更多设置入口 ---------- */
+html[data-theme] .more-entry {
+    width: 100%;
+    display: flex;
+    align-items: center;
+    gap: 11px;
+    margin: 12px 0 0;
+    padding: 12px 13px;
+    border-radius: 16px;
+    cursor: pointer;
+    font: inherit;
+    text-align: left;
+    background-color: var(--l1-fill);
+    border: 1px solid var(--cell-edge);
+    box-shadow: inset 0 1px 0 var(--cell-edge-top), 0 8px 20px -18px rgba(16, 24, 40, .5);
+    -webkit-backdrop-filter: blur(14px) saturate(160%);
+    backdrop-filter: blur(14px) saturate(160%);
+    transition: transform .16s var(--lg-ease-2);
+}
+html[data-theme] .more-entry:active { transform: scale(.994); }
+.more-ico {
+    flex: none;
+    width: 34px;
+    height: 34px;
+    display: grid;
+    place-items: center;
+    border-radius: 11px;
+    color: color-mix(in srgb, var(--primary) 78%, var(--text));
+    background: color-mix(in srgb, var(--primary) 10%, transparent);
+    border: 1px solid color-mix(in srgb, var(--primary) 17%, transparent);
+}
+.more-ico svg {
+    width: 17px;
+    height: 17px;
+    stroke: currentColor;
+    stroke-width: 1.65;
+    fill: none;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+}
+.more-text {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    min-width: 0;
+}
+.more-title {
+    font-size: 13.5px;
+    font-weight: 650;
+    color: var(--text);
+    letter-spacing: .1px;
+}
+.more-sub {
+    font-size: 11px;
+    color: var(--text-3);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+.more-chev {
+    flex: none;
+    margin-left: auto;
+    width: 14px;
+    height: 14px;
+    stroke: var(--text-3);
+    stroke-width: 1.9;
+    fill: none;
+    stroke-linecap: round;
+}
+
+/* ---------- 5) 更多设置面板：复用日期详情面板的液态玻璃外观 ---------- */
+html[data-theme] .settings-sheet {
+    max-height: calc(88vh - env(safe-area-inset-bottom, 0px));
+    padding-bottom: calc(12px + env(safe-area-inset-bottom, 0px));
+}
+.settings-sheet .day-sheet-head { padding: 2px 0 6px; }
+.day-sheet-headtext {
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+    min-width: 0;
+}
+.day-sheet-headtext .day-sheet-md { font-size: 14px; }
+.settings-body {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+    padding: 2px 0 10px;
+}
+.settings-group {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+.settings-h {
+    margin: 0;
+    font-size: 10.5px;
+    font-weight: 600;
+    letter-spacing: 1.1px;
+    color: var(--text-3);
+}
+.settings-tip {
+    margin: 0;
+    font-size: 11px;
+    line-height: 1.55;
+    color: var(--text-3);
+}
+html[data-theme] .settings-monthrow {
+    padding: 7px 10px !important;
+    flex-direction: row !important;
+    flex-wrap: nowrap !important;
+    align-items: center;
+    justify-content: flex-start;
+    gap: 8px;
+    margin: 0 !important;
+}
+html[data-theme] .settings-monthrow .name-fixed {
+    flex: 0 0 auto;
+    padding: 8px 12px;
+    font-size: 13px;
+}
+html[data-theme] .settings-monthrow select {
+    flex: 1 1 0;
+    min-width: 0;
+    padding: 8px 11px;
+    font-size: 13px;
+    text-align: center;
+}
+.settings-swatches { margin: 0 !important; }
+.settings-swatches .swatches-title { display: none; }
+.settings-swatches .theme-swatch { flex: 0 0 auto; }
+.settings-customizer { margin: 0 !important; }
+html[data-theme] .settings-body .bento-card { animation: none !important; }
+.settings-body .tile-btn { width: 100%; }
+html[data-theme] .settings-body .settings-card {
+    padding: 12px;
+}
+html[data-theme] .settings-sheet .day-sheet-ok {
+    flex: none;
+    margin: 10px 0 0;
+}
+.settings-body { padding-bottom: 4px; }
+
+/* ---------- 6) 降级 ---------- */
+@media (prefers-reduced-motion: reduce) {
+    .remarks-fold .fold-chev { transition: none !important; }
+    html[data-theme] .cloud-inline:active,
+    html[data-theme] .more-entry:active { transform: none !important; }
+}
+@media (prefers-reduced-transparency: reduce) {
+    html[data-theme] .cloud-inline,
+    html[data-theme] .more-entry {
+        -webkit-backdrop-filter: none !important;
+        backdrop-filter: none !important;
+        background-color: color-mix(in srgb, var(--card) 96%, transparent);
+    }
+}
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+    html[data-theme] .cloud-inline,
+    html[data-theme] .more-entry {
+        background-color: color-mix(in srgb, var(--card) 97%, transparent);
+    }
+}
+</style>
 </head>
 <body>
     <!-- Vue 挂载前的占位：与 iOS 启动图同款版式，等待期间也不露原始模板 -->
@@ -1678,20 +4542,23 @@
         <p class="subtitle">上传 Excel，一键生成当月排班表</p>
 
         <!-- 今天摘要：左侧日期/排班固定，右侧天气放不下时慢速滚动；没有排班的月份也照常显示 -->
-        <div class="today-bar" v-if="todayInfo">
+        <div class="today-bar lg-surface" data-lg="card" v-if="todayInfo">
+            <!-- 第一行：日期 / 星期 / 农历 / 班次时间 收成一组；第二行只放天气 -->
             <div class="today-fixed">
                 <span class="today-badge">今天</span>
                 <span class="today-date">{{ todayInfo.dateLabel }}</span>
                 <span v-if="todayInfo.lunarText" class="today-lunar">{{ todayInfo.lunarText }}</span>
+                <span v-if="todayInfo.holidayText" class="tag tag-offday">{{ todayInfo.holidayText }}</span>
                 <span v-if="todayInfo.shiftText" class="today-shift">{{ todayInfo.shiftText }}</span>
                 <span v-else class="today-shift empty">当天暂无排班</span>
                 <span v-if="todayInfo.swapWith" class="today-swap">⇄ 与{{ todayInfo.swapWith }}换班</span>
-                <span v-if="todayInfo.holidayText" class="tag tag-offday">{{ todayInfo.holidayText }}</span>
             </div>
             <div v-if="weatherInfo && weatherInfo.status !== 'failed'" class="today-weather"
                  @click="loadWeather(true)" :title="`${weatherInfo.label}｜点击刷新天气`">
-                <span class="wx-icon" v-if="weatherInfo.iconSvg" v-html="weatherInfo.iconSvg"></span>
-                <span class="wx-icon" v-else>{{ weatherInfo.icon }}</span>
+                <span class="today-hero" aria-hidden="true">
+                    <span v-if="weatherInfo.iconSvg" class="hero-svg" v-html="weatherInfo.iconSvg"></span>
+                    <span v-else class="hero-emoji">{{ weatherInfo.icon }}</span>
+                </span>
                 <span class="wx-temp">{{ weatherInfo.tempText }}</span>
                 <div class="wx-scroll" ref="wxScrollRef">
                     <div class="wx-track" :class="{ 'is-marquee': wxMarquee }">
@@ -1699,24 +4566,25 @@
                         <span v-if="wxMarquee" class="wx-chunk" aria-hidden="true">{{ weatherInfo.summary }}</span>
                     </div>
                 </div>
+                <span class="wx-refresh" aria-hidden="true"><svg class="ico ico-xs" viewBox="0 0 24 24"><path d="M20 12a8 8 0 1 1-2.3-5.6"/><path d="M20 4.6V9h-4.4"/></svg></span>
             </div>
             <div v-else-if="weatherInfo" class="today-weather empty">{{ weatherInfo.statusText }}</div>
         </div>
 
         <!-- 月份快切：日历正上方左右箭头，直接翻上/下一个月，不用滚到下面的年月下拉 -->
-        <div class="month-nav">
-            <button type="button" class="mn-btn" :disabled="!canStepMonth(-1)" @click="stepMonth(-1)" aria-label="上一个月">
+        <div class="month-nav" data-lg="group">
+            <button type="button" class="mn-btn lg-surface lg-soft" data-lg="pill" :disabled="!canStepMonth(-1)" @click="stepMonth(-1)" aria-label="上一个月">
                 <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5 8 12l7 7"></path></svg>
             </button>
-            <span class="mn-label">{{ selectedYear }}年{{ selectedMonth }}月</span>
-            <button type="button" class="mn-btn" :disabled="!canStepMonth(1)" @click="stepMonth(1)" aria-label="下一个月">
+            <span class="mn-label lg-surface lg-soft" data-lg="pill">{{ selectedYear }}年{{ selectedMonth }}月</span>
+            <button type="button" class="mn-btn lg-surface lg-soft" data-lg="pill" :disabled="!canStepMonth(1)" @click="stepMonth(1)" aria-label="下一个月">
                 <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"></path></svg>
             </button>
         </div>
 
         <!-- 排班表显示 -->
         <!-- 没有排班的月份也照常出日历：农历、节气、节日是公开信息，不看排班的人也要能查 -->
-        <div class="schedule-table">
+        <div class="schedule-table" :key="selectedYear + '-' + selectedMonth">
             <table>
                 <thead>
                     <tr>
@@ -1756,8 +4624,8 @@
                                             class="shift-tag"
                                             :class="[getShiftClass(line.shift), { 'has-time': !!line.time }]"
                                             role="button"
-                                            :aria-label="`${line.shift}${line.time ? '，对应时间 ' + line.time : ''}，点按查看`"
-                                            @click.stop="showShiftTip($event, day, line)"
+                                            :aria-label="`${line.shift}${line.time ? '，对应时间 ' + line.time : ''}，点按查看当天详情`"
+                                            @click.stop="onCellClick($event, day)"
                                             @mouseenter="showShiftTip($event, day, line)"
                                         >{{ line.shift }}</span>
                                     </div>
@@ -1790,125 +4658,109 @@
             <button type="button" class="link-btn" @click="refreshHolidayData" :disabled="calBusy">重新获取</button>
         </div>
 
-        <div class="remarks" v-if="remarks.length">
-            <strong>备注：</strong>
-            <ul>
+        <!-- 备注：窗口时间明细，日常看班用不到，默认折成一行，点开才展开 -->
+        <div class="remarks remarks-fold" :class="{ 'is-open': remarksOpen }" v-if="remarks.length">
+            <button type="button" class="fold-head" @click="toggleRemarks" :aria-expanded="remarksOpen">
+                <span class="fold-title">备注</span>
+                <span class="fold-count">{{ remarks.length }} 条</span>
+                <span class="fold-preview" v-if="!remarksOpen">{{ remarks[0] }}</span>
+                <svg class="ico ico-sm fold-chev" viewBox="0 0 24 24"><path d="M6.8 9.6 12 15.2l5.2-5.6"/></svg>
+            </button>
+            <ul v-show="remarksOpen" class="remarks-list">
                 <li v-for="(item, index) in remarks" :key="index">{{ item }}</li>
             </ul>
         </div>
 
-        <!-- 主题色卡：两个半圆拼一颗，代表一套双主色；放在云端暂存上方 -->
-        <div class="theme-swatches" role="group" aria-label="主题配色">
-            <span class="swatches-title">主题</span>
-            <span v-if="autoSystemTheme" class="theme-auto-hint">系统深色 · 自动用蔷薇</span>
-            <button
-                v-for="opt in themeSwatches"
-                :key="opt.value"
-                type="button"
-                class="theme-swatch"
-                :class="{ active: activeThemeKey === opt.value, 'is-custom': opt.value === 'custom' }"
-                :title="opt.label"
-                :aria-label="opt.label"
-                :aria-pressed="activeThemeKey === opt.value"
-                @click="pickTheme(opt.value)"
-            >
-                <span class="swatch-dot" :style="opt.style"></span>
-                <span class="swatch-name">{{ opt.short }}</span>
+        <!-- 云端一行状态：日常只看这一行，点开是「更多设置」里的完整云端说明与操作 -->
+        <button type="button" class="cloud-inline" :class="{ 'is-bad': cloudStatusIsProblem }" @click="openSettings">
+            <span class="cloud-inline-dot"></span>
+            <span class="cloud-inline-text">{{ cloudStatusIsProblem ? '云端连接异常' : '云端可读写' }}</span>
+            <span class="cloud-inline-meta" v-if="cloudUpdatedAt">更新于 {{ cloudUpdatedAt }}</span>
+            <span class="cloud-inline-meta" v-else>点开看详情</span>
+            <svg class="ico ico-xs cloud-inline-chev" viewBox="0 0 24 24"><path d="M9.5 6.6 16 12l-6.5 5.4"/></svg>
+        </button>
+
+        <!-- 云端与功能入口：只留高频三张卡（保存覆盖 / 导入 Excel / 换班助手），其余收进「更多设置」 -->
+        <section class="bento" aria-label="云端排班与功能入口">
+
+            <!-- ② 保存 / 覆盖：主操作，主题色实底 -->
+            <button type="button" class="bento-card tile tile-primary bento-span-2 lg-surface lg-primary" data-lg="primary"
+                    @click="saveCloudSchedule" :disabled="cloudBusy || !Object.keys(schedule).length">
+                <span class="tile-ico" aria-hidden="true">
+                    <svg class="ico" viewBox="0 0 24 24"><path d="M7 18.8a4.2 4.2 0 0 1-.6-8.36 5.6 5.6 0 0 1 10.9 1.2A3.6 3.6 0 0 1 17.2 18.8H7z"/><path d="M12 21.2v-6.6"/><path d="M9.4 17.2 12 14.6l2.6 2.6"/></svg>
+                </span>
+                <span class="tile-text">
+                    <strong class="tile-title">保存 / 覆盖云端排班</strong>
+                    <span class="cloud-save-target">
+                        本次保存会写入 <strong>{{ selectedYear }}年{{ selectedMonth }}月</strong><span v-if="cloudMonthHasCurrent">（云端已有这个月，保存会覆盖它）</span><span v-else>（云端还没有这个月，保存是新增）</span>
+                    </span>
+                </span>
+                <svg class="ico ico-sm tile-chevron" viewBox="0 0 24 24"><path d="M9.5 6.6 16 12l-6.5 5.4"/></svg>
             </button>
-        </div>
 
-        <!-- 自定义主题颜色：仅在选择自定义时展开 -->
-        <div v-if="activeThemeKey === 'custom'" class="theme-customizer">
-            <div class="theme-color-control">
-                <label for="theme-bg">页面背景</label>
-                <input id="theme-bg" type="color" v-model="customColors.bg">
-            </div>
-            <div class="theme-color-control">
-                <label for="theme-card">卡片背景</label>
-                <input id="theme-card" type="color" v-model="customColors.card">
-            </div>
-            <div class="theme-color-control">
-                <label for="theme-primary">主按钮颜色</label>
-                <input id="theme-primary" type="color" v-model="customColors.primary">
-            </div>
-            <button type="button" class="btn ghost theme-reset" @click="resetCustomColors">恢复默认</button>
-        </div>
-
-        <!-- 基本设置：姓名（固定章学亭）/ 年份 / 月份（按月份各存一份）/ 生成排班表 -->
-        <div class="input-group" style="margin-top:10px;">
-            <div class="name-fixed" title="当前版本只维护章学亭的排班表">{{ name }}</div>
-            <select v-model="selectedYear" aria-label="选择年份">
-                <option v-for="y in yearOptions" :key="y" :value="y">{{y}}年</option>
-            </select>
-            <select v-model="selectedMonth" class="month-select" :class="{ 'has-data': currentMonthHasData }" aria-label="选择月份">
-                <option v-for="item in monthOptions" :key="item.value" :value="item.value"
-                        :style="item.hasData ? 'color:var(--primary, #3F6BF0); font-weight:600;' : 'color:#8E8E93;'">
-                    {{ item.value }}月
-                </option>
-            </select>
-            <button 
-                class="btn"
-                @click="generateSchedule"
-                :disabled="!selectedFiles.length"
-            >
-                生成排班表
-            </button>
-        </div>
-
-        <!-- 云端暂存：所有访问者均可读取、覆盖和删除当前最新排班 -->
-        <div class="remarks cloud-panel" style="margin-top:14px;">
-            <strong>云端排班暂存</strong>
-            <p style="margin:6px 0 10px;">所有访问者都可以读取、修改并删除当前云端最新排班表。保存新排班会覆盖云端旧数据。</p>
-            <p class="cloud-save-target">
-                本次保存会写入 <strong>{{ selectedYear }}年{{ selectedMonth }}月</strong><span v-if="cloudMonthHasCurrent">（云端已有这个月，保存会覆盖它）</span><span v-else>（云端还没有这个月，保存是新增）</span>
-            </p>
-            <div class="input-group" style="margin-bottom:8px;">
-                <button class="btn" @click="saveCloudSchedule" :disabled="cloudBusy || !Object.keys(schedule).length">保存/覆盖云端排班</button>
-                <button class="btn ghost" @click="openCloudMonthsPanel" :disabled="cloudBusy">删除云端排班</button>
-            </div>
-            <p id="cloud-status" style="margin:0;" :style="cloudStatusIsProblem ? 'color:#C0392B;' : ''">{{ cloudStatus }}</p>
-            <button v-if="cloudStatusIsProblem && !cloudBusy" class="btn ghost" style="margin-top:8px;" @click="retryCloudLoad">重试连接云端</button>
-            <p v-if="cloudUpdatedAt" style="margin:4px 0 0;">云端最后更新时间：{{ cloudUpdatedAt }}</p>
-
-            <!-- 文件上传区域：与云端暂存放在同一模块 -->
-            <div class="upload-area"
-                 @drop.prevent="handleDrop"
-                 @dragover.prevent="onDragOver">
-                <input
-                    type="file"
-                    multiple
-                    @change="handleFileSelect"
-                    accept=".xlsx,.xls"
-                    style="display: none"
-                    ref="fileInput"
-                >
-                <button class="btn" @click="$refs.fileInput.click()">
-                    选择Excel文件
+            <!-- ④ Excel 导入 -->
+            <div class="bento-card tile-drop bento-span-2">
+                <div class="bento-head">
+                    <span class="bento-ico" aria-hidden="true">
+                        <svg class="ico" viewBox="0 0 24 24"><rect x="4" y="4.4" width="16" height="15.2" rx="2.6"/><path d="M4 9.6h16"/><path d="M9.6 9.6v10"/></svg>
+                    </span>
+                    <h2 class="bento-title">导入 Excel</h2>
+                    <span class="bento-tag">.xlsx / .xls</span>
+                </div>
+                <div class="upload-area"
+                     @drop.prevent="handleDrop"
+                     @dragover.prevent="onDragOver">
+                    <input
+                        type="file"
+                        multiple
+                        @change="handleFileSelect"
+                        accept=".xlsx,.xls"
+                        style="display: none"
+                        ref="fileInput"
+                    >
+                    <button class="btn tonal" @click="$refs.fileInput.click()">
+                        <svg class="ico ico-sm" viewBox="0 0 24 24"><path d="M12 4v10.4"/><path d="M8.4 11 12 14.6 15.6 11"/><path d="M5 17.6v1.8h14v-1.8"/></svg>
+                        选择Excel文件
+                    </button>
+                    <p>或将文件拖到此处</p>
+                    <p v-if="selectedFiles.length">已选择: {{ selectedFileNames }}</p>
+                </div>
+                <!-- 生成按钮就放在选文件同一张卡里，选完不用再滚回上面找 -->
+                <button type="button" class="btn gen-btn" @click="generateSchedule" :disabled="!selectedFiles.length">
+                    <svg class="ico ico-sm" viewBox="0 0 24 24"><rect x="4" y="5.6" width="16" height="14" rx="2.6"/><path d="M8 3.4v4M16 3.4v4M4 10.4h16"/><path d="M12 13.2v4.4M9.8 15.4h4.4"/></svg>
+                    生成排班表
                 </button>
-                <p>或将文件拖到此处</p>
-                <p v-if="selectedFiles.length">已选择: {{ selectedFileNames }}</p>
             </div>
-        </div>
 
-        <!-- 排班规则管理入口 -->
-        <div class="rules-entry" style="margin-top:12px; text-align:center;">
-            <button class="btn ghost" @click="openRulesManager" :disabled="rulesBusy || cloudBusy">
-                排班规则管理
+            <!-- ⑥ 换班助手 -->
+            <button type="button" class="bento-card tile" @click="openSwapManager" :disabled="swapBusy">
+                <span class="tile-ico" aria-hidden="true">
+                    <svg class="ico" viewBox="0 0 24 24"><path d="M6.6 8.6h10.6"/><path d="M14.4 5.6 17.4 8.6l-3 3"/><path d="M17.4 15.4H6.8"/><path d="M9.6 12.4 6.6 15.4l3 3"/></svg>
+                </span>
+                <span class="tile-text">
+                    <strong class="tile-title">换班助手</strong>
+                    <span class="tile-sub">查某一天谁在休息、谁上工或备班，也能直接和同事换班</span>
+                </span>
+                <svg class="ico ico-sm tile-chevron" viewBox="0 0 24 24"><path d="M9.5 6.6 16 12l-6.5 5.4"/></svg>
             </button>
-            <p style="margin:5px 0 0; color:var(--text-3); font-size:12px;">修改班次代码与对应显示内容，保存后全站生效</p>
-        </div>
 
-        <!-- 换班助手入口 -->
-        <div class="rules-entry" style="margin-top:10px; text-align:center;">
-            <button class="btn ghost" @click="openSwapManager" :disabled="swapBusy">
-                换班助手
-            </button>
-            <p style="margin:5px 0 0; color:var(--text-3); font-size:12px;">查某一天谁在休息、谁上工或备班，也能直接和同事换班</p>
-        </div>
+        </section>
+
+        <!-- 更多设置入口：低频操作统一收到底部面板，页面主路径不再被它们撑长 -->
+        <button type="button" class="more-entry" @click="openSettings">
+            <span class="more-ico" aria-hidden="true">
+                <svg class="ico" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3.2"/><path d="M19.2 13.6a7.4 7.4 0 0 0 0-3.2l2-1.6-2-3.4-2.4 1a7.4 7.4 0 0 0-2.8-1.6L13.6 2h-3.2l-.4 2.8a7.4 7.4 0 0 0-2.8 1.6l-2.4-1-2 3.4 2 1.6a7.4 7.4 0 0 0 0 3.2l-2 1.6 2 3.4 2.4-1a7.4 7.4 0 0 0 2.8 1.6l.4 2.8h3.2l.4-2.8a7.4 7.4 0 0 0 2.8-1.6l2.4 1 2-3.4-2-1.6z"/></svg>
+            </span>
+            <span class="more-text">
+                <strong class="more-title">更多设置</strong>
+                <span class="more-sub">排班月份 · 删除云端 · 排班规则 · 主题外观</span>
+            </span>
+            <svg class="ico ico-sm more-chev" viewBox="0 0 24 24"><path d="M9.5 6.6 16 12l-6.5 5.4"/></svg>
+        </button>
 
         <!-- 换班助手：选日期 → 查询 → 列出其他人当天的班次 -->
         <div v-if="swapOpen" class="rules-overlay" @click.self="closeSwapHelper">
-            <section class="rules-dialog swap-dialog" role="dialog" aria-modal="true" aria-label="换班助手">
+            <section class="rules-dialog swap-dialog lg-surface lg-dialog" data-lg="dialog" role="dialog" aria-modal="true" aria-label="换班助手">
                 <div class="rules-dialog-header">
                     <h3>换班助手</h3>
                     <p>选一天，查出其他人当天的班：工、休、备1、备、帮。</p>
@@ -1991,7 +4843,7 @@
 
         <!-- 云端保存/删除/规则管理密码验证 -->
         <div v-if="passwordDialogOpen" class="password-overlay" @click.self="cancelPasswordDialog">
-            <form class="password-dialog" @submit.prevent="verifyCloudPassword">
+            <form class="password-dialog lg-surface lg-dialog" data-lg="dialog" @submit.prevent="verifyCloudPassword">
                 <h3>验证操作密码</h3>
                 <p>{{ passwordAction === 'save' ? '请输入密码后保存/覆盖云端排班。' : passwordAction === 'delete' ? '请输入密码后删除云端排班。' : passwordAction === 'swap' ? '请输入密码后进入换班助手。' : '请输入密码后查看和编辑全站排班规则。' }}</p>
                 <input
@@ -2016,7 +4868,7 @@
 
         <!-- 云端月份管理：从「删除云端排班」并通过密码后进来，不在页面上裸露 -->
         <div v-if="cloudMonthsPanelOpen" class="cm-overlay" @click.self="closeCloudMonthsPanel">
-            <section class="cm-dialog" role="dialog" aria-modal="true" aria-label="云端排班月份">
+            <section class="cm-dialog lg-surface lg-dialog" data-lg="dialog" role="dialog" aria-modal="true" aria-label="云端排班月份">
                 <div class="cm-dialog-header">
                     <h3>云端排班月份</h3>
                     <p>云端现在存了 {{ cloudMonthList.length }} 个月；删掉某一个月只影响那一个月，本机表格不会被清掉。</p>
@@ -2049,7 +4901,7 @@
 
         <!-- 排班规则编辑窗口 -->
         <div v-if="rulesEditorOpen" class="rules-overlay" @click.self="closeRulesEditor">
-            <section class="rules-dialog" role="dialog" aria-modal="true" aria-label="排班规则管理">
+            <section class="rules-dialog lg-surface lg-dialog" data-lg="dialog" role="dialog" aria-modal="true" aria-label="排班规则管理">
                 <div class="rules-dialog-header">
                     <h3>排班规则管理</h3>
                     <p>左边填 Excel 里的原始班次，右边填日历上显示的内容；保存后全站生效。</p>
@@ -2088,13 +4940,189 @@
         <!-- 换班说明气泡：2.6 秒自动消失，不挡点击 -->
         <div
             v-if="swapTip"
-            class="swap-tip"
+            class="swap-tip lg-surface lg-tip" data-lg="tip"
             :class="{ 'is-below': swapTip.below }"
             :style="{ left: swapTip.x + 'px', top: swapTip.y + 'px' }"
             role="status"
         >
             <span class="swap-tip-title">{{ swapTip.title }}</span>
             <span v-if="swapTip.detail" class="swap-tip-detail">{{ swapTip.detail }}</span>
+        </div>
+
+        <!-- 日期详情：点日历格从底部升起的液态玻璃面板，只读展示当天已有数据，不改排班逻辑 -->
+        <div v-if="daySheet" class="day-sheet-overlay" @click.self="closeDaySheet">
+            <section class="day-sheet" role="dialog" aria-modal="true"
+                     :aria-label="`${daySheet.monthDay} ${daySheet.weekday} 详情`">
+                <div class="day-sheet-grip" aria-hidden="true"></div>
+                <header class="day-sheet-head">
+                    <span class="day-sheet-num">{{ daySheet.dayNum }}</span>
+                    <span class="day-sheet-meta">
+                        <strong class="day-sheet-md">{{ daySheet.monthDay }}</strong>
+                        <span class="day-sheet-week">{{ daySheet.weekday }}<template v-if="daySheet.lunar"> · {{ daySheet.lunar }}</template><template v-if="daySheet.solarTerm"> · {{ daySheet.solarTerm }}</template></span>
+                    </span>
+                    <span v-if="daySheet.isToday" class="day-sheet-today">今天</span>
+                    <button type="button" class="day-sheet-close" @click="closeDaySheet" aria-label="关闭日期详情">
+                        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6.4 6.4l11.2 11.2M17.6 6.4L6.4 17.6"></path></svg>
+                    </button>
+                </header>
+                <div class="day-sheet-chips" v-if="daySheet.offDayName || daySheet.festival || daySheet.isWorkday">
+                    <span v-if="daySheet.offDayName" class="day-chip is-offday">{{ daySheet.offDayName }}</span>
+                    <span v-else-if="daySheet.festival" class="day-chip is-offday">{{ daySheet.festival }}</span>
+                    <span v-if="daySheet.isWorkday" class="day-chip is-workday" :title="daySheet.workdayTitle">补班</span>
+                </div>
+                <div class="day-sheet-body">
+                    <div class="day-sheet-block" v-if="daySheet.lines.length">
+                        <span class="day-sheet-label">班次与时间</span>
+                        <div class="day-sheet-rows">
+                            <div v-for="(line, index) in daySheet.lines" :key="index" class="day-sheet-row">
+                                <span class="shift-tag" :class="getShiftClass(line.shift)">{{ line.shift }}</span>
+                                <span class="day-sheet-time">{{ line.time ? line.time : '没有具体时间' }}</span>
+                            </div>
+                        </div>
+                    </div>
+                    <p v-else class="day-sheet-empty">这天没有排班。</p>
+                    <div class="day-sheet-block" v-if="daySheet.swap">
+                        <span class="day-sheet-label">换班</span>
+                        <p class="day-sheet-swap">
+                            与 <strong>{{ daySheet.swap.with }}</strong> 换班<br>
+                            原来 <span class="day-sheet-mono">{{ daySheet.swap.mine || '空' }}</span> → 现在 <span class="day-sheet-mono">{{ daySheet.swap.theirs || '空' }}</span>
+                        </p>
+                    </div>
+                </div>
+                <div class="day-sheet-foot">
+                    <button type="button" class="btn ghost day-sheet-ok" @click="closeDaySheet">关闭</button>
+                </div>
+            </section>
+        </div>
+
+        <!-- 更多设置：低频操作统一从底部升起，复用日期详情面板的液态玻璃外观，不动任何业务逻辑 -->
+        <div v-if="settingsOpen" class="day-sheet-overlay" @click.self="closeSettings">
+            <section class="day-sheet settings-sheet" role="dialog" aria-modal="true" aria-label="更多设置">
+                <div class="day-sheet-grip" aria-hidden="true"></div>
+                <header class="day-sheet-head">
+                    <div class="day-sheet-headtext">
+                        <strong class="day-sheet-md">更多设置</strong>
+                        <span class="day-sheet-week">排班月份 · 云端 · 规则 · 外观</span>
+                    </div>
+                    <button type="button" class="day-sheet-close" @click="closeSettings" aria-label="关闭设置">
+                        <svg class="ico ico-sm" viewBox="0 0 24 24"><path d="M6.4 6.4 17.6 17.6"/><path d="M17.6 6.4 6.4 17.6"/></svg>
+                    </button>
+                </header>
+
+                <div class="settings-body">
+                    <!-- 排班月份：年份 / 月份（按月份各存一份），原绑定原样搬过来 -->
+                    <section class="settings-group">
+                        <h3 class="settings-h">排班月份</h3>
+                        <div class="input-group settings-monthrow">
+                            <div class="name-fixed" title="当前版本只维护章学亭的排班表">{{ name }}</div>
+                            <select v-model="selectedYear" aria-label="选择年份">
+                                <option v-for="y in yearOptions" :key="y" :value="y">{{y}}年</option>
+                            </select>
+                            <select v-model="selectedMonth" class="month-select" :class="{ 'has-data': currentMonthHasData }" aria-label="选择月份">
+                                <option v-for="item in monthOptions" :key="item.value" :value="item.value"
+                                        :style="item.hasData ? 'color:var(--primary, #3F6BF0); font-weight:600;' : 'color:#8E8E93;'">
+                                    {{ item.value }}月
+                                </option>
+                            </select>
+                        </div>
+                        <p class="settings-tip">日常翻月用日历上方的左右箭头就行，这里适合直接跳到某个月。</p>
+                    </section>
+
+                    <!-- 云端：完整状态与说明 -->
+                    <section class="settings-group">
+                        <h3 class="settings-h">云端状态</h3>
+            <!-- ① 云端状态 + 最后更新时间 -->
+            <article class="bento-card settings-card">
+                <div class="bento-head">
+                    <span class="bento-ico" aria-hidden="true">
+                        <svg class="ico" viewBox="0 0 24 24"><path d="M7 18.4a4.2 4.2 0 0 1-.6-8.36 5.6 5.6 0 0 1 10.9 1.2A3.6 3.6 0 0 1 17.2 18.4H7z"/></svg>
+                    </span>
+                    <h2 class="bento-title">云端排班</h2>
+                    <span class="bento-state" :class="{ 'is-bad': cloudStatusIsProblem }">{{ cloudStatusIsProblem ? '连接异常' : '可读写' }}</span>
+                </div>
+                <p class="bento-desc">所有访问者都可以读取、修改并删除当前云端最新排班表。保存新排班会覆盖云端旧数据。</p>
+                <p id="cloud-status" class="cloud-status" :style="cloudStatusIsProblem ? 'color:#C0392B;' : ''">{{ cloudStatus }}</p>
+                <button v-if="cloudStatusIsProblem && !cloudBusy" class="btn tonal" style="margin-top:9px;" @click="retryCloudLoad">
+                    <svg class="ico ico-sm" viewBox="0 0 24 24"><path d="M20 12a8 8 0 1 1-2.3-5.6"/><path d="M20 4.6V9h-4.4"/></svg>
+                    重试连接云端
+                </button>
+                <p v-if="cloudUpdatedAt" class="bento-meta">
+                    <svg class="ico ico-xs" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.2"/><path d="M12 7.6v4.8l3 1.8"/></svg>
+                    云端最后更新时间：{{ cloudUpdatedAt }}
+                </p>
+            </article>
+                    </section>
+
+                    <!-- 低频操作：都要密码，放在主页面容易被误触 -->
+                    <section class="settings-group">
+                        <h3 class="settings-h">低频操作</h3>
+            <!-- ③ 删除：浅红底 + 红色文字 -->
+            <button type="button" class="bento-card tile settings-card tile-btn tile-danger lg-surface lg-danger" data-lg="danger"
+                    @click="openCloudMonthsPanel" :disabled="cloudBusy">
+                <span class="tile-ico" aria-hidden="true">
+                    <svg class="ico" viewBox="0 0 24 24"><path d="M4.6 7h14.8"/><path d="M9.6 7V4.6h4.8V7"/><path d="M6.4 7l.9 12.4h9.4L17.6 7"/><path d="M10.4 10.8v5.4M13.6 10.8v5.4"/></svg>
+                </span>
+                <span class="tile-text">
+                    <strong class="tile-title">删除云端排班</strong>
+                    <span class="tile-sub">按月份逐条删除，删除前需要操作密码</span>
+                </span>
+                <svg class="ico ico-sm tile-chevron" viewBox="0 0 24 24"><path d="M9.5 6.6 16 12l-6.5 5.4"/></svg>
+            </button>
+
+            <!-- ⑤ 排班规则管理 -->
+            <button type="button" class="bento-card tile settings-card tile-btn" @click="openRulesManager" :disabled="rulesBusy || cloudBusy">
+                <span class="tile-ico" aria-hidden="true">
+                    <svg class="ico" viewBox="0 0 24 24"><path d="M4 7.6h8.6M17 7.6h3"/><path d="M4 16.4h3.6M12 16.4h8"/><path d="M15 4.8v5.6M10 13.6v5.6"/></svg>
+                </span>
+                <span class="tile-text">
+                    <strong class="tile-title">排班规则管理</strong>
+                    <span class="tile-sub">修改班次代码与对应显示内容，保存后全站生效</span>
+                </span>
+                <svg class="ico ico-sm tile-chevron" viewBox="0 0 24 24"><path d="M9.5 6.6 16 12l-6.5 5.4"/></svg>
+            </button>
+                    </section>
+
+                    <!-- 主题外观：一套主题配一次、长期不动 -->
+                    <section class="settings-group">
+                        <h3 class="settings-h">主题外观</h3>
+                        <div class="theme-swatches settings-swatches" role="group" aria-label="主题配色">
+                            <span class="swatches-title">主题</span>
+                            <span v-if="autoSystemTheme" class="theme-auto-hint">系统深色 · 自动用蔷薇</span>
+                            <button
+                                v-for="opt in themeSwatches"
+                                :key="opt.value"
+                                type="button"
+                                class="theme-swatch"
+                                :class="{ active: activeThemeKey === opt.value, 'is-custom': opt.value === 'custom' }"
+                                :title="opt.label"
+                                :aria-label="opt.label"
+                                :aria-pressed="activeThemeKey === opt.value"
+                                @click="pickTheme(opt.value)"
+                            >
+                                <span class="swatch-dot" :style="opt.style"></span>
+                                <span class="swatch-name">{{ opt.short }}</span>
+                            </button>
+                        </div>
+                        <div v-if="activeThemeKey === 'custom'" class="theme-customizer settings-customizer">
+                            <div class="theme-color-control">
+                                <label for="theme-bg">页面背景</label>
+                                <input id="theme-bg" type="color" v-model="customColors.bg">
+                            </div>
+                            <div class="theme-color-control">
+                                <label for="theme-card">卡片背景</label>
+                                <input id="theme-card" type="color" v-model="customColors.card">
+                            </div>
+                            <div class="theme-color-control">
+                                <label for="theme-primary">主按钮颜色</label>
+                                <input id="theme-primary" type="color" v-model="customColors.primary">
+                            </div>
+                            <button type="button" class="btn ghost theme-reset" @click="resetCustomColors">恢复默认</button>
+                        </div>
+                    </section>
+                </div>
+
+                <button type="button" class="btn ghost day-sheet-ok" @click="closeSettings">完成</button>
+            </section>
         </div>
 
         <!-- 加载提示 -->
@@ -2115,6 +5143,64 @@
     <script src="js/weather.js"></script>
     <script src="js/replaceRules.js"></script>
     <script src="js/excelProcessor.js"></script>
+
+    <script type="module">
+      import { createGlass, reducedMotion } from './liquid-glass.js';
+      const isMobile = matchMedia('(max-width: 720px)').matches || (navigator.maxTouchPoints > 0 && matchMedia('(pointer: coarse)').matches);
+      const prefersReduced = reducedMotion.matches;
+      const selectors = [
+        ['[data-lg="card"]', { refraction: 3, blur: 14, specular: .24, chroma: 0 }],
+        ['[data-lg="pill"]', { refraction: 2, blur: 12, specular: .22, chroma: 0 }],
+        ['[data-lg="primary"]', { refraction: 2, blur: 12, specular: .26, chroma: 0 }],
+        ['[data-lg="danger"]', { refraction: 2, blur: 12, specular: .22, chroma: 0 }],
+        ['[data-lg="dialog"]', { refraction: 3, blur: 16, specular: .24, chroma: 0 }],
+        ['[data-lg="tip"]', { refraction: 3, blur: 2, specular: .18, chroma: 0 }]
+      ];
+      const glass = [];
+      let scheduled = false;
+      function mountOne(el, opts){
+        if (!el || el.__lg) return;
+        // 弹窗、提示层在移动端只保留轻模糊，避免全屏 SVG 位移影响滚动。
+        const mobileHeavy = isMobile && (el.matches('[data-lg="dialog"],[data-lg="tip"]'));
+        if (prefersReduced || mobileHeavy) {
+          el.classList.add('lg-fallback');
+          return;
+        }
+        try {
+          el.__lg = createGlass(el, {
+            mode: 'backdrop', fit: true, clip: true,
+            fallback: 'blur(18px) saturate(170%)',
+            ...opts
+          });
+          glass.push(el.__lg);
+        } catch (err) {
+          console.warn('Liquid Glass 初始化失败，已回退普通毛玻璃', err);
+          el.classList.add('lg-fallback');
+        }
+      }
+      function scan(){
+        document.documentElement.classList.add('lg-ready');
+        for (const [sel, opts] of selectors) {
+          document.querySelectorAll(sel).forEach(el => mountOne(el, opts));
+        }
+      }
+      function scheduleScan(){
+        if (scheduled) return;
+        scheduled = true;
+        requestAnimationFrame(() => { scheduled = false; scan(); });
+      }
+      const observer = new MutationObserver(scheduleScan);
+      observer.observe(document.body, { childList:true, subtree:true, attributes:true, attributeFilter:['class','style'] });
+      window.addEventListener('resize', scheduleScan, { passive:true });
+      document.addEventListener('visibilitychange', () => { if (!document.hidden) scheduleScan(); });
+      window.addEventListener('load', () => setTimeout(scan, 80));
+      setTimeout(scan, 1200);
+      document.addEventListener('visibilitychange', scheduleScan);
+      const vueRoot = document.getElementById('app');
+      if (vueRoot) {
+        new MutationObserver(scheduleScan).observe(vueRoot, { childList:true, subtree:true });
+      }
+    </script>
 
     <script>
         const { createApp, ref, computed, onMounted, watch, nextTick } = Vue;
@@ -2359,14 +5445,78 @@
                     const label = isWindow ? `${tag} 号窗口` : (SWAP_HINTS[tag] || tag);
                     showCellTip(event, label, `对应时间 ${time}`);
                 };
-                // 整格可点：格子里有带时间的班次就弹时间，没有就退到换班说明
+                // 信息收纳：备注默认折成一行、「更多设置」面板收低频操作。纯 UI 层，不动排班/云端/规则任何逻辑
+                const REMARKS_OPEN_KEY = 'pss.lg.remarksOpen';
+                const remarksOpen = ref(false);
+                try { remarksOpen.value = localStorage.getItem(REMARKS_OPEN_KEY) === '1'; } catch (err) { remarksOpen.value = false; }
+                const toggleRemarks = () => {
+                    remarksOpen.value = !remarksOpen.value;
+                    try { localStorage.setItem(REMARKS_OPEN_KEY, remarksOpen.value ? '1' : '0'); } catch (err) {}
+                };
+                const settingsOpen = ref(false);
+                let settingsKeyHandler = null;
+                const closeSettings = () => {
+                    settingsOpen.value = false;
+                    if (settingsKeyHandler) {
+                        window.removeEventListener('keydown', settingsKeyHandler);
+                        settingsKeyHandler = null;
+                    }
+                };
+                const openSettings = () => {
+                    hideSwapTip();
+                    if (daySheet.value) closeDaySheet();
+                    settingsOpen.value = true;
+                    if (!settingsKeyHandler) {
+                        settingsKeyHandler = (event) => { if (event.key === 'Escape') closeSettings(); };
+                        window.addEventListener('keydown', settingsKeyHandler);
+                    }
+                };
+                // 日期详情面板：点日历格从底部升起，只读展示当天已有数据（日期/农历/班次/时间/换班），
+                // 不参与排班计算、不写任何数据，纯 UI 层新增
+                const daySheet = ref(null);
+                let daySheetKeyHandler = null;
+                const closeDaySheet = () => {
+                    daySheet.value = null;
+                    if (daySheetKeyHandler) {
+                        window.removeEventListener('keydown', daySheetKeyHandler);
+                        daySheetKeyHandler = null;
+                    }
+                };
+                const openDaySheet = (day) => {
+                    if (!day) return;
+                    hideSwapTip();
+                    const info = day.scheduleInfo || {};
+                    const WEEK = ['周日', '周一', '周二', '周三', '周四', '周五', '周六'];
+                    let weekday = '';
+                    try {
+                        weekday = WEEK[dayjs(day.dateStr).day()] || '';
+                    } catch (err) {
+                        weekday = '';
+                    }
+                    daySheet.value = {
+                        dateStr: day.dateStr,
+                        dayNum: day.date,
+                        monthDay: `${Number(selectedMonth.value) || 0}月${day.date}日`,
+                        weekday,
+                        lunar: day.lunar || '',
+                        solarTerm: day.solarTerm || '',
+                        festival: day.festival || '',
+                        offDayName: day.offDayName || '',
+                        isWorkday: Boolean(day.isWorkday),
+                        workdayTitle: day.workdayTitle || '',
+                        isToday: Boolean(day.isToday),
+                        lines: formatScheduleLines(info.content || ''),
+                        swap: info.swap || null
+                    };
+                    if (!daySheetKeyHandler) {
+                        daySheetKeyHandler = (event) => { if (event.key === 'Escape') closeDaySheet(); };
+                        window.addEventListener('keydown', daySheetKeyHandler);
+                    }
+                };
+                // 整格可点：打开当天详情面板（班次、时间、换班都在里面）；桌面端 hover 仍给轻量气泡
                 const onCellClick = (event, day) => {
                     if (!day || !day.scheduleInfo) { hideSwapTip(); return; }
-                    const lines = formatScheduleLines(day.scheduleInfo.content);
-                    const withTime = lines.find(line => String((line && line.time) || '').trim());
-                    if (withTime) { showShiftTip(event, day, withTime); return; }
-                    if (day.scheduleInfo.swap) { showSwapTip(event, day); return; }
-                    hideSwapTip();
+                    openDaySheet(day);
                 };
                 // 月份快切：跨年自动进位；超出可选年份范围（前后各 5 年）就禁用对应方向
                 const stepTarget = (delta) => {
@@ -3320,6 +6470,20 @@
 
                 const addRuleRow = () => {
                     rulesRows.value.push(makeRuleRow());
+                    rulesStatus.value = `已添加一行，现在共 ${rulesRows.value.length} 行，填好后点下面的保存。`;
+                    // 列表本来就可能有二十多行在滚动：新增的那行在底部，
+                    // 只 push 不滚动的话看起来像"点了没反应"
+                    nextTick(() => {
+                        const list = document.querySelector('.rules-rows');
+                        if (list) list.scrollTop = list.scrollHeight;
+                        const rows = document.querySelectorAll('.rules-row');
+                        const lastRow = rows[rows.length - 1];
+                        const first = lastRow && lastRow.querySelector('input');
+                        if (first) {
+                            first.focus({ preventScroll: true });
+                            try { lastRow.scrollIntoView({ block: 'nearest' }); } catch (e) {}
+                        }
+                    });
                 };
 
                 const removeRuleRow = (index) => {
@@ -4417,7 +7581,15 @@
                     getShiftClass,
                     compactHolidayName,
                     formatScheduleLines,
-                    onCellClick
+                    onCellClick,
+                    daySheet,
+                    openDaySheet,
+                    closeDaySheet,
+                    remarksOpen,
+                    toggleRemarks,
+                    settingsOpen,
+                    openSettings,
+                    closeSettings
                 };
             }
         }).mount('#app');
