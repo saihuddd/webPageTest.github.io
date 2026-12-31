@@ -4596,7 +4596,10 @@ html[data-theme] .schedule-table td:has(.day-extra) .swap-mark {
 }
 /* 没有补充行的格子，角标贴着班次下沿放，别飘到下一行的日期旁边 */
 html[data-theme] .schedule-table td:not(:has(.day-extra)) .swap-mark {
-    bottom: 12px !important;
+    bottom: 3px !important;
+    font-size: 8px !important;
+    line-height: 11px !important;
+    padding: 0 1px !important;
 }
 /* 补充行字号只有 9.5px，颜色往正文色里压一点，保证在通透底上仍然清楚 */
 html[data-theme] .schedule-table td .day-extra .tag-offday,
