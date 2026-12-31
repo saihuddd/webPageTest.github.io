@@ -4538,6 +4538,86 @@ html[data-theme="dark"] .schedule-table td.is-today {
         background-color: color-mix(in srgb, var(--card) 92%, transparent) !important;
     }
 }
+
+/* ---------- 第十一轮：节日/节气移到班次下方，班次行对齐 ---------- */
+/* 目标：每格的「日期 → 农历 → 班次」三行位置固定，节日节气只挂在最下方，
+   这样横向每一行的班次胶囊都在同一条线上。 */
+html[data-theme] .schedule-table td .day-extra {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    align-items: center;
+    gap: 1px 3px;
+    margin-top: 2px;
+    font-size: 9.5px;
+    line-height: 1.16;
+    letter-spacing: .1px;
+    color: color-mix(in srgb, var(--text) 62%, var(--text-3));
+}
+html[data-theme] .schedule-table td .day-extra .tag {
+    font-size: 9.5px;
+    line-height: 1.16;
+    margin: 0;
+    padding: 0;
+    letter-spacing: 0;
+}
+html[data-theme] .schedule-table td .day-extra-fest {
+    color: color-mix(in srgb, var(--text) 62%, var(--text-3));
+}
+/* 行高统一抬高一点，让四行内容都放得下且不被裁切 */
+/* 行高：日期 / 农历 / 班次三行位置固定，节日节气只在最后一行补充；
+   extras 万一换行时行高允许长高，而不是把内容裁掉 */
+html[data-theme] .schedule-table tr { height: 84px; }
+html[data-theme] .schedule-table td {
+    height: auto !important;
+    min-height: 84px;
+    padding-top: 6px !important;
+    padding-bottom: 6px !important;
+}
+@media (max-width: 560px) {
+    html[data-theme] .schedule-table tr { height: 84px; }
+    html[data-theme] .schedule-table td { min-height: 84px; }
+}
+
+/* 换班角标从右下移到右上：右下现在归节日/节气用，避免压字；
+   同时取消原来给班次加的 12px 下边距（那是为右下角标留位，现在不需要） */
+html[data-theme] .schedule-table td:has(.swap-mark) .schedule { margin-bottom: 0 !important; }
+/* 有换班角标的格子：补充行往左收一点、角标同时收小，两者互不压字 */
+html[data-theme] .schedule-table td:has(.swap-mark) .day-extra {
+    padding-right: 12px;
+    box-sizing: border-box;
+}
+html[data-theme] .schedule-table td:has(.day-extra) .swap-mark {
+    font-size: 8px !important;
+    line-height: 11px !important;
+    padding: 0 1px !important;
+    right: 2px !important;
+    bottom: 2px !important;
+}
+/* 没有补充行的格子，角标贴着班次下沿放，别飘到下一行的日期旁边 */
+html[data-theme] .schedule-table td:not(:has(.day-extra)) .swap-mark {
+    bottom: 12px !important;
+}
+/* 补充行字号只有 9.5px，颜色往正文色里压一点，保证在通透底上仍然清楚 */
+html[data-theme] .schedule-table td .day-extra .tag-offday,
+html[data-theme] .schedule-table td .day-extra .day-extra-fest {
+    color: color-mix(in srgb, var(--tag-offday-fg) 60%, var(--text)) !important;
+}
+html[data-theme] .schedule-table td .day-extra .tag-term {
+    color: color-mix(in srgb, var(--tag-term-fg) 60%, var(--text)) !important;
+}
+/* 补班小标签：字号小，文字直接压到正文色，别用浅灰 */
+html[data-theme] .schedule-table td .day-extra .tag-workday {
+    color: color-mix(in srgb, var(--text) 86%, var(--text-3)) !important;
+    background: color-mix(in srgb, var(--card) 60%, transparent) !important;
+}
+html[data-theme="dark"] .schedule-table td .day-extra .tag-offday,
+html[data-theme="dark"] .schedule-table td .day-extra .day-extra-fest {
+    color: color-mix(in srgb, var(--tag-offday-fg) 82%, var(--text)) !important;
+}
+html[data-theme="dark"] .schedule-table td .day-extra .tag-term {
+    color: color-mix(in srgb, var(--tag-term-fg) 82%, var(--text)) !important;
+}
 </style>
 </head>
 <body>
@@ -4714,14 +4794,10 @@ html[data-theme="dark"] .schedule-table td.is-today {
                             <template v-if="day">
                                 <div class="date" :style="(day.offDayName || day.festival) ? { color: currentScheme.FONT_COLOR_HOLIDAY } : null">
                                     <span class="date-num" :class="{ 'today-chip': day.isToday }">{{day.date}}</span>
-                                    <span v-if="day.offDayName" class="tag tag-offday" :title="day.offDayName">{{compactHolidayName(day.offDayName)}}</span>
-                                    <span v-else-if="day.festival" class="tag tag-offday" :title="day.festival">{{compactHolidayName(day.festival)}}</span>
-                                    <span v-if="day.isWorkday" class="tag tag-workday" :title="day.workdayTitle">补班</span>
+                                    <!-- 日期行只留数字：节假日/补班也挪到班次下方，保证三行结构固定 -->
                                 </div>
-                                <div class="lunar" v-if="day.lunar || day.solarTerm || day.secondaryFestival">
+                                <div class="lunar" v-if="day.lunar">
                                     <span v-if="day.lunar">{{day.lunar}}</span>
-                                    <span v-if="day.solarTerm" class="tag tag-term">{{day.solarTerm}}</span>
-                                    <span v-if="day.secondaryFestival">{{day.secondaryFestival}}</span>
                                 </div>
                                 <div class="schedule">
                                     <div 
@@ -4739,6 +4815,14 @@ html[data-theme="dark"] .schedule-table td.is-today {
                                             @mouseenter="showShiftTip($event, day, line)"
                                         >{{ line.shift }}</span>
                                     </div>
+                                </div>
+                                <!-- 节日/节气排在班次下方：班次优先、位置固定，节日只做补充 -->
+                                <div class="day-extra" v-if="day.isWorkday || day.offDayName || day.festival || day.solarTerm || day.secondaryFestival">
+                                    <span v-if="day.isWorkday" class="tag tag-workday" :title="day.workdayTitle">补班</span>
+                                    <span v-if="day.offDayName" class="tag tag-offday" :title="day.offDayName">{{compactHolidayName(day.offDayName)}}</span>
+                                    <span v-else-if="day.festival" class="tag tag-offday" :title="day.festival">{{compactHolidayName(day.festival)}}</span>
+                                    <span v-if="day.solarTerm" class="tag tag-term">{{day.solarTerm}}</span>
+                                    <span v-if="day.secondaryFestival" class="day-extra-fest">{{day.secondaryFestival}}</span>
                                 </div>
                                 <!-- 换班来的班：右下角一个小 ⇄，不占班次位置 -->
                                 <span
