@@ -278,6 +278,19 @@
             text-align: center;
             line-height: 1.6;
         }
+        /* 空月份时给一条入口线索：导入已收进更多设置，点这里直接打开 */
+        .schedule-hint .hint-link {
+            margin-left: 6px;
+            padding: 0;
+            border: 0;
+            background: none;
+            color: var(--primary);
+            font-family: var(--font);
+            font-size: 12px;
+            cursor: pointer;
+            text-decoration: underline;
+            text-underline-offset: 2px;
+        }
 
         /* 排班表样式 */
         .schedule-table {
@@ -4789,9 +4802,10 @@ html[data-theme="dark"] .schedule-table td .day-extra .tag-term {
             </table>
         </div>
 
-        <!-- 这个月没有排班：日历已经出来了，只补一行说明 -->
+        <!-- 这个月没有排班：日历已经出来了，只补一行说明；导入入口现在在更多设置里 -->
         <div v-if="!monthHasShifts" class="schedule-hint">
             {{ selectedYear }}年{{ selectedMonth }}月还没有排班
+            <button type="button" class="hint-link" @click="openSettings">导入 Excel</button>
         </div>
 
         <!-- 备注：窗口时间明细，日常看班用不到，默认折成一行，点开才展开 -->
@@ -4807,60 +4821,11 @@ html[data-theme="dark"] .schedule-table td .day-extra .tag-term {
             </ul>
         </div>
 
-        <!-- 云端与功能入口：只留高频三张卡（保存覆盖 / 导入 Excel / 换班助手），其余收进「更多设置」 -->
-        <section class="bento" aria-label="云端排班与功能入口">
-
-            <!-- ② 保存 / 覆盖：主操作，主题色实底 -->
-            <button type="button" class="bento-card tile tile-primary bento-span-2 lg-surface lg-primary" data-lg="primary"
-                    @click="saveCloudSchedule" :disabled="cloudBusy || !Object.keys(schedule).length">
-                <span class="tile-ico" aria-hidden="true">
-                    <svg class="ico" viewBox="0 0 24 24"><path d="M7 18.8a4.2 4.2 0 0 1-.6-8.36 5.6 5.6 0 0 1 10.9 1.2A3.6 3.6 0 0 1 17.2 18.8H7z"/><path d="M12 21.2v-6.6"/><path d="M9.4 17.2 12 14.6l2.6 2.6"/></svg>
-                </span>
-                <span class="tile-text">
-                    <strong class="tile-title">保存 / 覆盖云端排班</strong>
-                    <span class="cloud-save-target">
-                        本次保存会写入 <strong>{{ selectedYear }}年{{ selectedMonth }}月</strong><span v-if="cloudMonthHasCurrent">（云端已有这个月，保存会覆盖它）</span><span v-else>（云端还没有这个月，保存是新增）</span>
-                    </span>
-                </span>
-                <svg class="ico ico-sm tile-chevron" viewBox="0 0 24 24"><path d="M9.5 6.6 16 12l-6.5 5.4"/></svg>
-            </button>
-
-            <!-- ④ Excel 导入 -->
-            <div class="bento-card tile-drop bento-span-2">
-                <div class="bento-head">
-                    <span class="bento-ico" aria-hidden="true">
-                        <svg class="ico" viewBox="0 0 24 24"><rect x="4" y="4.4" width="16" height="15.2" rx="2.6"/><path d="M4 9.6h16"/><path d="M9.6 9.6v10"/></svg>
-                    </span>
-                    <h2 class="bento-title">导入 Excel</h2>
-                    <span class="bento-tag">.xlsx / .xls</span>
-                </div>
-                <div class="upload-area"
-                     @drop.prevent="handleDrop"
-                     @dragover.prevent="onDragOver">
-                    <input
-                        type="file"
-                        multiple
-                        @change="handleFileSelect"
-                        accept=".xlsx,.xls"
-                        style="display: none"
-                        ref="fileInput"
-                    >
-                    <button class="btn tonal" @click="$refs.fileInput.click()">
-                        <svg class="ico ico-sm" viewBox="0 0 24 24"><path d="M12 4v10.4"/><path d="M8.4 11 12 14.6 15.6 11"/><path d="M5 17.6v1.8h14v-1.8"/></svg>
-                        选择Excel文件
-                    </button>
-                    <p>或将文件拖到此处</p>
-                    <p v-if="selectedFiles.length">已选择: {{ selectedFileNames }}</p>
-                </div>
-                <!-- 生成按钮就放在选文件同一张卡里，选完不用再滚回上面找 -->
-                <button type="button" class="btn gen-btn" @click="generateSchedule" :disabled="!selectedFiles.length">
-                    <svg class="ico ico-sm" viewBox="0 0 24 24"><rect x="4" y="5.6" width="16" height="14" rx="2.6"/><path d="M8 3.4v4M16 3.4v4M4 10.4h16"/><path d="M12 13.2v4.4M9.8 15.4h4.4"/></svg>
-                    生成排班表
-                </button>
-            </div>
+        <!-- 云端与功能入口：主页只留换班助手，导入 Excel、保存覆盖等收进「更多设置」 -->
+        <section class="bento" aria-label="功能入口">
 
             <!-- ⑥ 换班助手 -->
-            <button type="button" class="bento-card tile" @click="openSwapManager" :disabled="swapBusy">
+            <button type="button" class="bento-card tile bento-span-2" @click="openSwapManager" :disabled="swapBusy">
                 <span class="tile-ico" aria-hidden="true">
                     <svg class="ico" viewBox="0 0 24 24"><path d="M6.6 8.6h10.6"/><path d="M14.4 5.6 17.4 8.6l-3 3"/><path d="M17.4 15.4H6.8"/><path d="M9.6 12.4 6.6 15.4l3 3"/></svg>
                 </span>
@@ -4873,14 +4838,14 @@ html[data-theme="dark"] .schedule-table td .day-extra .tag-term {
 
         </section>
 
-        <!-- 更多设置入口：低频操作统一收到底部面板，页面主路径不再被它们撑长 -->
+        <!-- 更多设置入口：数据管理统一收到底部面板，页面主路径不再被它们撑长 -->
         <button type="button" class="more-entry" @click="openSettings">
             <span class="more-ico" aria-hidden="true">
                 <svg class="ico" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3.2"/><path d="M19.2 13.6a7.4 7.4 0 0 0 0-3.2l2-1.6-2-3.4-2.4 1a7.4 7.4 0 0 0-2.8-1.6L13.6 2h-3.2l-.4 2.8a7.4 7.4 0 0 0-2.8 1.6l-2.4-1-2 3.4 2 1.6a7.4 7.4 0 0 0 0 3.2l-2 1.6 2 3.4 2.4-1a7.4 7.4 0 0 0 2.8 1.6l.4 2.8h3.2l.4-2.8a7.4 7.4 0 0 0 2.8-1.6l2.4 1 2-3.4-2-1.6z"/></svg>
             </span>
             <span class="more-text">
                 <strong class="more-title">更多设置</strong>
-                <span class="more-sub">排班月份 · 删除云端 · 排班规则 · 主题外观</span>
+                <span class="more-sub">导入 Excel · 保存覆盖 · 排班月份 · 规则 · 外观</span>
             </span>
             <svg class="ico ico-sm more-chev" viewBox="0 0 24 24"><path d="M9.5 6.6 16 12l-6.5 5.4"/></svg>
         </button>
@@ -5122,14 +5087,14 @@ html[data-theme="dark"] .schedule-table td .day-extra .tag-term {
             </section>
         </div>
 
-        <!-- 更多设置：低频操作统一从底部升起，复用日期详情面板的液态玻璃外观，不动任何业务逻辑 -->
+        <!-- 更多设置：数据管理统一从底部升起，复用日期详情面板的液态玻璃外观，不动任何业务逻辑 -->
         <div v-if="settingsOpen" class="day-sheet-overlay" @click.self="closeSettings">
             <section class="day-sheet settings-sheet" role="dialog" aria-modal="true" aria-label="更多设置">
                 <div class="day-sheet-grip" aria-hidden="true"></div>
                 <header class="day-sheet-head">
                     <div class="day-sheet-headtext">
                         <strong class="day-sheet-md">更多设置</strong>
-                        <span class="day-sheet-week">排班月份 · 云端 · 规则 · 外观</span>
+                        <span class="day-sheet-week">月份 · 导入 · 云端 · 数据管理 · 外观</span>
                     </div>
                     <button type="button" class="day-sheet-close" @click="closeSettings" aria-label="关闭设置">
                         <svg class="ico ico-sm" viewBox="0 0 24 24"><path d="M6.4 6.4 17.6 17.6"/><path d="M17.6 6.4 6.4 17.6"/></svg>
@@ -5153,6 +5118,43 @@ html[data-theme="dark"] .schedule-table td .day-extra .tag-term {
                             </select>
                         </div>
                         <p class="settings-tip">日常翻月用日历上方的左右箭头就行，这里适合直接跳到某个月。</p>
+                    </section>
+
+                    <!-- 导入排班表：每月一次的核心动作，选完文件直接生成，生成后自动回到日历 -->
+                    <section class="settings-group">
+                        <h3 class="settings-h">导入排班表</h3>
+                        <div class="bento-card tile-drop settings-card">
+                            <div class="bento-head">
+                                <span class="bento-ico" aria-hidden="true">
+                                    <svg class="ico" viewBox="0 0 24 24"><rect x="4" y="4.4" width="16" height="15.2" rx="2.6"/><path d="M4 9.6h16"/><path d="M9.6 9.6v10"/></svg>
+                                </span>
+                                <h2 class="bento-title">导入 Excel</h2>
+                                <span class="bento-tag">.xlsx / .xls</span>
+                            </div>
+                            <div class="upload-area"
+                                 @drop.prevent="handleDrop"
+                                 @dragover.prevent="onDragOver">
+                                <input
+                                    type="file"
+                                    multiple
+                                    @change="handleFileSelect"
+                                    accept=".xlsx,.xls"
+                                    style="display: none"
+                                    ref="fileInput"
+                                >
+                                <button class="btn tonal" @click="$refs.fileInput.click()">
+                                    <svg class="ico ico-sm" viewBox="0 0 24 24"><path d="M12 4v10.4"/><path d="M8.4 11 12 14.6 15.6 11"/><path d="M5 17.6v1.8h14v-1.8"/></svg>
+                                    选择Excel文件
+                                </button>
+                                <p>或将文件拖到此处</p>
+                                <p v-if="selectedFiles.length">已选择: {{ selectedFileNames }}</p>
+                            </div>
+                            <!-- 生成按钮就在选文件同一张卡里，选完不用再找 -->
+                            <button type="button" class="btn gen-btn" @click="generateSchedule" :disabled="!selectedFiles.length">
+                                <svg class="ico ico-sm" viewBox="0 0 24 24"><rect x="4" y="5.6" width="16" height="14" rx="2.6"/><path d="M8 3.4v4M16 3.4v4M4 10.4h16"/><path d="M12 13.2v4.4M9.8 15.4h4.4"/></svg>
+                                生成排班表
+                            </button>
+                        </div>
                     </section>
 
                     <!-- 节假日数据：农历节气本地算，法定节假日在线获取，状态与手动刷新收进设置 -->
@@ -5199,9 +5201,24 @@ html[data-theme="dark"] .schedule-table td .day-extra .tag-term {
             </article>
                     </section>
 
-                    <!-- 低频操作：都要密码，放在主页面容易被误触 -->
+                    <!-- 数据管理：写数据的动作都在这，都要密码，放在主页面容易被误触 -->
                     <section class="settings-group">
-                        <h3 class="settings-h">低频操作</h3>
+                        <h3 class="settings-h">数据管理</h3>
+            <!-- ② 保存 / 覆盖：主题色实底，放在数据管理第一项 -->
+            <button type="button" class="bento-card tile tile-primary settings-card tile-btn lg-surface lg-primary" data-lg="primary"
+                    @click="saveCloudSchedule" :disabled="cloudBusy || !Object.keys(schedule).length">
+                <span class="tile-ico" aria-hidden="true">
+                    <svg class="ico" viewBox="0 0 24 24"><path d="M7 18.8a4.2 4.2 0 0 1-.6-8.36 5.6 5.6 0 0 1 10.9 1.2A3.6 3.6 0 0 1 17.2 18.8H7z"/><path d="M12 21.2v-6.6"/><path d="M9.4 17.2 12 14.6l2.6 2.6"/></svg>
+                </span>
+                <span class="tile-text">
+                    <strong class="tile-title">保存 / 覆盖云端排班</strong>
+                    <span class="tile-sub">
+                        本次写入 <strong>{{ selectedYear }}年{{ selectedMonth }}月</strong><span v-if="cloudMonthHasCurrent">，云端已有这个月，保存会覆盖它</span><span v-else>，云端还没有这个月，保存是新增</span>
+                    </span>
+                </span>
+                <svg class="ico ico-sm tile-chevron" viewBox="0 0 24 24"><path d="M9.5 6.6 16 12l-6.5 5.4"/></svg>
+            </button>
+
             <!-- ③ 删除：浅红底 + 红色文字 -->
             <button type="button" class="bento-card tile settings-card tile-btn tile-danger lg-surface lg-danger" data-lg="danger"
                     @click="openCloudMonthsPanel" :disabled="cloudBusy">
@@ -5591,7 +5608,7 @@ html[data-theme="dark"] .schedule-table td .day-extra .tag-term {
                     const label = isWindow ? `${tag} 号窗口` : (SWAP_HINTS[tag] || tag);
                     showCellTip(event, label, `对应时间 ${time}`);
                 };
-                // 信息收纳：备注默认折成一行、「更多设置」面板收低频操作。纯 UI 层，不动排班/云端/规则任何逻辑
+                // 信息收纳：备注默认折成一行、「更多设置」面板收数据管理。纯 UI 层，不动排班/云端/规则任何逻辑
                 const REMARKS_OPEN_KEY = 'pss.lg.remarksOpen';
                 const remarksOpen = ref(false);
                 try { remarksOpen.value = localStorage.getItem(REMARKS_OPEN_KEY) === '1'; } catch (err) { remarksOpen.value = false; }
@@ -6017,6 +6034,9 @@ html[data-theme="dark"] .schedule-table td .day-extra .tag-term {
                                 remarks: remarks.value
                             });
                             cloudStatus.value = `已生成 ${selectedYear.value}年${selectedMonth.value}月 排班，本机共存了 ${monthCount()} 个月。`;
+                            // 导入入口在「更多设置」里：生成后收起面板并回到日历，直接看结果
+                            if (settingsOpen.value) closeSettings();
+                            window.scrollTo({ top: 0, behavior: 'smooth' });
                         }
                     } catch (error) {
                         alert(`排班表生成失败：${error.message || error}`);
@@ -6101,6 +6121,9 @@ html[data-theme="dark"] .schedule-table td .day-extra .tag-term {
                         cloudRecord.value = payload;
                         writeCloudCache(payload);
                         cacheShown = true;
+                        // 保存入口在「更多设置」里：成功后退回日历看结果
+                        if (settingsOpen.value) closeSettings();
+                        window.scrollTo({ top: 0, behavior: 'smooth' });
                     } catch (error) {
                         console.error('云端保存失败：', error);
                         cloudStatus.value = `保存失败：${error.message || error}`;
