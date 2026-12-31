@@ -4428,6 +4428,116 @@ html[data-theme] .settings-sheet .day-sheet-ok {
         background-color: color-mix(in srgb, var(--card) 97%, transparent);
     }
 }
+
+/* ---------- 第十轮：日历收成一整块（方案 A · 整片玻璃板） ---------- */
+/* 改造前：35 个日期格各自是一块小玻璃，视觉被切成 35 块。
+   改造后：外层 .schedule-table 是唯一的一张玻璃卡，格子只留文字，
+   今日格用「白色药丸 + 蓝色描边」单独跳出来。只动外观，不动任何逻辑。 */
+html[data-theme] .schedule-table {
+    margin: 10px 0 16px !important;
+    width: 100% !important;
+    padding: 12px 6px 10px !important;
+    border: 1px solid rgba(255, 255, 255, .30) !important;
+    border-radius: 26px !important;
+    background-color: rgba(255, 255, 255, .11) !important;
+    background-image:
+        radial-gradient(120% 90% at 12% 0%, rgba(255, 255, 255, .20) 0%, rgba(255, 255, 255, .04) 48%, rgba(255, 255, 255, 0) 76%),
+        linear-gradient(180deg, rgba(255, 255, 255, .06) 0%, rgba(255, 255, 255, 0) 60%) !important;
+    box-shadow:
+        0 18px 44px -30px rgba(16, 24, 40, .45),
+        inset 0 1px 0 rgba(255, 255, 255, .45) !important;
+    -webkit-backdrop-filter: blur(20px) saturate(185%) !important;
+    backdrop-filter: blur(20px) saturate(185%) !important;
+    overflow: hidden !important;
+}
+html[data-theme] .schedule-table table {
+    background: transparent !important;
+    border-collapse: separate !important;
+    border-spacing: 0 !important;
+}
+/* 表头：不描边，只在下面压一条细分隔，交代「上面星期、下面日期」 */
+html[data-theme] .schedule-table thead th {
+    background: transparent !important;
+    border: 0 !important;
+    padding: 4px 2px 9px !important;
+    font-size: 11px !important;
+    letter-spacing: .06em !important;
+    color: color-mix(in srgb, var(--text) 60%, var(--text-3)) !important;
+    box-shadow: inset 0 -1px 0 rgba(255, 255, 255, .22) !important;
+}
+/* 日期格：清掉底板、边框、阴影和顶部反光，只剩文字 */
+html[data-theme] .schedule-table td {
+    background: transparent !important;
+    background-color: transparent !important;
+    background-image: none !important;
+    border: 0 !important;
+    border-radius: 14px !important;
+    box-shadow: none !important;
+    text-align: center !important;
+}
+html[data-theme] .schedule-table td.is-weekend,
+html[data-theme] .schedule-table tr.is-today-row td,
+html[data-theme] .schedule-table td:empty,
+html[data-theme] .schedule-table td:not(:has(.date)) {
+    background: transparent !important;
+    background-image: none !important;
+    border-color: transparent !important;
+    box-shadow: none !important;
+}
+html[data-theme] .schedule-table td .date,
+html[data-theme] .schedule-table td .lunar { justify-content: center !important; }
+html[data-theme] .schedule-table td .schedule { align-items: center !important; }
+/* 今日：白色药丸 + 蓝色描边（用户确认保留蓝边） */
+html[data-theme] .schedule-table tr.is-today-row td.is-today,
+html[data-theme] .schedule-table td.is-today {
+    background: rgba(255, 255, 255, .62) !important;
+    background-image: none !important;
+    box-shadow:
+        inset 0 0 0 1.5px color-mix(in srgb, var(--today-ring) 72%, transparent),
+        0 8px 18px -12px color-mix(in srgb, var(--today-ring) 70%, transparent) !important;
+}
+
+/* 深色主题：玻璃卡换成深色玻璃，今日药丸压暗，蓝边保持 */
+html[data-theme="dark"] .schedule-table {
+    border-color: rgba(255, 255, 255, .14) !important;
+    background-color: color-mix(in srgb, var(--card) 46%, transparent) !important;
+    background-image:
+        radial-gradient(120% 90% at 12% 0%, rgba(255, 255, 255, .10) 0%, rgba(255, 255, 255, .02) 48%, rgba(255, 255, 255, 0) 76%),
+        linear-gradient(180deg, rgba(255, 255, 255, .04) 0%, rgba(255, 255, 255, 0) 62%) !important;
+    box-shadow:
+        0 18px 44px -30px rgba(0, 0, 0, .70),
+        inset 0 1px 0 rgba(255, 255, 255, .16) !important;
+}
+html[data-theme="dark"] .schedule-table tr.is-today-row td.is-today,
+html[data-theme="dark"] .schedule-table td.is-today {
+    background: color-mix(in srgb, var(--card) 74%, transparent) !important;
+    box-shadow:
+        inset 0 0 0 1.5px color-mix(in srgb, var(--today-ring) 78%, transparent),
+        inset 0 1px 0 rgba(255, 255, 255, .14),
+        0 8px 18px -12px color-mix(in srgb, var(--today-ring) 60%, transparent) !important;
+}
+
+/* 手机端：模糊压到 20px 以内，避免整块大卡拖慢首屏 */
+@media (max-width: 560px) {
+    html[data-theme] .schedule-table {
+        -webkit-backdrop-filter: blur(18px) saturate(180%) !important;
+        backdrop-filter: blur(18px) saturate(180%) !important;
+    }
+}
+/* 降级：系统要求减少透明 / 不支持毛玻璃时，退回实心卡片 */
+@media (prefers-reduced-transparency: reduce) {
+    html[data-theme] .schedule-table {
+        background-color: color-mix(in srgb, var(--card) 96%, transparent) !important;
+        background-image: none !important;
+        -webkit-backdrop-filter: none !important;
+        backdrop-filter: none !important;
+    }
+}
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+    html[data-theme] .schedule-table {
+        background-color: color-mix(in srgb, var(--card) 92%, transparent) !important;
+    }
+}
 </style>
 </head>
 <body>
