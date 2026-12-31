@@ -7640,8 +7640,8 @@ html[data-theme="dark"] .schedule-table td .day-extra .tag-term {
                 const wxPeriod = ref('day');
                 const WX_QW_CODE = {
                     0:  { day: 100, night: 150 },   // 晴
-                    1:  { day: 102, night: 152 },   // 少云
-                    2:  { day: 103, night: 153 },   // 晴间多云
+                    1:  { day: 102, night: 153 },   // 少云（云 + 日/月，分开上色）
+                    2:  { day: 102, night: 153 },   // 晴间多云（单路径版会把云糊成日/月色，统一用这版）
                     3:  104,                         // 阴
                     45: 501, 48: 501,                // 雾
                     51: 309, 53: 305, 55: 306,       // 毛毛雨 / 小雨 / 中雨
@@ -7656,8 +7656,8 @@ html[data-theme="dark"] .schedule-table td .day-extra .tag-term {
                 // 按天气类别给渐变：晴暖橙、夜间月牙冷白、云灰蓝、雨蓝、雷紫、雪浅蓝、雾霾沙黄、冷热橙红
                 const WX_QW_TONE = {
                     sun:     ['#FFC46B', '#EE8A34'],
-                    moon:    ['#D3E6F9', '#7A9EC4'],
-                    cloud:   ['#C7D5E7', '#7C90AD'],
+                    moon:    ['#FFE6A8', '#F0B44E'],   // 月亮一直是暖黄，别改成冷色
+                    cloud:   ['#DCE6F2', '#A5B5C8'],
                     rain:    ['#9CC4E8', '#4A78AC'],
                     thunder: ['#C6B6F2', '#5B47AE'],
                     snow:    ['#F2F9FF', '#7CA6C8'],
@@ -7673,6 +7673,9 @@ html[data-theme="dark"] .schedule-table td .day-extra .tag-term {
                     if (q >= 500 && q <= 515) return 'dust';
                     return 'temp';
                 };
+                // 有些图标把云和日/月画成两条路径，单色会糊成一块，
+                // 这里按路径分别上色：云走中性灰蓝，太阳/月亮走暖黄
+                const WX_QW_ROLE = { 102: ['cloud', 'sun'], 153: ['cloud', 'moon'] };
                 const wxIconSvg = computed(() => {
                     const store = (typeof window !== 'undefined') ? window.WX_QW : null;
                     const info = weatherInfo.value;
@@ -7683,6 +7686,21 @@ html[data-theme="dark"] .schedule-table td .day-extra .tag-term {
                     const q = (typeof pick === 'object') ? pick[nightNow ? 'night' : 'day'] : pick;
                     const body = store[String(q)];
                     if (!body) return '';
+                    const roles = WX_QW_ROLE[q];
+                    const paths = body.match(/<path\b[^>]*>/g);
+                    if (roles && paths && paths.length === roles.length) {
+                        let defs = '';
+                        let painted = '';
+                        paths.forEach((p, i) => {
+                            const tone = WX_QW_TONE[roles[i]] || WX_QW_TONE.cloud;
+                            defs += '<linearGradient id="wxqg' + i + '" x1="0" y1="0" x2="0.3" y2="1">'
+                                + '<stop offset="0" stop-color="' + tone[0] + '"/>'
+                                + '<stop offset="1" stop-color="' + tone[1] + '"/></linearGradient>';
+                            painted += '<g fill="url(#wxqg' + i + ')">' + p + '</g>';
+                        });
+                        return '<svg class="wx-svg" viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" focusable="false">'
+                            + '<defs>' + defs + '</defs>' + painted + '</svg>';
+                    }
                     const tone = WX_QW_TONE[wxToneOf(q)] || WX_QW_TONE.cloud;
                     return '<svg class="wx-svg" viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" focusable="false">'
                         + '<defs><linearGradient id="wxqg" x1="0" y1="0" x2="0.3" y2="1">'
